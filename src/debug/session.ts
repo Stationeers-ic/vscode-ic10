@@ -1,304 +1,171 @@
 // IC10 Debug Session - manages debug state and execution
 import * as fs from "node:fs";
+import * as path from "node:path";
 import { Builer, ErrorSeverity, Languages, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
-import type { Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
-
-// Debug state interface
-export interface DebugState {
-  builder: Builer;
-  runner: Ic10Runner;
-  sourceLines: string[];
-  execToSource: number[];
-  sourceToExec: number[];
-  breakpoints: Set<number>;
-  finished: boolean;
-  seenErrorIds: Set<number>;
-  pendingErrors: string[];
-  aliases: Record<string, string>;
-}
+import type { EnvSchema, Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
 
 export class IC10DebugSession {
-  private state: DebugState | null = null;
-  private i18nReady = false;
+  private builder: Builer | null = null;
+  private runners: Ic10Runner[] = [];
+  private sourceLines: string[] = [];
+  private execToSource: number[] = [];
+  private sourceToExec: number[] = [];
+  private breakpoints = new Set<number>();
+  private finished = false;
+  private seenErrorIds = new Set<number>();
+  private lastEnv: EnvSchema | null = null;
 
-  // Initialize debug session with program code and optional environment file
-  async start(program: string, envPath?: string): Promise<{ errors: string[] }> {
-    console.error("[SESSION] start called, envPath:", envPath);
-
-    // Initialize i18n if not done yet
+  // Start debug session
+  async start(programPath: string, envPath: string): Promise<{ errors: string[]; env: EnvSchema | null }> {
+    // Initialize i18n
     await this.ensureI18nReady();
 
-    // Validate code and check for critical errors
-    const validationErrors = await ValidateIc10Runner.validate(program);
+    // Load environment JSON
+    const envRaw = fs.readFileSync(envPath, "utf-8");
+    const envData = JSON.parse(envRaw);
+
+    // Read code from file specified in chips[0].file
+    const chipConfig = envData.chips?.[0];
+    if (!chipConfig?.file) {
+      return { errors: ["No chip file specified in environment"], env: null };
+    }
+
+    // Resolve chip file path relative to env file
+    const chipFilePath = path.resolve(path.dirname(envPath), chipConfig.file);
+    if (!fs.existsSync(chipFilePath)) {
+      return { errors: [`Chip file not found: ${chipFilePath}`], env: null };
+    }
+
+    const code = fs.readFileSync(chipFilePath, "utf-8");
+    this.sourceLines = code.split("\n");
+
+    // Validate code
+    const validationErrors = await ValidateIc10Runner.validate(code);
     const criticalErrors = validationErrors.filter(
       (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
     );
     if (criticalErrors.length > 0) {
-      return { errors: criticalErrors.map((e) => e.message) };
+      return { errors: criticalErrors.map((e) => e.message), env: null };
     }
 
-    // Load or generate environment
-    const envJson = this.loadEnvironment(program, envPath);
+    // Remove "file" field and inject "code" field for builder
+    delete chipConfig.file;
+    chipConfig.code = code;
 
     // Create builder and initialize
-    const builder = Builer.from(envJson);
-    this.injectCodeIntoBuilder(builder, program);
+    this.builder = Builer.from(JSON.stringify(envData));
 
-    const initOk = await builder.init();
+    const initOk = await this.builder.init();
     if (!initOk) {
-      return { errors: ["Environment initialization failed"] };
+      return { errors: ["Environment initialization failed"], env: null };
     }
 
-    // Get runner and re-initialize with debugged code
-    const runner = this.getRunnerFromBuilder(builder);
-    if (!runner) {
-      return { errors: ["No runners found in environment"] };
+    // Collect all runners (already initialized by builder.init())
+    this.runners = Array.from(this.builder.Runners.values());
+
+    // Ensure runners are in real context for debugging
+    for (const runner of this.runners) {
+      runner.switchContext("real");
     }
 
-    this.reinitializeRunner(runner);
-
-    // Build line mappings and state
-    const sourceLines = program.split("\n");
-    const { execToSource, sourceToExec } = this.buildLineMappings(runner, sourceLines);
-
-    console.error("[SESSION] source lines:", sourceLines.length, "exec lines:", runner.lines.length);
-    console.error("[SESSION] execToSource:", execToSource);
-
-    // Set up error tracking
-    const seenErrorIds = new Set<number>();
-    const pendingErrors: string[] = [];
-    this.setupErrorHandlers(runner, seenErrorIds, pendingErrors);
-
-    // Initialize aliases from sandbox context
-    const aliases = this.extractAliases(runner.sanboxContext);
-
-    // Store debug state
-    this.state = {
-      builder,
-      runner,
-      sourceLines,
-      execToSource,
-      sourceToExec,
-      breakpoints: new Set(),
-      finished: false,
-      seenErrorIds,
-      pendingErrors,
-      aliases,
-    };
-
-    return { errors: [] };
-  }
-
-  // Initialize i18n if not already done
-  private async ensureI18nReady(): Promise<void> {
-    if (!this.i18nReady) {
-      try {
-        await i18n.init({ lng: "en", fallbackLng: "en", debug: false, resources: Languages });
-        this.i18nReady = true;
-      } catch (e) {
-        console.error("[SESSION] i18n init failed:", e);
+    // Build line mappings
+    const mainRunner = this.runners[0];
+    if (mainRunner) {
+      this.execToSource = mainRunner.lines.map((line) => line.position);
+      this.sourceToExec = new Array(this.sourceLines.length).fill(-1);
+      for (let i = 0; i < this.execToSource.length; i++) {
+        this.sourceToExec[this.execToSource[i]] = i;
       }
     }
+
+    // Get initial environment
+    this.lastEnv = this.builder.toData(true);
+
+    return { errors: [], env: this.lastEnv };
   }
 
-  // Load environment from file or generate default
-  private loadEnvironment(program: string, envPath?: string): string {
-    if (envPath && fs.existsSync(envPath)) {
-      return fs.readFileSync(envPath, "utf-8");
-    }
-    return this.generateDefaultEnv(program);
-  }
+  // Execute one step
+  async step(): Promise<{ line: number; env: EnvSchema; errors: string[] } | null> {
+    if (this.finished || this.runners.length === 0) return null;
 
-  // Generate default environment JSON
-  private generateDefaultEnv(code: string): string {
-    return JSON.stringify({
-      version: 1,
-      chips: [{ id: 1, code }],
-      devices: [
-        {
-          id: 1,
-          PrefabName: "StructureCircuitHousingCompact",
-          chip: 1,
-          ports: [{ port: "default", network: "base" }],
-        },
-      ],
-      networks: [{ id: "base", type: "data" }],
-    });
-  }
-
-  // Inject debugged code into the first chip in builder
-  private injectCodeIntoBuilder(builder: Builer, code: string): void {
-    for (const [, chip] of builder.Chips.entries()) {
-      chip.setIc10Code(code);
-      break;
-    }
-  }
-
-  // Get first runner from builder
-  private getRunnerFromBuilder(builder: Builer): Ic10Runner | null {
-    for (const [, r] of builder.Runners.entries()) {
-      return r;
-    }
-    return null;
-  }
-
-  // Re-initialize runner with debugged code for correct line positions
-  private reinitializeRunner(runner: Ic10Runner): void {
-    runner.switchContext("sandbox");
-    runner.init();
-    runner.switchContext("real");
-    runner.init();
-  }
-
-  // Build mappings between execution lines and source lines
-  private buildLineMappings(
-    runner: Ic10Runner,
-    sourceLines: string[],
-  ): {
-    execToSource: number[];
-    sourceToExec: number[];
-  } {
-    const execToSource: number[] = runner.lines.map((line) => line.position);
-    const sourceToExec: number[] = new Array(sourceLines.length).fill(-1);
-
-    for (let i = 0; i < execToSource.length; i++) {
-      sourceToExec[execToSource[i]] = i;
-    }
-
-    console.error("[SESSION] execToSource:", execToSource);
-    console.error("[SESSION] first exec line position:", runner.lines[0]?.position, "text:", runner.lines[0]?.text);
-
-    return { execToSource, sourceToExec };
-  }
-
-  // Set up error handlers for runner
-  private setupErrorHandlers(runner: Ic10Runner, seenErrorIds: Set<number>, pendingErrors: string[]): void {
-    const onError = (error: Ic10Error) => {
-      if (!seenErrorIds.has(error.id)) {
-        seenErrorIds.add(error.id);
-        const msg = `[${error.severity}] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
-        pendingErrors.push(msg);
-        console.error("[SESSION] runner error:", msg);
-      }
-    };
-
-    const onFatalError = (error: Ic10Error) => {
-      if (!seenErrorIds.has(error.id)) {
-        seenErrorIds.add(error.id);
-        const msg = `[FATAL] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
-        pendingErrors.push(msg);
-        console.error("[SESSION] runner fatalError:", msg);
-      }
-    };
-
-    runner.on("error", onError);
-    runner.on("fatalError", onFatalError);
-  }
-
-  // Get current source line number (1-based for VS Code)
-  private getCurrentSourceLine1Based(): number {
-    if (!this.state) return 1;
-    // getNextLineIndex() returns the exec index of the NEXT line to execute
-    const execIdx = this.state.runner.context.getNextLineIndex();
-    // Map exec index -> source line index (0-based) -> VS Code line (1-based)
-    const sourceIdx = this.state.execToSource[execIdx] ?? 0;
-    return sourceIdx + 1;
-  }
-
-  // Execute one instruction step
-  private async executeOneStep(): Promise<boolean> {
-    if (!this.state || this.state.finished) return false;
-
+    const runner = this.runners[0];
     try {
-      const hasMore = await this.state.runner.step();
+      const hasMore = await runner.step();
       if (!hasMore) {
-        this.state.finished = true;
-        return false;
+        this.finished = true;
+        return null;
       }
 
-      // Collect errors from network after each step
-      this.state.runner.context.collectErrors();
+      // Collect errors from all runners
+      const errors = this.collectAllErrors();
 
-      // Update aliases from real context after each step
-      const realAliases = this.extractAliases(this.state.runner.realContext);
-      Object.assign(this.state.aliases, realAliases);
+      // Update environment
+      this.lastEnv = this.builder?.toData(true) ?? null;
 
-      // Refresh environment state from builder
-      this.state.builder.toData(true);
+      // Get current line
+      const line = this.getCurrentLine();
 
-      return true;
+      return { line, env: this.lastEnv ?? ({} as EnvSchema), errors };
     } catch (e: any) {
-      console.error("[SESSION] runner.step error:", e.message);
-      this.state.finished = true;
-      return false;
+      console.error("[SESSION] step error:", e.message);
+      this.finished = true;
+      return null;
     }
   }
 
-  // Step over - execute one instruction and return new position
-  async step(): Promise<{ line: number } | null> {
-    if (!this.state || this.state.finished) return null;
+  // Continue until breakpoint or end
+  async continue(): Promise<{ line: number; stopped: boolean; env: EnvSchema; errors: string[] } | null> {
+    if (this.finished || this.runners.length === 0) return null;
 
-    const hasMore = await this.executeOneStep();
-    if (!hasMore) return null;
+    while (!this.finished) {
+      const result = await this.step();
+      if (!result) break;
 
-    const line = this.getCurrentSourceLine1Based();
-    console.error("[SESSION] step: line=", line);
-    return { line };
+      // Check breakpoints
+      if (this.breakpoints.has(result.line)) {
+        return { line: result.line, stopped: true, env: result.env, errors: result.errors };
+      }
+    }
+
+    const env = this.lastEnv ?? ({} as EnvSchema);
+    return { line: this.getCurrentLine(), stopped: false, env, errors: [] };
   }
 
-  // Extract aliases from a context
-  private extractAliases(context: any): Record<string, string> {
-    const aliases: Record<string, string> = {};
-    const chip = context?.housing?.chip;
-    if (chip?.defines) {
-      for (const [name, define] of chip.defines) {
-        if (define.type === "alias") {
-          aliases[name] = String(define.value);
+  // Collect errors from all runners with deduplication
+  private collectAllErrors(): string[] {
+    const errors: string[] = [];
+
+    for (const runner of this.runners) {
+      // Collect errors from network
+      runner.context.collectErrors();
+
+      // Get errors from context
+      for (const error of runner.context.errors) {
+        if (!this.seenErrorIds.has(error.id)) {
+          this.seenErrorIds.add(error.id);
+          const msg = `[${error.severity}] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
+          errors.push(msg);
+          console.error("[SESSION]", msg);
         }
       }
     }
-    return aliases;
+
+    return errors;
   }
 
-  // Continue execution until breakpoint or end
-  async continue(): Promise<{ line: number; stopped: boolean } | null> {
-    if (!this.state) return null;
-
-    while (!this.state.finished) {
-      const hasMore = await this.executeOneStep();
-      if (!hasMore) {
-        return { line: this.getCurrentSourceLine1Based(), stopped: false };
-      }
-
-      // Check for breakpoints
-      const currentLine = this.getCurrentSourceLine1Based();
-      if (this.state.breakpoints.has(currentLine)) {
-        console.error("[SESSION] continue: hit breakpoint at line", currentLine);
-        return { line: currentLine, stopped: true };
-      }
-    }
-
-    return { line: this.getCurrentSourceLine1Based(), stopped: false };
-  }
-
-  // Breakpoint management
-  setBreakpoint(line: number): void {
-    this.state?.breakpoints.add(line);
-  }
-
-  removeBreakpoint(line: number): void {
-    this.state?.breakpoints.delete(line);
-  }
-
-  removeAllBreakpoints(): void {
-    this.state?.breakpoints.clear();
+  // Get current line number (1-based)
+  getCurrentLine(): number {
+    if (this.runners.length === 0) return 1;
+    const runner = this.runners[0];
+    const execIdx = runner.context.getNextLineIndex();
+    const sourceIdx = this.execToSource[execIdx] ?? 0;
+    return sourceIdx + 1;
   }
 
   // Get register values
   getRegisters(): Record<string, number> {
-    if (!this.state) return {};
+    if (this.runners.length === 0) return {};
 
-    // Initialize all registers to 0
     const regs: Record<string, number> = {};
     for (let i = 0; i < 18; i++) {
       regs[`r${i}`] = 0;
@@ -306,8 +173,7 @@ export class IC10DebugSession {
     regs.sp = 0;
     regs.ra = 0;
 
-    // Read actual values from chip
-    const chip = this.state.runner.realContext.housing?.chip;
+    const chip = this.runners[0].realContext.housing?.chip;
     if (chip) {
       for (let i = 0; i < 18; i++) {
         regs[`r${i}`] = chip.registers.get(i) ?? 0;
@@ -321,17 +187,17 @@ export class IC10DebugSession {
 
   // Get device properties
   getDevices(): Record<string, Record<string, any>> {
-    if (!this.state) return {};
+    if (this.runners.length === 0) return {};
 
     const devices: Record<string, Record<string, any>> = {};
-    const housing = this.state.runner.realContext.housing;
+    const housing = this.runners[0].realContext.housing;
 
-    // Add housing itself as "db" (device board)
+    // Add housing as "db"
     if (housing) {
       devices["db"] = this.serializeDevice(housing);
     }
 
-    // Add connected devices (d0-d5)
+    // Add connected devices
     if (housing?.connectedDevices) {
       let pinIndex = 0;
       for (const [, device] of housing.connectedDevices) {
@@ -344,7 +210,7 @@ export class IC10DebugSession {
     return devices;
   }
 
-  // Serialize device properties to key-value object
+  // Serialize device properties
   private serializeDevice(device: any): Record<string, any> {
     const props: Record<string, any> = {};
     if (device.props) {
@@ -357,30 +223,55 @@ export class IC10DebugSession {
     return props;
   }
 
-  // Get alias definitions (cached, updated after each step)
+  // Get alias definitions
   getAliases(): Record<string, string> {
-    if (!this.state) return {};
-    return { ...this.state.aliases };
+    if (this.runners.length === 0) return {};
+
+    const aliases: Record<string, string> = {};
+    const chip = this.runners[0].realContext.housing?.chip;
+    if (chip?.defines) {
+      for (const [name, define] of chip.defines) {
+        if (define.type === "alias") {
+          aliases[name] = String(define.value);
+        }
+      }
+    }
+    return aliases;
   }
 
-  // Get current line number
-  getCurrentLine(): number {
-    return this.getCurrentSourceLine1Based();
+  // Get last environment
+  getLastEnv(): EnvSchema | null {
+    return this.lastEnv;
   }
 
-  // Check if execution is finished
+  // Breakpoint management
+  setBreakpoint(line: number): void {
+    this.breakpoints.add(line);
+  }
+
+  removeBreakpoint(line: number): void {
+    this.breakpoints.delete(line);
+  }
+
+  removeAllBreakpoints(): void {
+    this.breakpoints.clear();
+  }
+
   isFinished(): boolean {
-    return this.state?.finished ?? true;
+    return this.finished;
   }
 
-  // Stop debug session
   stop(): void {
-    this.state = null;
+    this.finished = true;
+    this.builder = null;
+    this.runners = [];
   }
 
-  // Drain and return all pending errors
-  drainPendingErrors(): string[] {
-    if (!this.state) return [];
-    return this.state.pendingErrors.splice(0);
+  private async ensureI18nReady(): Promise<void> {
+    try {
+      await i18n.init({ lng: "en", fallbackLng: "en", debug: false, resources: Languages });
+    } catch (e) {
+      console.error("[SESSION] i18n init failed:", e);
+    }
   }
 }

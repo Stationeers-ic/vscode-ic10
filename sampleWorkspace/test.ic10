@@ -1,9 +1,9 @@
 alias t1 r0 
 
-main:
+loop:
     yield
     add t1 t1 1
     s d0 Activate r0
-    j main
+    j loop
     
 

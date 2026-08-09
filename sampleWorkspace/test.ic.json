@@ -3,7 +3,7 @@
   "chips": [
     {
       "id": 1,
-      "file": "path/to/test.ic10"
+      "file": "test.ic10"
     }
   ],
   "devices": [

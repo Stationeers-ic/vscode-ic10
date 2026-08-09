@@ -1,5 +1,5 @@
 // IC10 Loader - communicates with the ESM analyzer script
-import { spawn, type ChildProcess } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import * as path from "node:path";
 
 interface AnalyzeResult {
@@ -77,7 +77,7 @@ class IC10Loader {
       this.process?.stdin?.write("---START---\n");
       const lines = code.split("\n");
       for (const line of lines) {
-        this.process?.stdin?.write(line + "\n");
+        this.process?.stdin?.write(`${line}\n`);
       }
       this.process?.stdin?.write("---END---\n");
 

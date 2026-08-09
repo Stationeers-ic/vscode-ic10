@@ -78,7 +78,7 @@ export async function analyzeCode(code: string): Promise<AnalyzeResult> {
 
     // Get sandbox context for aliases and labels
     const sandbox = runner.contextSwitcher.getContext("sandbox");
-    const chipDefines = sandbox["$housing"].chip.defines;
+    const chipDefines = sandbox.$housing.chip.defines;
 
     // Extract aliases
     for (const [name, define] of chipDefines) {

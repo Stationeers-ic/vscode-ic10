@@ -12,7 +12,7 @@ import {
   createConnection,
 } from "vscode-languageserver/node";
 import { getCompletions } from "./completion";
-import { analyzeCode, type AnalyzeResult } from "./ic10-analyzer";
+import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
@@ -303,8 +303,9 @@ connection.onRequest("textDocument/semanticTokens/full", async (params) => {
   const text = document.getText();
 
   // Check cache
-  if (analysisCache.has(text)) {
-    return getSemanticTokensFromAnalysis(text, analysisCache.get(text)!);
+  const cached = analysisCache.get(text);
+  if (cached) {
+    return getSemanticTokensFromAnalysis(text, cached);
   }
 
   // Analyze the code
@@ -431,7 +432,7 @@ async function validate(document: TextDocument): Promise<void> {
       }
 
       // Use start and length for precise range, or fall back to line-only
-      let startChar = error.start || 0;
+      const startChar = error.start || 0;
       let endChar = error.length ? startChar + error.length : Number.MAX_SAFE_INTEGER;
 
       // If start is 0 and length is 0 or undefined, underline the whole line

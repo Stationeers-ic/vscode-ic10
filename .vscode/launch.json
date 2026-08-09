@@ -6,10 +6,7 @@
       "type": "extensionHost",
       "stopOnEntry": true,
       "request": "launch",
-      "args": [
-        "--extensionDevelopmentPath=${workspaceFolder}",
-        "${workspaceFolder}/sampleWorkspace"
-      ]
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}", "${workspaceFolder}/sampleWorkspace"]
     }
   ]
 }

@@ -1,11 +1,3 @@
 alias test r0
 
-loop:
-    yield
-    add t1 t1 1
-    s d0 Activate r0
-    j loop
-
-
-    
-
+add t1 t1 1

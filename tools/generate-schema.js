@@ -5,9 +5,9 @@
  * and replaces "code" with "file" in chip schema for our format
  */
 
-const fs = require("fs");
-const path = require("path");
-const https = require("https");
+const fs = require("node:fs");
+const path = require("node:path");
+const https = require("node:https");
 
 const SCHEMA_URL = "https://raw.githubusercontent.com/Stationeers-ic/ic10/refs/heads/main/src/Schemas/env.schema.json";
 const outputPath = path.join(__dirname, "..", "schemas", "ic-env.schema.json");
@@ -36,7 +36,7 @@ async function main() {
 
     // Replace "code" with "file" in chip schema
     if (schema.properties?.chips?.items?.properties?.code) {
-      delete schema.properties.chips.items.properties.code;
+      schema.properties.chips.items.properties.code = undefined;
       schema.properties.chips.items.properties.file = {
         type: "string",
         description: "Path to IC10 code file (relative to this JSON file)",
@@ -50,7 +50,7 @@ async function main() {
     }
 
     // Write schema file
-    fs.writeFileSync(outputPath, JSON.stringify(schema, null, 2) + "\n");
+    fs.writeFileSync(outputPath, `${JSON.stringify(schema, null, 2)}\n`);
     console.log(`✓ Generated ${path.relative(process.cwd(), outputPath)}`);
   } catch (error) {
     console.error("Error:", error.message);

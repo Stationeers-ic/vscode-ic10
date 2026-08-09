@@ -120,7 +120,7 @@ export function activate(context: vscode.ExtensionContext) {
 
       // Generate and write environment file
       const env = generateEnvironmentTemplate(filePath);
-      fs.writeFileSync(icJsonPath, JSON.stringify(env, null, 2) + "\n");
+      fs.writeFileSync(icJsonPath, `${JSON.stringify(env, null, 2)}\n`);
 
       // Open the new file
       const doc = await vscode.workspace.openTextDocument(icJsonPath);

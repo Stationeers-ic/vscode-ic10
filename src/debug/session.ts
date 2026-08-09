@@ -49,7 +49,7 @@ export class IC10DebugSession {
     }
 
     // Remove "file" field and inject "code" field for builder
-    delete chipConfig.file;
+    chipConfig.file = undefined;
     chipConfig.code = code;
 
     // Create builder and initialize
@@ -194,7 +194,7 @@ export class IC10DebugSession {
 
     // Add housing as "db"
     if (housing) {
-      devices["db"] = this.serializeDevice(housing);
+      devices.db = this.serializeDevice(housing);
     }
 
     // Add connected devices

@@ -1,8 +1,8 @@
 // Hover provider - shows instruction documentation on hover
 import { INSTRUCTIONS } from "@stationeers-ic/ic10";
 import type { Hover, MarkupContent, TextDocumentPositionParams } from "vscode-languageserver";
-import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import type { TextDocuments } from "vscode-languageserver/node";
 
 // Cast INSTRUCTIONS to allow string indexing
 const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
@@ -45,10 +45,10 @@ function parseExampleArgs(example: string): { name: string; types: string[] }[] 
       args.push({ name: `arg${i}`, types: ["register"] });
     } else if (part === "device" || part.startsWith("device")) {
       // Device reference
-      args.push({ name: `device`, types: ["device"] });
+      args.push({ name: "device", types: ["device"] });
     } else if (part === "logicType") {
       // Logic type
-      args.push({ name: `logic`, types: ["logic type"] });
+      args.push({ name: "logic", types: ["logic type"] });
     } else {
       // Unknown argument
       args.push({ name: part, types: ["value"] });

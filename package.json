@@ -8,35 +8,21 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": [
-    "Programming Languages",
-    "Debuggers",
-    "Snippets"
-  ],
-  "activationEvents": [
-    "onLanguage:ic10"
-  ],
+  "categories": ["Programming Languages", "Debuggers", "Snippets"],
+  "activationEvents": ["onLanguage:ic10"],
   "main": "./out/extension.js",
   "contributes": {
     "languages": [
       {
         "id": "ic10",
-        "aliases": [
-          "IC10",
-          "ic10"
-        ],
-        "extensions": [
-          ".ic10",
-          ".ic"
-        ],
+        "aliases": ["IC10", "ic10"],
+        "extensions": [".ic10", ".ic"],
         "configuration": "./language/ic10.json"
       }
     ],
     "jsonValidation": [
       {
-        "fileMatch": [
-          "*.ic.json"
-        ],
+        "fileMatch": ["*.ic.json"],
         "url": "./schemas/ic-env.schema.json"
       }
     ],
@@ -57,14 +43,10 @@
       {
         "type": "ic10",
         "label": "IC10 Debug",
-        "languages": [
-          "ic10"
-        ],
+        "languages": ["ic10"],
         "configurationAttributes": {
           "launch": {
-            "required": [
-              "program"
-            ],
+            "required": ["program"],
             "properties": {
               "program": {
                 "type": "string",

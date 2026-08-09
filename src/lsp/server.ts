@@ -122,6 +122,7 @@ connection.onRequest("textDocument/semanticTokens/full", async (params) => {
 
 // Convert analysis errors to LSP diagnostics
 async function validate(document: TextDocument): Promise<void> {
+  console.error("[SERVER] validate called for:", document.uri);
   const text = document.getText();
   const diagnostics: Diagnostic[] = [];
 
@@ -144,6 +145,9 @@ async function validate(document: TextDocument): Promise<void> {
       if (startChar === 0 && (!error.length || error.length === 0)) {
         endChar = Number.MAX_SAFE_INTEGER;
       }
+
+      // DEBUG: log what we're sending to VS Code
+      console.error("[SERVER] Sending diagnostic - line:", error.line, "start:", startChar, "end:", endChar);
 
       diagnostics.push({
         severity,

@@ -61,8 +61,30 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     // Validate code and collect errors
     const validationErrors = await ValidateIc10Runner.validate(code);
     for (const error of validationErrors) {
+      // Extract line from context if not set on error (workaround for library bug)
+      // context.line is 1-indexed, LSP expects 0-indexed
+      let line = error.line;
+      if (line === undefined) {
+        const ctx = (error as any)._context;
+        if (ctx?.line) {
+          line = ctx.line - 1;
+        }
+      }else [
+        line = line - 1;
+      ]
+
+      // DEBUG: log what we're returning
+      console.error(
+        "[ANALYZER] error.line:",
+        error.line,
+        "context.line:",
+        (error as any)._context?.line,
+        "returning:",
+        line,
+      );
+
       result.errors.push({
-        line: error.line || 0,
+        line: line || 0,
         start: error.start || 0,
         length: error.length || 0,
         message: error.message || "Unknown error",
@@ -97,9 +119,18 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     }
   } catch (e: any) {
     // Handle errors - both structured (with line info) and unstructured
-    if (e.line !== undefined) {
+    // context.line is 1-indexed, LSP expects 0-indexed
+    let line = e.line;
+    if (line === undefined) {
+      const ctx = (e as any)._context;
+      if (ctx?.line) {
+        line = ctx.line - 1;
+      }
+    }
+
+    if (line !== undefined) {
       result.errors.push({
-        line: e.line || 0,
+        line: line || 0,
         start: e.start || 0,
         length: e.length || 0,
         message: e.message || "Unknown error",

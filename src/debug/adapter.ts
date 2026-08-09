@@ -85,10 +85,12 @@ export class IC10DebugAdapter extends DebugSession {
     if (this.launchArgs) {
       if (this.launchArgs.stopOnEntry) {
         console.error("[DEBUG] sending StoppedEvent(entry) after configDone");
+        this.sendPendingErrors();
         this.sendEvent(new StoppedEvent("entry", this.threadId));
       } else {
         // Auto-continue and check for breakpoints
         const continueResult = await this.session.continue();
+        this.sendPendingErrors();
         if (continueResult?.stopped) {
           this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
         } else if (this.session.isFinished()) {
@@ -188,6 +190,7 @@ export class IC10DebugAdapter extends DebugSession {
   private async executeStep(response: DebugProtocol.Response, reason: string): Promise<void> {
     const result = await this.session.step();
     console.error("[DEBUG] step result:", JSON.stringify(result), "finished:", this.session.isFinished());
+    this.sendPendingErrors();
 
     if (result) {
       if (this.session.isFinished()) {

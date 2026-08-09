@@ -3,7 +3,7 @@
   "chips": [
     {
       "id": 1,
-      "code": "s d0 Setting 10\ns d0 On 1"
+      "file": "path/to/test.ic10"
     }
   ],
   "devices": [

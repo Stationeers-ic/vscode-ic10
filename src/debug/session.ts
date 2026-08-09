@@ -14,6 +14,7 @@ export interface DebugState {
   finished: boolean;
   seenErrorIds: Set<number>;
   pendingErrors: string[];
+  aliases: Record<string, string>;
 }
 
 export class IC10DebugSession {
@@ -68,6 +69,9 @@ export class IC10DebugSession {
     const pendingErrors: string[] = [];
     this.setupErrorHandlers(runner, seenErrorIds, pendingErrors);
 
+    // Initialize aliases from sandbox context
+    const aliases = this.extractAliases(runner.sanboxContext);
+
     // Store debug state
     this.state = {
       builder,
@@ -79,6 +83,7 @@ export class IC10DebugSession {
       finished: false,
       seenErrorIds,
       pendingErrors,
+      aliases,
     };
 
     return { errors: [] };
@@ -210,6 +215,17 @@ export class IC10DebugSession {
         this.state.finished = true;
         return false;
       }
+
+      // Collect errors from network after each step
+      this.state.runner.context.collectErrors();
+
+      // Update aliases from real context after each step
+      const realAliases = this.extractAliases(this.state.runner.realContext);
+      Object.assign(this.state.aliases, realAliases);
+
+      // Refresh environment state from builder
+      this.state.builder.toData(true);
+
       return true;
     } catch (e: any) {
       console.error("[SESSION] runner.step error:", e.message);
@@ -228,6 +244,20 @@ export class IC10DebugSession {
     const line = this.getCurrentSourceLine1Based();
     console.error("[SESSION] step: line=", line);
     return { line };
+  }
+
+  // Extract aliases from a context
+  private extractAliases(context: any): Record<string, string> {
+    const aliases: Record<string, string> = {};
+    const chip = context?.housing?.chip;
+    if (chip?.defines) {
+      for (const [name, define] of chip.defines) {
+        if (define.type === "alias") {
+          aliases[name] = String(define.value);
+        }
+      }
+    }
+    return aliases;
   }
 
   // Continue execution until breakpoint or end
@@ -296,6 +326,12 @@ export class IC10DebugSession {
     const devices: Record<string, Record<string, any>> = {};
     const housing = this.state.runner.realContext.housing;
 
+    // Add housing itself as "db" (device board)
+    if (housing) {
+      devices["db"] = this.serializeDevice(housing);
+    }
+
+    // Add connected devices (d0-d5)
     if (housing?.connectedDevices) {
       let pinIndex = 0;
       for (const [, device] of housing.connectedDevices) {
@@ -321,36 +357,10 @@ export class IC10DebugSession {
     return props;
   }
 
-  // Get alias definitions
+  // Get alias definitions (cached, updated after each step)
   getAliases(): Record<string, string> {
     if (!this.state) return {};
-
-    const aliases: Record<string, string> = {};
-
-    // Try sandbox context first
-    const sandbox = this.state.runner.sanboxContext;
-    const chip = sandbox?.housing?.chip;
-    if (chip?.defines) {
-      for (const [name, define] of chip.defines) {
-        if (define.type === "alias") {
-          aliases[name] = String(define.value);
-        }
-      }
-    }
-
-    // Fall back to real context if no aliases found
-    if (Object.keys(aliases).length === 0) {
-      const realChip = this.state.runner.realContext.housing?.chip;
-      if (realChip?.defines) {
-        for (const [name, define] of realChip.defines) {
-          if (define.type === "alias") {
-            aliases[name] = String(define.value);
-          }
-        }
-      }
-    }
-
-    return aliases;
+    return { ...this.state.aliases };
   }
 
   // Get current line number

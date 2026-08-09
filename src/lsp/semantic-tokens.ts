@@ -95,14 +95,18 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
       addToken(builder, lineIdx, instructionStart, parts[0].length, TOKEN.INSTRUCTION, 0);
     }
 
-    // Process arguments
+    // Process arguments - track position through the line
+    let searchFrom = instructionStart + parts[0].length;
     for (let argIdx = 1; argIdx < parts.length; argIdx++) {
       const arg = parts[argIdx];
-      const argStart = line.indexOf(arg, instructionStart + parts[0].length);
+      const argStart = line.indexOf(arg, searchFrom);
 
       if (argStart === -1) {
         continue;
       }
+
+      // Update search position for next argument
+      searchFrom = argStart + arg.length;
 
       const argLower = arg.toLowerCase();
 

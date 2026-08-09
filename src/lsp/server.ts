@@ -31,7 +31,7 @@ const semanticTokensLegend = {
     "instruction",
     "register",
     "device",
-    "alias",
+    "variable", // alias → variable for VS Code default color support
     "label",
     "number",
     "comment",

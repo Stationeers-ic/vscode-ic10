@@ -1,0 +1,41 @@
+# This is a comment
+start:
+    define MyConst 42
+    alias temp r0
+    
+    # Load device property
+    l d0 Temperature
+    
+    # Math operations
+    add r1 r1 1
+    mul r2 r2 2
+    
+    # Jump to label
+    j start
+    
+    # Conditional branch
+    beq r1 r2 end
+    
+    # Numbers
+    move r3 100
+    move r4 $FF
+    move r5 %1010
+    
+    # String functions
+    move r6 HASH("Hello")
+    move r7 STR("World")
+    
+    # Constants
+    move r8 pi
+    move r9 nan
+    
+    # Device references
+    l d0 On
+    s d1 Temperature 20
+    
+    # Stack operations
+    push r0
+    pop r1
+    
+end:
+    yield

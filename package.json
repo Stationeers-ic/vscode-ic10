@@ -7,21 +7,35 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": ["Programming Languages", "Debuggers", "Snippets"],
-  "activationEvents": ["onLanguage:ic10"],
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onLanguage:ic10"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "languages": [
       {
         "id": "ic10",
-        "aliases": ["IC10", "ic10"],
-        "extensions": [".ic10", ".ic"],
+        "aliases": [
+          "IC10",
+          "ic10"
+        ],
+        "extensions": [
+          ".ic10",
+          ".ic"
+        ],
         "configuration": "./language/ic10.json"
       }
     ],
     "jsonValidation": [
       {
-        "fileMatch": ["*.ic.json"],
+        "fileMatch": [
+          "*.ic.json"
+        ],
         "url": "./schemas/ic-env.schema.json"
       }
     ],
@@ -42,10 +56,14 @@
       {
         "type": "ic10",
         "label": "IC10 Debug",
-        "languages": ["ic10"],
+        "languages": [
+          "ic10"
+        ],
         "configurationAttributes": {
           "launch": {
-            "required": ["program"],
+            "required": [
+              "program"
+            ],
             "properties": {
               "program": {
                 "type": "string",
@@ -128,8 +146,8 @@
     "open": "code .",
     "package": "vsce package --no-dependencies",
     "fix": "bunx --bun biome check . --write --unsafe",
-    "generate:grammar": "node tools/generate-grammar.js",
-    "generate:schema": "node tools/generate-schema.js"
+    "generate:grammar": "bun tools/generate-grammar.js",
+    "generate:schema": "bun tools/generate-schema.js"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

@@ -1,4 +1,4 @@
-// IC10 Language Server - provides diagnostics, semantic highlighting, and completions
+// IC10 Language Server - provides diagnostics, semantic highlighting, completions, and hover
 // This file is the entry point for the LSP server process
 import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 import { TextDocument } from "vscode-languageserver-textdocument";
@@ -15,6 +15,7 @@ import {
   createConnection,
 } from "vscode-languageserver/node";
 import { getCompletions } from "./completion";
+import { createHoverHandler } from "./hover";
 import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
 import { buildSemanticTokens } from "./semantic-tokens";
 
@@ -71,6 +72,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
       completionProvider: {
         triggerCharacters: [" "],
       },
+      hoverProvider: true,
       semanticTokensProvider: {
         legend: semanticTokensLegend,
         full: true,
@@ -88,6 +90,9 @@ documents.onDidChangeContent((change) => {
 connection.onCompletion((_params: CompletionParams): CompletionItem[] => {
   return getCompletions();
 });
+
+// Provide hover information for instructions
+connection.onHover(createHoverHandler(documents));
 
 // Handle semantic tokens request - returns cached analysis or runs new analysis
 connection.onRequest("textDocument/semanticTokens/full", async (params) => {

@@ -28,7 +28,7 @@ describe("Package.json", () => {
 
   test("has correct name", () => {
     const pkg = loadJson("package.json");
-    expect(pkg.name).toBe("vscode-ic10");
+    expect(pkg.name).toBe("stationeers-ic10");
   });
 
   test("has contributes.languages with ic10", () => {

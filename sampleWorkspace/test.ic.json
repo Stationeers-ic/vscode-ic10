@@ -9,7 +9,7 @@
   "devices": [
     {
       "id": 1,
-      "PrefabName": "StructureCombustionCentrifuge",
+      "PrefabName": "StructureCircuitHousingCompact",
       "chip": 1,
       "ports": [
         {

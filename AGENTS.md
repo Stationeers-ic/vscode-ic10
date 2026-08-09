@@ -20,6 +20,7 @@ bun test
 | `npm run compile` | Compile TypeScript |
 | `npm run fix` | Fix lint + format issues (Biome) |
 | `npm run generate:grammar` | Regenerate TextMate grammar from @stationeers-ic/ic10 |
+| `npm run generate:schema` | Regenerate JSON schema from GitHub |
 | `npm run open` | Open VS Code with extension loaded |
 
 ## Architecture
@@ -33,11 +34,14 @@ vscode-ic10/
 │   ├── lsp/
 │   │   ├── server.ts             # Language Server (semantic highlighting, diagnostics)
 │   │   ├── ic10-analyzer.ts      # IC10 code analyzer using @stationeers-ic/ic10
+│   │   ├── semantic-tokens.ts    # Semantic token builder
 │   │   └── completion.ts         # Autocompletion provider
 │   └── debug/
 │       ├── adapter.ts            # Debug Adapter Protocol implementation
 │       ├── provider.ts           # Debug configuration provider
-│       └── session.ts            # Debug session (simulated)
+│       └── session.ts            # Debug session (real context execution)
+├── schemas/
+│   └── ic-env.schema.json        # JSON schema for .ic.json files (GENERATED)
 ├── syntaxes/
 │   └── ic10.tmLanguage.json      # TextMate grammar (GENERATED)
 ├── language/
@@ -45,7 +49,8 @@ vscode-ic10/
 ├── snippets/
 │   └── ic10.json                 # Code snippets
 └── tools/
-    └── generate-grammar.js       # Grammar generator script
+    ├── generate-grammar.js       # Grammar generator script
+    └── generate-schema.js        # JSON schema generator script
 ```
 
 ### How It Works
@@ -55,7 +60,7 @@ vscode-ic10/
 Grammar is **auto-generated** from `@stationeers-ic/ic10` package data:
 
 ```bash
-node tools/generate-grammar.js
+npm run generate:grammar
 ```
 
 This generates `syntaxes/ic10.tmLanguage.json` with:
@@ -70,12 +75,16 @@ This generates `syntaxes/ic10.tmLanguage.json` with:
 
 #### 2. Semantic Highlighting (Language Server)
 
-`src/lsp/server.ts` provides semantic tokens for:
-- Instructions → `entity.name.function`
-- Registers → `variable.parameter`
-- Devices → `variable.parameter`
-- Aliases → `variable.parameter` (declaration)
-- Properties → `keyword.other.property`
+`src/lsp/semantic-tokens.ts` provides semantic tokens for:
+- Instructions → `instruction` (token type 0)
+- Registers → `register` (token type 1)
+- Devices → `device` (token type 2)
+- Aliases → `variable` (token type 3, **NOT** `alias` - VS Code has no default color for `alias`)
+- Labels → `label` (token type 4)
+- Properties → `property` (token type 7)
+- Constants → `constant` (token type 8)
+
+**Important:** User-defined aliases (like `t1`) are highlighted as `variable` because VS Code doesn't have a default color for the `alias` token type.
 
 **Labels are handled by TextMate grammar** (scope `entity.name.tag.ic10`), not semantic tokens.
 
@@ -91,6 +100,8 @@ This generates `syntaxes/ic10.tmLanguage.json` with:
 const analysis = await analyzeCode(code, vscodeLocale);
 // analysis.errors = [{ line, start, length, message, severity, code }]
 ```
+
+**Note:** The analyzer only validates syntax (sandbox mode). Runtime errors (device not found, etc.) are only reported during debugging in real context.
 
 #### 4. Autocompletion
 
@@ -116,6 +127,41 @@ await i18n.init({
 
 The locale is captured from VS Code via LSP `initialize` params.
 
+#### 6. Debug Session
+
+The debug session (`src/debug/session.ts`) uses **real context** execution:
+
+1. **Load environment** from `.ic.json` file
+2. **Read code** from `file` field in chips config
+3. **Initialize builder** with `Builer.from()`
+4. **Execute in real context** with device validation
+
+**Key behaviors:**
+- `builder.init()` initializes everything - do NOT call `runner.init()` after
+- `runner.context.collectErrors()` collects errors from all devices on the network
+- Errors are deduplicated by `error.id`
+- After each step, call `builder.toData(true)` to refresh environment state
+- Housing is shown as "db" in Devices scope
+- Connected devices are shown as "d0"-"d5"
+
+**Error collection flow:**
+```typescript
+// Inside runner.step(), collectErrors() is called automatically
+// Get errors from context:
+const errors = runner.context.errors;  // Ic10Error[]
+
+// Or collect from all runners with deduplication:
+for (const runner of runners) {
+  runner.context.collectErrors();
+  for (const error of runner.context.errors) {
+    if (!seenErrorIds.has(error.id)) {
+      seenErrorIds.add(error.id);
+      // report error
+    }
+  }
+}
+```
+
 ### Key Integration Points
 
 | Component | Source | Purpose |
@@ -123,9 +169,54 @@ The locale is captured from VS Code via LSP `initialize` params.
 | `INSTRUCTIONS` | `@stationeers-ic/ic10` | Instruction names and descriptions |
 | `CONSTS` | `@stationeers-ic/ic10` | 575 game constants |
 | `DEVICES` | `@stationeers-ic/ic10` | Device definitions with logics |
-| `ValidateIc10Runner` | `@stationeers-ic/ic10` | Code validation |
-| `Ic10Runner` | `@stationeers-ic/ic10` | Code execution in sandbox |
+| `ValidateIc10Runner` | `@stationeers-ic/ic10` | Code validation (sandbox only) |
+| `Ic10Runner` | `@stationeers-ic/ic10` | Code execution (sandbox + real) |
+| `Builer` | `@stationeers-ic/ic10` | Environment builder from JSON |
+| `EnvSchema` | `@stationeers-ic/ic10` | Environment data structure |
 | `i18n` / `Languages` | `@stationeers-ic/ic10` | Localization |
+
+## Environment Files (.ic.json)
+
+### Format
+
+```json
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "test.ic10"  // Path to IC10 code file (relative to this JSON)
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 1,
+      "ports": [{ "port": "default", "network": "base" }]
+    }
+  ],
+  "networks": [
+    { "id": "base", "type": "data" }
+  ]
+}
+```
+
+### JSON Schema
+
+Schema is downloaded from `@stationeers-ic/ic10` GitHub and modified:
+- `code` field replaced with `file` field in chips
+- Used for VS Code validation of `.ic.json` files
+
+```bash
+npm run generate:schema
+```
+
+### Generate Environment from IC10 File
+
+Use the command `ic10.generateEnvironment` (button in toolbar for `.ic10`/`.ic` files):
+- Creates `{name}.ic.json` with basic structure
+- Links to the source `.ic10` file via `file` field
 
 ## Code Style
 
@@ -149,16 +240,18 @@ Tests cover:
 - Grammar structure
 - Analyzer functionality (aliases, labels, errors)
 
-## CI (GitHub Actions)
-
-Not configured for this extension yet.
-
 ## Common Tasks
 
 ### Update grammar after @stationeers-ic/ic10 update
 
 ```bash
 npm run generate:grammar
+```
+
+### Update JSON schema
+
+```bash
+npm run generate:schema
 ```
 
 ### Add new snippet
@@ -184,6 +277,7 @@ Edit `snippets/ic10.json`:
 2. Press F5
 3. Opens new VS Code with extension loaded
 4. Open `sampleWorkspace/test.ic10`
+5. Ensure `sampleWorkspace/test.ic.json` exists with correct `file` reference
 
 ### Package extension
 
@@ -194,13 +288,13 @@ npm run package
 
 ## Known Issues
 
-- Debug adapter uses simulated execution (not real Ic10Runner)
 - Some error messages may not be fully translated
 
 ## File Structure
 
 - `out/` - compiled JavaScript (auto-generated, do not edit)
 - `syntaxes/ic10.tmLanguage.json` - auto-generated, do not edit manually
+- `schemas/ic-env.schema.json` - auto-generated, do not edit manually
 - `node_modules/` - dependencies
 
 ## Commands Registered
@@ -208,12 +302,14 @@ npm run package
 | Command | Description |
 |---------|-------------|
 | `ic10.validate` | Validate current IC10 file |
+| `ic10.generateEnvironment` | Generate .ic.json from .ic10 file |
 
 ## Debug Configurations
 
 | Name | Description |
 |------|-------------|
 | `Extension Ic10-vscode` | Launch extension host with extension loaded |
+| `IC10: Launch` | Debug IC10 file with environment |
 
 ## Dependencies
 
@@ -226,6 +322,81 @@ npm run package
 - `@biomejs/biome` - Linting and formatting
 - `typescript` - Type checking
 - `@vscode/vsce` - Extension packaging
+
+---
+
+## Debug Session Internals
+
+### Builder Initialization
+
+**CRITICAL:** `builder.init()` initializes everything including runners. Do NOT call `runner.init()` after `builder.init()` - this causes double execution and "Label already defined" errors.
+
+```typescript
+// CORRECT:
+const builder = Builer.from(envJson);
+await builder.init();  // Initializes all runners
+const runners = Array.from(builder.Runners.values());
+runners[0].switchContext("real");  // Ready to debug
+
+// WRONG - causes double execution:
+await builder.init();
+runner.init();  // DON'T DO THIS!
+```
+
+### Environment JSON Format
+
+The `.ic.json` file uses `file` field (not `code`) to reference the IC10 source file:
+
+```json
+{
+  "chips": [
+    {
+      "id": 1,
+      "file": "test.ic10"  // Relative path to .ic10 file
+    }
+  ]
+}
+```
+
+Before passing to `Builer.from()`, the `file` field must be removed and `code` field injected:
+
+```typescript
+delete chipConfig.file;
+chipConfig.code = fs.readFileSync(path.resolve(envDir, chipConfig.file), "utf-8");
+const builder = Builer.from(JSON.stringify(envData));
+```
+
+### Error Collection
+
+`collectErrors()` is called automatically inside `runner.step()`. It harvests errors from all devices on the housing's network:
+
+```typescript
+// Inside Context.collectErrors():
+this.$housing.network.devices.forEach((device) => {
+  device.errors.get().forEach((error) => {
+    this.addError(error);
+  });
+  device.errors.reset();
+});
+```
+
+Errors are deduplicated by `error.id` in the context's `$errors` Map.
+
+### Semantic Token Position Tracking
+
+When building semantic tokens, track position through the line to correctly locate each argument:
+
+```typescript
+// CORRECT - tracks position:
+let searchFrom = instructionStart + parts[0].length;
+for (const arg of parts.slice(1)) {
+  const argStart = line.indexOf(arg, searchFrom);
+  searchFrom = argStart + arg.length;  // Update for next arg
+}
+
+// WRONG - always finds first occurrence:
+const argStart = line.indexOf(arg, instructionStart + parts[0].length);
+```
 
 # AGENTS.md - @stationeers-ic/ic10
 

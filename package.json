@@ -1,0 +1,102 @@
+{
+  "name": "vscode-ic10",
+  "displayName": "IC10 Language Support",
+  "description": "Syntax highlighting, linting, debugging and snippets for Stationeers IC10",
+  "version": "0.1.0",
+  "publisher": "stationeers-ic",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onLanguage:ic10"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "ic10",
+        "aliases": ["IC10", "ic10"],
+        "extensions": [".ic10"],
+        "configuration": "./language/ic10.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "ic10",
+        "scopeName": "source.ic10",
+        "path": "./syntaxes/ic10.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "ic10",
+        "path": "./snippets/ic10.json"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "ic10",
+        "label": "IC10 Debug",
+        "configurationAttributes": {
+          "launch": {
+            "required": ["program"],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to IC10 file"
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "description": "Stop at first line",
+                "default": false
+              }
+            }
+          }
+        },
+        "configurationSnippets": [
+          {
+            "label": "IC10: Launch",
+            "description": "Launch IC10 debugger",
+            "body": {
+              "type": "ic10",
+              "request": "launch",
+              "program": "${file}",
+              "name": "Debug IC10"
+            }
+          }
+        ]
+      }
+    ],
+    "commands": [
+      {
+        "command": "ic10.validate",
+        "title": "Validate IC10 File"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.22.0",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@stationeers-ic/ic10": "^0.2.1",
+    "vscode-languageclient": "^9.0.1",
+    "vscode-languageserver": "^9.0.1",
+    "vscode-languageserver-textdocument": "^1.0.11",
+    "vscode-debugadapter": "^1.51.0"
+  }
+}

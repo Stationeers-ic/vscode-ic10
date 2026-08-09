@@ -85,7 +85,8 @@
     "test:vscode": "code --extensionDevelopmentPath=. sampleWorkspace",
     "open": "code .",
     "package": "vsce package --no-dependencies",
-    "fix": "bunx --bun biome check . --write --unsafe"
+    "fix": "bunx --bun biome check . --write --unsafe",
+    "generate:grammar": "node tools/generate-grammar.js"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

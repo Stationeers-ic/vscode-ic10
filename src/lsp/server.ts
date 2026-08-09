@@ -130,10 +130,9 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
       continue;
     }
 
-    // Label definition
+    // Label definition - let TextMate grammar handle
     const labelMatch = line.match(/^\s*(\w+)\s*:/);
     if (labelMatch) {
-      builder.push(lineIdx, 0, line.length, 4, 1); // label, declaration
       continue;
     }
 
@@ -188,13 +187,7 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
         builder.push(lineIdx, argStart, arg.length, 9, 0); // string
       }
       // Constants (nan, pi, etc.) - let TextMate grammar handle with support.constant scope
-      // else if (CONSTANTS_SET.has(argLower)) {
-      //   builder.push(lineIdx, argStart, arg.length, 8, 0); // constant
-      // }
-      // Labels (jump targets)
-      else if (labels.has(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 4, 0); // label
-      }
+      // Labels (jump targets) - let TextMate grammar handle
     }
   }
 

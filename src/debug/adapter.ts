@@ -5,11 +5,9 @@ import {
   InitializedEvent,
   OutputEvent,
   Source,
-  type StackFrame,
+  StackFrame,
   StoppedEvent,
   TerminatedEvent,
-  Thread,
-  ThreadEvent,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugSession } from "./session";
@@ -25,6 +23,8 @@ export class IC10DebugAdapter extends DebugSession {
   private session: IC10DebugSession = new IC10DebugSession();
   private threadId = 1;
   private programPath = "";
+  private launchArgs: LaunchArgs | null = null;
+  private configurationDone = false;
 
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     console.error("[DEBUG] initializeRequest called");
@@ -36,6 +36,31 @@ export class IC10DebugAdapter extends DebugSession {
 
     this.sendResponse(response);
     this.sendEvent(new InitializedEvent());
+  }
+
+  protected configurationDoneRequest(
+    response: DebugProtocol.ConfigurationDoneResponse,
+    args: DebugProtocol.ConfigurationDoneArguments,
+  ): void {
+    console.error("[DEBUG] configurationDoneRequest called");
+    this.configurationDone = true;
+    this.sendResponse(response);
+
+    // Now that VS Code is ready, send the stopped event
+    if (this.launchArgs) {
+      if (this.launchArgs.stopOnEntry) {
+        console.error("[DEBUG] sending StoppedEvent(entry) after configDone");
+        this.sendEvent(new StoppedEvent("entry", this.threadId));
+      } else {
+        const continueResult = this.session.continue();
+        if (continueResult?.stopped) {
+          this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
+        } else if (this.session.isFinished()) {
+          this.sendEvent(new TerminatedEvent());
+        }
+      }
+      this.launchArgs = null;
+    }
   }
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
@@ -66,21 +91,10 @@ export class IC10DebugAdapter extends DebugSession {
     }
 
     this.sendResponse(response);
-    this.sendEvent(new ThreadEvent("started", this.threadId));
-    console.error("[DEBUG] ThreadEvent sent, stopOnEntry:", args.stopOnEntry);
+    console.error("[DEBUG] launch response sent, waiting for configurationDone...");
 
-    if (args.stopOnEntry) {
-      console.error("[DEBUG] sending StoppedEvent(entry)");
-      this.sendEvent(new StoppedEvent("entry", this.threadId));
-    } else {
-      const continueResult = this.session.continue();
-      console.error("[DEBUG] continue result:", JSON.stringify(continueResult));
-      if (continueResult?.stopped) {
-        this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
-      } else if (this.session.isFinished()) {
-        this.sendEvent(new TerminatedEvent());
-      }
-    }
+    // Save args — we'll send StoppedEvent after configurationDone
+    this.launchArgs = args;
   }
 
   protected async continueRequest(

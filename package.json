@@ -48,6 +48,11 @@
                 "type": "boolean",
                 "description": "Stop at first line",
                 "default": false
+              },
+              "environment": {
+                "type": "string",
+                "description": "Path to IC10 environment file (.ic.json). Default: same directory as program with .ic.json extension",
+                "default": "${fileDirname}/${fileBasenameNoExtension}.ic.json"
               }
             }
           }
@@ -60,6 +65,7 @@
               "type": "ic10",
               "request": "launch",
               "program": "${file}",
+              "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
               "name": "Debug IC10"
             }
           }

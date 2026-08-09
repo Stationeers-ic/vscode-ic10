@@ -187,10 +187,10 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
       else if (/^HASH\(/i.test(arg) || /^STR\(/i.test(arg)) {
         builder.push(lineIdx, argStart, arg.length, 9, 0); // string
       }
-      // Constants (nan, pi, etc.)
-      else if (CONSTANTS_SET.has(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 8, 0); // constant
-      }
+      // Constants (nan, pi, etc.) - let TextMate grammar handle with support.constant scope
+      // else if (CONSTANTS_SET.has(argLower)) {
+      //   builder.push(lineIdx, argStart, arg.length, 8, 0); // constant
+      // }
       // Labels (jump targets)
       else if (labels.has(argLower)) {
         builder.push(lineIdx, argStart, arg.length, 4, 0); // label

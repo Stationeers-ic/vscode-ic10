@@ -18,6 +18,9 @@ import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
 
+// VS Code locale (detected from initialization)
+let vscodeLocale = "en";
+
 // Semantic token types
 const tokenTypes = [
   "instruction",
@@ -58,7 +61,12 @@ for (const device of Object.values(DEVICES)) {
 // Build constants set from package
 const CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
-connection.onInitialize((_params: InitializeParams): InitializeResult => {
+connection.onInitialize((params: InitializeParams): InitializeResult => {
+  // Capture VS Code locale
+  if (params.locale) {
+    vscodeLocale = params.locale;
+  }
+
   return {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Incremental,
@@ -97,7 +105,7 @@ connection.onRequest("textDocument/semanticTokens/full", async (params) => {
 
   // Analyze the code
   try {
-    const analysis = await analyzeCode(text);
+    const analysis = await analyzeCode(text, vscodeLocale);
     analysisCache.set(text, analysis);
     return getSemanticTokensFromAnalysis(text, analysis);
   } catch (e) {
@@ -199,7 +207,7 @@ async function validate(document: TextDocument): Promise<void> {
   const diagnostics: Diagnostic[] = [];
 
   try {
-    const analysis = await analyzeCode(text);
+    const analysis = await analyzeCode(text, vscodeLocale);
 
     // Convert analysis errors to diagnostics
     for (const error of analysis.errors) {

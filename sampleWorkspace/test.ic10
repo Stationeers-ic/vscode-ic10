@@ -7,6 +7,8 @@ alias Lights d1
 alias RoomOccupied r0
 alias LightState r1
 
+move r1 AirCon.Cold
+move r3 pi
 
 main:
     yield

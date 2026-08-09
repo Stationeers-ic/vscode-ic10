@@ -1,5 +1,28 @@
 // IC10 Analyzer - analyzes IC10 code using @stationeers-ic/ic10
-import { Chip, Housing, Ic10Runner, Network, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import { Chip, Housing, Ic10Runner, Languages, Network, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
+
+let i18nInitialized = false;
+let currentLocale = "en";
+
+async function ensureI18nInitialized(locale = "en") {
+  // Re-initialize if locale changed
+  if (i18nInitialized && currentLocale === locale) {
+    return;
+  }
+
+  try {
+    await i18n.init({
+      lng: locale,
+      fallbackLng: "en",
+      debug: false,
+      resources: Languages,
+    });
+    i18nInitialized = true;
+    currentLocale = locale;
+  } catch (e) {
+    console.error("Failed to initialize i18n:", e);
+  }
+}
 
 interface AnalyzeResult {
   aliases: Record<string, string>;
@@ -17,7 +40,7 @@ interface AnalyzeError {
   code: string;
 }
 
-export async function analyzeCode(code: string): Promise<AnalyzeResult> {
+export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeResult> {
   const result: AnalyzeResult = {
     aliases: {},
     labels: {},
@@ -26,6 +49,9 @@ export async function analyzeCode(code: string): Promise<AnalyzeResult> {
   };
 
   try {
+    // Initialize i18n with the provided locale
+    await ensureI18nInitialized(locale);
+
     // First, validate the code
     const validationErrors = await ValidateIc10Runner.validate(code);
     for (const error of validationErrors) {

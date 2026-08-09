@@ -1,7 +1,6 @@
 import * as vscode from "vscode";
 import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider, ProviderResult } from "vscode";
 import { IC10DebugAdapter } from "./adapter";
-import { IC10DebugSession } from "./session";
 
 export class IC10DebugProvider implements DebugConfigurationProvider {
   resolveDebugConfiguration(
@@ -11,6 +10,14 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
   ): ProviderResult<DebugConfiguration> {
     if (!config.program) {
       return vscode.window.showErrorMessage("No IC10 file specified").then(() => undefined);
+    }
+
+    // Resolve environment path if not specified
+    if (!config.environment && config.program) {
+      const programPath = config.program as string;
+      const dir = require("node:path").dirname(programPath);
+      const base = require("node:path").basename(programPath, ".ic10");
+      config.environment = require("node:path").join(dir, `${base}.ic.json`);
     }
 
     return config;

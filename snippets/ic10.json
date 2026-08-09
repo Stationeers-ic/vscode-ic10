@@ -1,0 +1,102 @@
+{
+  "Main Loop": {
+    "prefix": "loop",
+    "body": [
+      "alias Sensor d0",
+      "alias Output d1",
+      "",
+      "alias Value r0",
+      "",
+      "main:",
+      "\tyield",
+      "\tl Value Sensor Activate",
+      "\ts Output On Value",
+      "\tj main"
+    ],
+    "description": "Basic IC10 main loop with yield"
+  },
+  "If Equal": {
+    "prefix": "ifeq",
+    "body": [
+      "beq ${1:register} ${2:value} ${3:label}",
+      "# code if equal",
+      "${3}:"
+    ],
+    "description": "Conditional branch if equal"
+  },
+  "If Not Equal": {
+    "prefix": "ifne",
+    "body": [
+      "bne ${1:register} ${2:value} ${3:label}",
+      "# code if not equal",
+      "${3}:"
+    ],
+    "description": "Conditional branch if not equal"
+  },
+  "Device Setup": {
+    "prefix": "device",
+    "body": [
+      "alias ${1:DeviceName} d${2:0}",
+      "alias ${3:Property} r${4:0}",
+      "",
+      "l ${3} ${1} ${5:Activate}"
+    ],
+    "description": "Load device property"
+  },
+  "Set Device": {
+    "prefix": "set",
+    "body": [
+      "s ${1:DeviceName} ${2:Property} ${3:Value}"
+    ],
+    "description": "Set device property"
+  },
+  "Math Operation": {
+    "prefix": "math",
+    "body": [
+      "${1:add} ${2:result} ${3:a} ${4:b}"
+    ],
+    "description": "Math operation (add, sub, mul, div)"
+  },
+  "Compare and Store": {
+    "prefix": "compare",
+    "body": [
+      "${1:seq} ${2:result} ${3:a} ${4:b}"
+    ],
+    "description": "Compare and store result (seq, sne, sgt, slt)"
+  },
+  "Hash String": {
+    "prefix": "hash",
+    "body": [
+      "${1:register} HASH(\"${2:text}\")"
+    ],
+    "description": "Hash a string value"
+  },
+  "Define Constant": {
+    "prefix": "const",
+    "body": [
+      "define ${1:NAME} ${2:value}"
+    ],
+    "description": "Define a constant"
+  },
+  "Alias Register": {
+    "prefix": "alias",
+    "body": [
+      "alias ${1:name} ${2:r0}"
+    ],
+    "description": "Create register alias"
+  },
+  "Sleep": {
+    "prefix": "sleep",
+    "body": [
+      "sleep ${1:1}"
+    ],
+    "description": "Sleep for N seconds"
+  },
+  "Batch Load": {
+    "prefix": "batch",
+    "body": [
+      "lb ${1:result} ${2:hash} ${3:property} ${4:Sum}"
+    ],
+    "description": "Batch load by device hash"
+  }
+}

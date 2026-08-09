@@ -1,5 +1,6 @@
 // VS Code IC10 Extension - main entry point
 // Provides syntax highlighting, linting, debugging, and snippets for IC10 language
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import {
@@ -12,6 +13,39 @@ import { activateDebug } from "./debug/provider";
 
 // Language client instance
 let client: LanguageClient;
+
+// Default environment template
+function generateEnvironmentTemplate(icFilePath: string): object {
+  const icFileName = path.basename(icFilePath, path.extname(icFilePath));
+  return {
+    version: 1,
+    chips: [
+      {
+        id: 1,
+        file: `${icFileName}${path.extname(icFilePath)}`,
+      },
+    ],
+    devices: [
+      {
+        id: 1,
+        PrefabName: "StructureCircuitHousingCompact",
+        chip: 1,
+        ports: [
+          {
+            port: "default",
+            network: "base",
+          },
+        ],
+      },
+    ],
+    networks: [
+      {
+        id: "base",
+        type: "data",
+      },
+    ],
+  };
+}
 
 // Extension activation entry point
 export function activate(context: vscode.ExtensionContext) {
@@ -47,6 +81,52 @@ export function activate(context: vscode.ExtensionContext) {
       if (editor && editor.document.languageId === "ic10") {
         vscode.window.showInformationMessage("Validating IC10 file...");
       }
+    }),
+  );
+
+  // Register generate environment command
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.generateEnvironment", async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showWarningMessage("No active editor");
+        return;
+      }
+
+      const document = editor.document;
+      const filePath = document.uri.fsPath;
+      const ext = path.extname(filePath).toLowerCase();
+
+      // Only work with .ic10 or .ic files
+      if (ext !== ".ic10" && ext !== ".ic") {
+        vscode.window.showWarningMessage("This command only works with .ic10 or .ic files");
+        return;
+      }
+
+      // Generate .ic.json path
+      const icJsonPath = filePath.replace(/\.(ic10|ic)$/, ".ic.json");
+
+      // Check if file already exists
+      if (fs.existsSync(icJsonPath)) {
+        const overwrite = await vscode.window.showWarningMessage(
+          `${path.basename(icJsonPath)} already exists. Overwrite?`,
+          "Yes",
+          "No",
+        );
+        if (overwrite !== "Yes") {
+          return;
+        }
+      }
+
+      // Generate and write environment file
+      const env = generateEnvironmentTemplate(filePath);
+      fs.writeFileSync(icJsonPath, JSON.stringify(env, null, 2) + "\n");
+
+      // Open the new file
+      const doc = await vscode.workspace.openTextDocument(icJsonPath);
+      await vscode.window.showTextDocument(doc);
+
+      vscode.window.showInformationMessage(`Created ${path.basename(icJsonPath)}`);
     }),
   );
 }

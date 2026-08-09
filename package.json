@@ -15,8 +15,14 @@
       {
         "id": "ic10",
         "aliases": ["IC10", "ic10"],
-        "extensions": [".ic10"],
+        "extensions": [".ic10", ".ic"],
         "configuration": "./language/ic10.json"
+      }
+    ],
+    "jsonValidation": [
+      {
+        "fileMatch": ["*.ic.json"],
+        "url": "./schemas/ic-env.schema.json"
       }
     ],
     "grammars": [
@@ -85,8 +91,29 @@
       {
         "command": "ic10.validate",
         "title": "Validate IC10 File"
+      },
+      {
+        "command": "ic10.generateEnvironment",
+        "title": "Generate IC10 Environment",
+        "icon": "$(file-add)"
       }
-    ]
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "ic10.generateEnvironment",
+          "when": "resourceExtname == .ic10 || resourceExtname == .ic",
+          "group": "ic10"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "ic10.generateEnvironment",
+          "when": "resourceExtname == .ic10 || resourceExtname == .ic",
+          "group": "navigation"
+        }
+      ]
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
@@ -101,7 +128,8 @@
     "open": "code .",
     "package": "vsce package --no-dependencies",
     "fix": "bunx --bun biome check . --write --unsafe",
-    "generate:grammar": "node tools/generate-grammar.js"
+    "generate:grammar": "node tools/generate-grammar.js",
+    "generate:schema": "node tools/generate-schema.js"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

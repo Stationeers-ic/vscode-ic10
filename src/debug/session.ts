@@ -1,41 +1,115 @@
+import * as fs from "node:fs";
+import { Builer, ErrorSeverity, Languages, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
+
 export interface DebugState {
-  code: string;
-  lines: string[];
+  builder: Builer;
   currentLine: number;
-  registers: Map<number, number>;
+  lines: string[];
   breakpoints: Set<number>;
   finished: boolean;
+  code: string;
 }
 
 export class IC10DebugSession {
   private state: DebugState | null = null;
+  private i18nReady = false;
 
-  async start(program: string): Promise<void> {
-    const lines = program.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#"));
+  async start(program: string, envPath?: string): Promise<{ errors: string[] }> {
+    const errors: string[] = [];
+
+    // Initialize i18n
+    if (!this.i18nReady) {
+      try {
+        await i18n.init({
+          lng: "en",
+          fallbackLng: "en",
+          debug: false,
+          resources: Languages,
+        });
+        this.i18nReady = true;
+      } catch {
+        // proceed without i18n
+      }
+    }
+
+    // Validate code first
+    const validationErrors = await ValidateIc10Runner.validate(program);
+    const criticalErrors = validationErrors.filter(
+      (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
+    );
+    if (criticalErrors.length > 0) {
+      return { errors: criticalErrors.map((e) => e.message) };
+    }
+
+    // Load or generate environment
+    let envJson: string;
+    if (envPath && fs.existsSync(envPath)) {
+      envJson = fs.readFileSync(envPath, "utf-8");
+    } else {
+      envJson = this.generateDefaultEnv(program);
+    }
+
+    // Parse environment
+    const builder = Builer.from(envJson);
+
+    // Initialize builder (sandbox run)
+    const initOk = await builder.init();
+    if (!initOk) {
+      return { errors: ["Environment initialization failed — critical errors in sandbox"] };
+    }
+
+    const lines = program.split("\n");
 
     this.state = {
-      code: program,
-      lines,
+      builder,
       currentLine: 0,
-      registers: new Map(),
+      lines,
       breakpoints: new Set(),
       finished: false,
+      code: program,
     };
+
+    return { errors: [] };
   }
 
-  step(): { line: number; registers: Record<string, number> } | null {
+  private generateDefaultEnv(code: string): string {
+    const env = {
+      version: 1,
+      chips: [
+        {
+          id: 1,
+          code,
+        },
+      ],
+      devices: [
+        {
+          id: 1,
+          PrefabName: "StructureCircuitHousingCompact",
+          chip: 1,
+          ports: [],
+        },
+      ],
+      networks: [],
+    };
+    return JSON.stringify(env);
+  }
+
+  step(): { line: number } | null {
     if (!this.state || this.state.finished) return null;
 
     this.state.currentLine++;
+    while (
+      this.state.currentLine < this.state.lines.length &&
+      this.isBlankOrComment(this.state.lines[this.state.currentLine])
+    ) {
+      this.state.currentLine++;
+    }
 
     if (this.state.currentLine >= this.state.lines.length) {
       this.state.finished = true;
     }
 
-    return {
-      line: this.state.currentLine,
-      registers: this.getRegisters(),
-    };
+    return { line: this.state.currentLine };
   }
 
   continue(): { line: number; stopped: boolean } | null {
@@ -43,17 +117,29 @@ export class IC10DebugSession {
 
     while (!this.state.finished) {
       this.state.currentLine++;
-
-      if (this.state.breakpoints.has(this.state.currentLine)) {
-        return { line: this.state.currentLine, stopped: true };
+      while (
+        this.state.currentLine < this.state.lines.length &&
+        this.isBlankOrComment(this.state.lines[this.state.currentLine])
+      ) {
+        this.state.currentLine++;
       }
 
       if (this.state.currentLine >= this.state.lines.length) {
         this.state.finished = true;
+        return { line: this.state.currentLine, stopped: false };
+      }
+
+      if (this.state.breakpoints.has(this.state.currentLine)) {
+        return { line: this.state.currentLine, stopped: true };
       }
     }
 
     return { line: this.state.currentLine, stopped: false };
+  }
+
+  private isBlankOrComment(line: string): boolean {
+    const trimmed = line.trim();
+    return trimmed === "" || trimmed.startsWith("#");
   }
 
   setBreakpoint(line: number): void {
@@ -73,13 +159,85 @@ export class IC10DebugSession {
 
     const regs: Record<string, number> = {};
     for (let i = 0; i < 18; i++) {
-      regs[`r${i}`] = this.state.registers.get(i) ?? 0;
+      regs[`r${i}`] = 0;
     }
+    regs.sp = 0;
+    regs.ra = 0;
+
+    for (const [, runner] of this.state.builder.Runners.entries()) {
+      const chip = runner.realContext.housing?.chip;
+      if (chip) {
+        for (let i = 0; i < 18; i++) {
+          regs[`r${i}`] = chip.registers.get(i) ?? 0;
+        }
+        regs.sp = chip.registers.get(chip.SP) ?? 0;
+        regs.ra = chip.registers.get(chip.RA) ?? 0;
+        break;
+      }
+    }
+
     return regs;
   }
 
-  getStack(): number[] {
-    return [0, 0, 0, 0, 0];
+  getDevices(): Record<string, Record<string, any>> {
+    if (!this.state) return {};
+
+    const devices: Record<string, Record<string, any>> = {};
+
+    const firstHousing = this.getFirstHousing();
+    if (firstHousing) {
+      let pinIndex = 0;
+      for (const [pinNum, device] of firstHousing.connectedDevices) {
+        if (pinIndex >= 6) break;
+        const name = `d${pinIndex}`;
+        devices[name] = this.serializeDevice(device);
+        pinIndex++;
+      }
+    }
+
+    return devices;
+  }
+
+  private getFirstHousing(): any {
+    if (!this.state) return null;
+    for (const [, device] of this.state.builder.Devices.entries()) {
+      if (device.constructor.name === "Housing" || device.constructor.name?.includes("Housing")) {
+        return device;
+      }
+    }
+    return null;
+  }
+
+  private serializeDevice(device: any): Record<string, any> {
+    const props: Record<string, any> = {};
+    if (device.props) {
+      for (const prop of device.props) {
+        if (prop.value !== undefined && prop.value !== null) {
+          props[prop.logicName] = prop.value;
+        }
+      }
+    }
+    return props;
+  }
+
+  getAliases(): Record<string, string> {
+    if (!this.state) return {};
+
+    const aliases: Record<string, string> = {};
+
+    for (const [, runner] of this.state.builder.Runners.entries()) {
+      const chip = runner.realContext.housing?.chip;
+      if (chip?.defines) {
+        for (const [name, define] of chip.defines) {
+          if (define.type === "alias") {
+            aliases[name] = String(define.value);
+          }
+        }
+        break;
+      }
+    }
+
+    return aliases;
   }
 
   getCurrentLine(): number {

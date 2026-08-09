@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "code": "s d0 Setting 10\ns d0 On 1"
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 1,
+      "ports": []
+    }
+  ],
+  "networks": []
+}

@@ -1,6 +1,3 @@
-# IC10 Test File
-# This file is used to test the VS Code extension
-
 alias Sensor d0
 alias Lights d1
 

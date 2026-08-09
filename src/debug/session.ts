@@ -6,10 +6,12 @@ export interface DebugState {
   builder: Builer;
   runner: Ic10Runner;
   sourceLines: string[];
+  // Maps execution line index -> source line index (0-based, from Line.position)
   execToSource: number[];
+  // Maps source line index (0-based) -> execution line index (-1 if not executable)
+  sourceToExec: number[];
   breakpoints: Set<number>;
   finished: boolean;
-  currentExecLine: number;
 }
 
 export class IC10DebugSession {
@@ -28,7 +30,6 @@ export class IC10DebugSession {
       }
     }
 
-    // Validate code
     const validationErrors = await ValidateIc10Runner.validate(program);
     const criticalErrors = validationErrors.filter(
       (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
@@ -37,22 +38,24 @@ export class IC10DebugSession {
       return { errors: criticalErrors.map((e) => e.message) };
     }
 
-    // Load environment
     let envJson: string;
     if (envPath && fs.existsSync(envPath)) {
       envJson = fs.readFileSync(envPath, "utf-8");
-      console.error("[SESSION] loaded env from:", envPath);
     } else {
       envJson = this.generateDefaultEnv(program);
-      console.error("[SESSION] generated default env");
     }
 
-    // Parse and initialize
+    // Parse environment
     const builder = Builer.from(envJson);
-    console.error("[SESSION] Builer.from done, Runners:", builder.Runners.size);
+
+    // Inject the debugged code into the first chip
+    // This overrides whatever code was in the env file
+    for (const [, chip] of builder.Chips.entries()) {
+      chip.setIc10Code(program);
+      break;
+    }
 
     const initOk = await builder.init();
-    console.error("[SESSION] builder.init:", initOk);
     if (!initOk) {
       return { errors: ["Environment initialization failed"] };
     }
@@ -67,23 +70,33 @@ export class IC10DebugSession {
       return { errors: ["No runners found in environment"] };
     }
 
-    // Build execution-to-source line mapping
-    // runner.lines contains only non-empty, non-comment lines after lexer
-    // Each Line has a .position property = source line number (0-indexed)
-    const execToSource: number[] = runner.lines.map((line) => line.position);
+    // Re-init runner with the debugged code to get correct line positions
+    runner.switchContext("sandbox");
+    runner.init();
+    runner.switchContext("real");
+    runner.init();
+
     const sourceLines = program.split("\n");
 
-    console.error("[SESSION] runner lines:", runner.lines.length, "source lines:", sourceLines.length);
-    console.error("[SESSION] execToSource mapping:", execToSource);
+    // Build mappings after runner is re-initialized with correct code
+    const execToSource: number[] = runner.lines.map((line) => line.position);
+    const sourceToExec: number[] = new Array(sourceLines.length).fill(-1);
+    for (let i = 0; i < execToSource.length; i++) {
+      sourceToExec[execToSource[i]] = i;
+    }
+
+    console.error("[SESSION] source lines:", sourceLines.length, "exec lines:", runner.lines.length);
+    console.error("[SESSION] execToSource:", execToSource);
+    console.error("[SESSION] first exec line position:", runner.lines[0]?.position, "text:", runner.lines[0]?.text);
 
     this.state = {
       builder,
       runner,
       sourceLines,
       execToSource,
+      sourceToExec,
       breakpoints: new Set(),
       finished: false,
-      currentExecLine: 0,
     };
 
     return { errors: [] };
@@ -93,27 +106,42 @@ export class IC10DebugSession {
     return JSON.stringify({
       version: 1,
       chips: [{ id: 1, code }],
-      devices: [{ id: 1, PrefabName: "StructureCircuitHousingCompact", chip: 1, ports: [] }],
-      networks: [],
+      devices: [
+        {
+          id: 1,
+          PrefabName: "StructureCircuitHousingCompact",
+          chip: 1,
+          ports: [{ port: "default", network: "base" }],
+        },
+      ],
+      networks: [{ id: "base", type: "data" }],
     });
+  }
+
+  private getCurrentSourceLine1Based(): number {
+    if (!this.state) return 1;
+    // getNextLineIndex() returns the exec index of the NEXT line to execute
+    const execIdx = this.state.runner.context.getNextLineIndex();
+    // Map exec index -> source line index (0-based) -> VS Code line (1-based)
+    const sourceIdx = this.state.execToSource[execIdx] ?? 0;
+    return sourceIdx + 1;
   }
 
   private async executeOneStep(): Promise<boolean> {
     if (!this.state || this.state.finished) return false;
 
-    // Capture the line that will be executed (before step advances the pointer)
-    const execLineIndex = this.state.runner.context.getNextLineIndex();
-    this.state.currentExecLine = execLineIndex;
-
-    // Execute one IC10 instruction
-    const hasMore = await this.state.runner.step();
-
-    if (!hasMore) {
+    try {
+      const hasMore = await this.state.runner.step();
+      if (!hasMore) {
+        this.state.finished = true;
+        return false;
+      }
+      return true;
+    } catch (e: any) {
+      console.error("[SESSION] runner.step error:", e.message);
       this.state.finished = true;
       return false;
     }
-
-    return true;
   }
 
   async step(): Promise<{ line: number } | null> {
@@ -122,9 +150,9 @@ export class IC10DebugSession {
     const hasMore = await this.executeOneStep();
     if (!hasMore) return null;
 
-    const sourceLine = this.execToSourceLine(this.state.currentExecLine);
-    console.error("[SESSION] step: execLine=", this.state.currentExecLine, "sourceLine=", sourceLine);
-    return { line: sourceLine };
+    const line = this.getCurrentSourceLine1Based();
+    console.error("[SESSION] step: line=", line);
+    return { line };
   }
 
   async continue(): Promise<{ line: number; stopped: boolean } | null> {
@@ -133,26 +161,17 @@ export class IC10DebugSession {
     while (!this.state.finished) {
       const hasMore = await this.executeOneStep();
       if (!hasMore) {
-        return { line: this.execToSourceLine(this.state.currentExecLine), stopped: false };
+        return { line: this.getCurrentSourceLine1Based(), stopped: false };
       }
 
-      // Check breakpoints — map source line to check against user's breakpoints
-      const sourceLine = this.execToSourceLine(this.state.currentExecLine);
-      if (this.state.breakpoints.has(sourceLine)) {
-        console.error("[SESSION] continue: hit breakpoint at source line", sourceLine);
-        return { line: sourceLine, stopped: true };
+      const currentLine = this.getCurrentSourceLine1Based();
+      if (this.state.breakpoints.has(currentLine)) {
+        console.error("[SESSION] continue: hit breakpoint at line", currentLine);
+        return { line: currentLine, stopped: true };
       }
     }
 
-    return { line: this.execToSourceLine(this.state.currentExecLine), stopped: false };
-  }
-
-  private execToSourceLine(execIndex: number): number {
-    if (!this.state) return 0;
-    // execToSource maps execution index -> source line (0-indexed)
-    // VS Code uses 1-indexed lines, so add 1
-    const sourceIdx = this.state.execToSource[execIndex] ?? 0;
-    return sourceIdx + 1;
+    return { line: this.getCurrentSourceLine1Based(), stopped: false };
   }
 
   setBreakpoint(line: number): void {
@@ -224,7 +243,6 @@ export class IC10DebugSession {
 
     const aliases: Record<string, string> = {};
 
-    // Read aliases from the sandbox context (where they are defined)
     const sandbox = this.state.runner.sanboxContext;
     const chip = sandbox?.housing?.chip;
     if (chip?.defines) {
@@ -235,7 +253,6 @@ export class IC10DebugSession {
       }
     }
 
-    // Also check real context
     if (Object.keys(aliases).length === 0) {
       const realChip = this.state.runner.realContext.housing?.chip;
       if (realChip?.defines) {
@@ -251,8 +268,7 @@ export class IC10DebugSession {
   }
 
   getCurrentLine(): number {
-    if (!this.state) return 0;
-    return this.execToSourceLine(this.state.currentExecLine);
+    return this.getCurrentSourceLine1Based();
   }
 
   isFinished(): boolean {

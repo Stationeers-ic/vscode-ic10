@@ -11,8 +11,18 @@
       "id": 1,
       "PrefabName": "StructureCircuitHousingCompact",
       "chip": 1,
-      "ports": []
+      "ports": [
+        {
+          "port": "default",
+          "network": "base"
+        }
+      ]
     }
   ],
-  "networks": []
+  "networks": [
+    {
+      "id": "base",
+      "type": "data"
+    }
+  ]
 }

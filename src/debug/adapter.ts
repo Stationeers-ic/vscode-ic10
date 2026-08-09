@@ -27,6 +27,7 @@ export class IC10DebugAdapter extends DebugSession {
   private programPath = "";
 
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
+    console.error("[DEBUG] initializeRequest called");
     response.body = {
       supportsSteppingGranularity: false,
       supportsConditionalBreakpoints: false,
@@ -38,6 +39,7 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
+    console.error("[DEBUG] launchRequest called, program:", args.program, "env:", args.environment, "stopOnEntry:", args.stopOnEntry);
     this.programPath = args.program;
     const content = fs.readFileSync(args.program, "utf-8");
 
@@ -48,11 +50,15 @@ export class IC10DebugAdapter extends DebugSession {
       const base = path.basename(args.program, ".ic10");
       envPath = path.join(dir, `${base}.ic.json`);
     }
+    console.error("[DEBUG] resolved envPath:", envPath, "env exists:", fs.existsSync(envPath));
 
     // Start session
+    console.error("[DEBUG] calling session.start...");
     const result = await this.session.start(content, envPath);
+    console.error("[DEBUG] session.start returned:", JSON.stringify(result));
 
     if (result.errors.length > 0) {
+      console.error("[DEBUG] session errors:", result.errors);
       this.sendEvent(new OutputEvent(`Errors:\n${result.errors.join("\n")}`, "stderr"));
       this.sendEvent(new TerminatedEvent());
       this.sendResponse(response);
@@ -61,11 +67,14 @@ export class IC10DebugAdapter extends DebugSession {
 
     this.sendResponse(response);
     this.sendEvent(new ThreadEvent("started", this.threadId));
+    console.error("[DEBUG] ThreadEvent sent, stopOnEntry:", args.stopOnEntry);
 
     if (args.stopOnEntry) {
+      console.error("[DEBUG] sending StoppedEvent(entry)");
       this.sendEvent(new StoppedEvent("entry", this.threadId));
     } else {
       const continueResult = this.session.continue();
+      console.error("[DEBUG] continue result:", JSON.stringify(continueResult));
       if (continueResult?.stopped) {
         this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
       } else if (this.session.isFinished()) {
@@ -78,7 +87,9 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.ContinueResponse,
     args?: DebugProtocol.ContinueArguments,
   ): Promise<void> {
+    console.error("[DEBUG] continueRequest called");
     const result = this.session.continue();
+    console.error("[DEBUG] continue result:", JSON.stringify(result), "finished:", this.session.isFinished());
 
     if (result?.stopped) {
       this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
@@ -90,7 +101,9 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected async nextRequest(response: DebugProtocol.NextResponse, args?: DebugProtocol.NextArguments): Promise<void> {
+    console.error("[DEBUG] nextRequest called");
     const result = this.session.step();
+    console.error("[DEBUG] step result:", JSON.stringify(result), "finished:", this.session.isFinished());
 
     if (result) {
       if (this.session.isFinished()) {
@@ -162,6 +175,7 @@ export class IC10DebugAdapter extends DebugSession {
     args?: DebugProtocol.StackTraceArguments,
   ): Promise<void> {
     const line = this.session.getCurrentLine();
+    console.error("[DEBUG] stackTraceRequest called, currentLine:", line);
 
     const frame: StackFrame = {
       id: this.threadId,
@@ -180,6 +194,7 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected scopesRequest(response: DebugProtocol.ScopesResponse, args?: DebugProtocol.ScopesArguments): void {
+    console.error("[DEBUG] scopesRequest called");
     response.body = {
       scopes: [
         {
@@ -207,8 +222,10 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.VariablesResponse,
     args: DebugProtocol.VariablesArguments,
   ): Promise<void> {
+    console.error("[DEBUG] variablesRequest called, ref:", args.variablesReference);
     if (args.variablesReference === 1) {
       const registers = this.session.getRegisters();
+      console.error("[DEBUG] registers:", Object.keys(registers).length, "entries");
       response.body = {
         variables: Object.entries(registers).map(([name, value]) => ({
           name,

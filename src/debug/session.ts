@@ -16,6 +16,7 @@ export class IC10DebugSession {
 
   async start(program: string, envPath?: string): Promise<{ errors: string[] }> {
     const errors: string[] = [];
+    console.error("[SESSION] start called, envPath:", envPath);
 
     // Initialize i18n
     if (!this.i18nReady) {
@@ -27,16 +28,19 @@ export class IC10DebugSession {
           resources: Languages,
         });
         this.i18nReady = true;
-      } catch {
-        // proceed without i18n
+        console.error("[SESSION] i18n initialized");
+      } catch (e) {
+        console.error("[SESSION] i18n init failed:", e);
       }
     }
 
     // Validate code first
+    console.error("[SESSION] validating code...");
     const validationErrors = await ValidateIc10Runner.validate(program);
     const criticalErrors = validationErrors.filter(
       (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
     );
+    console.error("[SESSION] validation errors:", validationErrors.length, "critical:", criticalErrors.length);
     if (criticalErrors.length > 0) {
       return { errors: criticalErrors.map((e) => e.message) };
     }
@@ -45,20 +49,27 @@ export class IC10DebugSession {
     let envJson: string;
     if (envPath && fs.existsSync(envPath)) {
       envJson = fs.readFileSync(envPath, "utf-8");
+      console.error("[SESSION] loaded env from file:", envPath);
     } else {
       envJson = this.generateDefaultEnv(program);
+      console.error("[SESSION] generated default env");
     }
 
     // Parse environment
+    console.error("[SESSION] parsing environment with Builer.from...");
     const builder = Builer.from(envJson);
+    console.error("[SESSION] Builer.from done, Runners:", builder.Runners.size, "Devices:", builder.Devices.size);
 
     // Initialize builder (sandbox run)
+    console.error("[SESSION] calling builder.init()...");
     const initOk = await builder.init();
+    console.error("[SESSION] builder.init returned:", initOk);
     if (!initOk) {
       return { errors: ["Environment initialization failed — critical errors in sandbox"] };
     }
 
     const lines = program.split("\n");
+    console.error("[SESSION] code lines:", lines.length);
 
     this.state = {
       builder,
@@ -69,6 +80,7 @@ export class IC10DebugSession {
       code: program,
     };
 
+    console.error("[SESSION] state initialized, ready to debug");
     return { errors: [] };
   }
 

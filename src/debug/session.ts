@@ -1,17 +1,17 @@
 import * as fs from "node:fs";
 import { Builer, ErrorSeverity, Languages, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
-import type { Ic10Runner } from "@stationeers-ic/ic10";
+import type { Ic10Runner, Ic10Error } from "@stationeers-ic/ic10";
 
 export interface DebugState {
   builder: Builer;
   runner: Ic10Runner;
   sourceLines: string[];
-  // Maps execution line index -> source line index (0-based, from Line.position)
   execToSource: number[];
-  // Maps source line index (0-based) -> execution line index (-1 if not executable)
   sourceToExec: number[];
   breakpoints: Set<number>;
   finished: boolean;
+  seenErrorIds: Set<number>;
+  pendingErrors: string[];
 }
 
 export class IC10DebugSession {
@@ -89,6 +89,29 @@ export class IC10DebugSession {
     console.error("[SESSION] execToSource:", execToSource);
     console.error("[SESSION] first exec line position:", runner.lines[0]?.position, "text:", runner.lines[0]?.text);
 
+    const seenErrorIds = new Set<number>();
+    const pendingErrors: string[] = [];
+
+    // Listen to runner errors and collect unique ones
+    const onError = (error: Ic10Error) => {
+      if (!seenErrorIds.has(error.id)) {
+        seenErrorIds.add(error.id);
+        const msg = `[${error.severity}] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
+        pendingErrors.push(msg);
+        console.error("[SESSION] runner error:", msg);
+      }
+    };
+    const onFatalError = (error: Ic10Error) => {
+      if (!seenErrorIds.has(error.id)) {
+        seenErrorIds.add(error.id);
+        const msg = `[FATAL] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
+        pendingErrors.push(msg);
+        console.error("[SESSION] runner fatalError:", msg);
+      }
+    };
+    runner.on("error", onError);
+    runner.on("fatalError", onFatalError);
+
     this.state = {
       builder,
       runner,
@@ -97,6 +120,8 @@ export class IC10DebugSession {
       sourceToExec,
       breakpoints: new Set(),
       finished: false,
+      seenErrorIds,
+      pendingErrors,
     };
 
     return { errors: [] };
@@ -277,5 +302,11 @@ export class IC10DebugSession {
 
   stop(): void {
     this.state = null;
+  }
+
+  drainPendingErrors(): string[] {
+    if (!this.state) return [];
+    const errors = this.state.pendingErrors.splice(0);
+    return errors;
   }
 }

@@ -125,6 +125,7 @@ export class IC10DebugAdapter extends DebugSession {
     console.error("[DEBUG] continueRequest called");
     const result = await this.session.continue();
     console.error("[DEBUG] continue result:", JSON.stringify(result), "finished:", this.session.isFinished());
+    this.sendPendingErrors();
 
     if (result?.stopped) {
       this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
@@ -139,6 +140,7 @@ export class IC10DebugAdapter extends DebugSession {
     console.error("[DEBUG] nextRequest called");
     const result = await this.session.step();
     console.error("[DEBUG] step result:", JSON.stringify(result), "finished:", this.session.isFinished());
+    this.sendPendingErrors();
 
     if (result) {
       if (this.session.isFinished()) {
@@ -319,5 +321,12 @@ export class IC10DebugAdapter extends DebugSession {
     const ref = this.nextVarRef++;
     this.variableObjects.set(ref, obj);
     return ref;
+  }
+
+  private sendPendingErrors(): void {
+    const errors = this.session.drainPendingErrors();
+    for (const msg of errors) {
+      this.sendEvent(new OutputEvent(msg + "\n", "console"));
+    }
   }
 }

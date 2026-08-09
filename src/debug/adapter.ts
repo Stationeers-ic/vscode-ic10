@@ -1,20 +1,22 @@
 import * as fs from "node:fs";
+import * as path from "node:path";
 import {
-  Breakpoint,
   DebugSession,
   InitializedEvent,
+  OutputEvent,
   Source,
   type StackFrame,
   StoppedEvent,
   TerminatedEvent,
-  Thread,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugSession } from "./session";
 
 interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
   program: string;
+  environment?: string;
   stopOnEntry?: boolean;
+  trace?: boolean;
 }
 
 export class IC10DebugAdapter extends DebugSession {
@@ -24,7 +26,7 @@ export class IC10DebugAdapter extends DebugSession {
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     response.body = {
       supportsSteppingGranularity: false,
-      supportsConditionalBreakpoints: true,
+      supportsConditionalBreakpoints: false,
       supportsConfigurationDoneRequest: true,
     };
 
@@ -35,14 +37,35 @@ export class IC10DebugAdapter extends DebugSession {
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
     const content = fs.readFileSync(args.program, "utf-8");
 
-    await this.session.start(content);
+    // Resolve environment path
+    let envPath = args.environment;
+    if (!envPath) {
+      const dir = path.dirname(args.program);
+      const base = path.basename(args.program, ".ic10");
+      envPath = path.join(dir, `${base}.ic.json`);
+    }
+
+    // Start session
+    const result = await this.session.start(content, envPath);
+
+    if (result.errors.length > 0) {
+      this.sendEvent(new OutputEvent(`Errors:\n${result.errors.join("\n")}`, "stderr"));
+      this.sendEvent(new TerminatedEvent());
+      this.sendResponse(response);
+      return;
+    }
 
     this.sendResponse(response);
 
     if (args.stopOnEntry) {
       this.sendEvent(new StoppedEvent("entry", this.threadId));
     } else {
-      await this.continueRequest(response as DebugProtocol.ContinueResponse, {} as DebugProtocol.ContinueArguments);
+      const continueResult = this.session.continue();
+      if (continueResult?.stopped) {
+        this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
+      } else if (this.session.isFinished()) {
+        this.sendEvent(new TerminatedEvent());
+      }
     }
   }
 
@@ -160,8 +183,13 @@ export class IC10DebugAdapter extends DebugSession {
           expensive: false,
         },
         {
-          name: "Stack",
+          name: "Devices",
           variablesReference: 2,
+          expensive: false,
+        },
+        {
+          name: "Aliases",
+          variablesReference: 3,
           expensive: false,
         },
       ],
@@ -185,17 +213,41 @@ export class IC10DebugAdapter extends DebugSession {
         })),
       };
     } else if (args.variablesReference === 2) {
-      const stack = this.session.getStack();
+      const devices = this.session.getDevices();
+      const variables: DebugProtocol.Variable[] = [];
+
+      for (const [name, props] of Object.entries(devices)) {
+        const propsRef = this.createVariableObject(props);
+        variables.push({
+          name,
+          value: `{${Object.keys(props).length} properties}`,
+          type: "object",
+          variablesReference: propsRef,
+        });
+      }
+
+      response.body = { variables };
+    } else if (args.variablesReference === 3) {
+      const aliases = this.session.getAliases();
       response.body = {
-        variables: stack.map((value, index) => ({
-          name: `[${index}]`,
-          value: String(value),
-          type: "number",
+        variables: Object.entries(aliases).map(([name, value]) => ({
+          name,
+          value: `"${value}"`,
+          type: "string",
           variablesReference: 0,
         })),
       };
     }
 
     this.sendResponse(response);
+  }
+
+  private variableObjects: Map<number, Record<string, any>> = new Map();
+  private nextVarRef = 100;
+
+  private createVariableObject(obj: Record<string, any>): number {
+    const ref = this.nextVarRef++;
+    this.variableObjects.set(ref, obj);
+    return ref;
   }
 }

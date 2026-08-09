@@ -1,8 +1,5 @@
 // IC10 Analyzer - analyzes IC10 code using @stationeers-ic/ic10
-import * as path from "node:path";
-
-// Load the CJS build from the ic10 package
-const ic10Path = path.join(__dirname, "..", "..", "node_modules", "@stationeers-ic", "ic10", "dist", "ic10.cjs");
+import { Chip, Housing, Ic10Runner, Network, ValidateIc10Runner } from "@stationeers-ic/ic10";
 
 interface AnalyzeResult {
   aliases: Record<string, string>;
@@ -20,21 +17,6 @@ interface AnalyzeError {
   code: string;
 }
 
-let ic10Module: any = null;
-
-function loadIC10() {
-  if (ic10Module) {
-    return ic10Module;
-  }
-  try {
-    ic10Module = require(ic10Path);
-    return ic10Module;
-  } catch (e: any) {
-    console.error("Failed to load IC10 package:", e.message);
-    throw e;
-  }
-}
-
 export async function analyzeCode(code: string): Promise<AnalyzeResult> {
   const result: AnalyzeResult = {
     aliases: {},
@@ -44,22 +26,17 @@ export async function analyzeCode(code: string): Promise<AnalyzeResult> {
   };
 
   try {
-    const ic10 = loadIC10();
-    const { Ic10Runner, Housing, Network, Chip, ValidateIc10Runner } = ic10;
-
     // First, validate the code
-    if (ValidateIc10Runner) {
-      const validationErrors = await ValidateIc10Runner.validate(code);
-      for (const error of validationErrors) {
-        result.errors.push({
-          line: error.line || 0,
-          start: error.start || 0,
-          length: error.length || 0,
-          message: error.message || "Unknown error",
-          severity: error.severity || "error",
-          code: error.code || "",
-        });
-      }
+    const validationErrors = await ValidateIc10Runner.validate(code);
+    for (const error of validationErrors) {
+      result.errors.push({
+        line: error.line || 0,
+        start: error.start || 0,
+        length: error.length || 0,
+        message: error.message || "Unknown error",
+        severity: error.severity || "error",
+        code: error.code || "",
+      });
     }
 
     // Create environment
@@ -78,23 +55,16 @@ export async function analyzeCode(code: string): Promise<AnalyzeResult> {
 
     // Get sandbox context for aliases and labels
     const sandbox = runner.contextSwitcher.getContext("sandbox");
-    const chipDefines = sandbox.$housing.chip.defines;
+    const chipDefines = sandbox.$housing?.chip?.defines;
 
     // Extract aliases
-    for (const [name, define] of chipDefines) {
+    for (const [name, define] of chipDefines ?? []) {
       if (define.type === "alias") {
-        result.aliases[name] = define.value;
+        result.aliases[name] = String(define.value);
       } else if (define.type === "define") {
-        result.defines[name] = define.value;
+        result.defines[name] = String(define.value);
       } else if (define.type === "label") {
-        result.labels[name] = define.value;
-      }
-    }
-
-    // Get labels from context if available
-    if (sandbox.labels) {
-      for (const [name, line] of sandbox.labels) {
-        result.labels[name] = line;
+        result.labels[name] = Number(define.value);
       }
     }
   } catch (e: any) {

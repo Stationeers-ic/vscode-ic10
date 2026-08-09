@@ -1,3 +1,4 @@
+import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import {
   type CompletionItem,
@@ -41,235 +42,21 @@ const semanticTokensLegend = {
 // Cache for analysis results
 const analysisCache = new Map<string, AnalyzeResult>();
 
-// Instruction set
-const INSTRUCTIONS = new Set([
-  "abs",
-  "acos",
-  "add",
-  "alias",
-  "and",
-  "asin",
-  "atan",
-  "atan2",
-  "bap",
-  "bapal",
-  "bapz",
-  "bapzal",
-  "bdns",
-  "bdnsal",
-  "bdnvl",
-  "bdnvs",
-  "bdse",
-  "bdseal",
-  "beq",
-  "beqal",
-  "beqz",
-  "beqzal",
-  "bge",
-  "bgeal",
-  "bgez",
-  "bgezal",
-  "bgt",
-  "bgtal",
-  "bgtz",
-  "bgtzal",
-  "ble",
-  "bleal",
-  "blez",
-  "blezal",
-  "blt",
-  "bltal",
-  "bltz",
-  "bltzal",
-  "bna",
-  "bnaal",
-  "bnan",
-  "bnaz",
-  "bnazal",
-  "bne",
-  "bneal",
-  "bnez",
-  "bnezal",
-  "brap",
-  "brapz",
-  "brdns",
-  "brdse",
-  "breq",
-  "breqz",
-  "brge",
-  "brgez",
-  "brgt",
-  "brgtz",
-  "brle",
-  "brlez",
-  "brlt",
-  "brltz",
-  "brna",
-  "brnan",
-  "brnaz",
-  "brne",
-  "brnez",
-  "ceil",
-  "clr",
-  "clrd",
-  "cos",
-  "define",
-  "div",
-  "exp",
-  "ext",
-  "floor",
-  "get",
-  "getd",
-  "hcf",
-  "ins",
-  "j",
-  "jal",
-  "jr",
-  "l",
-  "lb",
-  "lbn",
-  "lbns",
-  "lbs",
-  "ld",
-  "lerp",
-  "log",
-  "lr",
-  "ls",
-  "max",
-  "min",
-  "mod",
-  "move",
-  "mul",
-  "nor",
-  "not",
-  "or",
-  "peek",
-  "poke",
-  "pop",
-  "pow",
-  "push",
-  "put",
-  "putd",
-  "rand",
-  "rmap",
-  "round",
-  "s",
-  "sap",
-  "sapz",
-  "sb",
-  "sbn",
-  "sbs",
-  "sd",
-  "sdns",
-  "sdse",
-  "select",
-  "seq",
-  "seqz",
-  "sge",
-  "sgez",
-  "sgt",
-  "sgtz",
-  "sin",
-  "sla",
-  "sle",
-  "sleep",
-  "slez",
-  "sll",
-  "slt",
-  "sltz",
-  "sna",
-  "snan",
-  "snanz",
-  "snaz",
-  "sne",
-  "snez",
-  "sqrt",
-  "sra",
-  "srl",
-  "ss",
-  "sub",
-  "tan",
-  "trunc",
-  "xor",
-  "yield",
-]);
+// Build instruction set from package
+const INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
 
-// Device properties
-const PROPERTIES = new Set([
-  "activate",
-  "airrelease",
-  "bpm",
-  "charge",
-  "clearmemory",
-  "color",
-  "combustion",
-  "combustioninput",
-  "combustionlimiter",
-  "combustionoutput",
-  "completionratio",
-  "contents",
-  "elevatorlevel",
-  "elevatorspeed",
-  "error",
-  "exportcount",
-  "filtration",
-  "flush",
-  "forcewrite",
-  "fuel",
-  "harvest",
-  "horizontal",
-  "idle",
-  "importcount",
-  "linenumber",
-  "lock",
-  "maximum",
-  "minimum",
-  "mode",
-  "on",
-  "open",
-  "output",
-  "plant",
-  "power",
-  "poweractual",
-  "powergeneration",
-  "powerpotential",
-  "powerrequired",
-  "prefabhash",
-  "pressure",
-  "pressureair",
-  "pressureexternal",
-  "pressureinput",
-  "pressureinternal",
-  "pressureoutput",
-  "pressuresetting",
-  "ratio",
-  "ratio carbondioxide",
-  "ratio nitrogen",
-  "ratio oxygen",
-  "ratio volatiles",
-  "ratio water",
-  "reagents",
-  "recipehash",
-  "requiredpower",
-  "rpm",
-  "setting",
-  "settingoutput",
-  "signalid",
-  "signalstrength",
-  "solarangle",
-  "solarirradiance",
-  "temperature",
-  "temperatureexternal",
-  "temperatureinput",
-  "temperatureoutput",
-  "temperaturesetting",
-  "throttle",
-  "time",
-  "totalmoles",
-  "velocitymagnitude",
-  "volume",
-  "wattsreachingcontact",
-]);
+// Build device properties set from all devices
+const PROPERTIES_SET = new Set<string>();
+for (const device of Object.values(DEVICES)) {
+  if (device.logics) {
+    for (const logic of device.logics) {
+      PROPERTIES_SET.add(logic.name.toLowerCase());
+    }
+  }
+}
+
+// Build constants set from package
+const CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
 connection.onInitialize((_params: InitializeParams): InitializeResult => {
   return {
@@ -323,9 +110,9 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
   const builder = new SemanticTokensBuilder();
   const lines = text.split("\n");
 
-  // Get aliases and labels from analysis
-  const aliases = new Set(Object.keys(analysis.aliases));
-  const labels = new Set(Object.keys(analysis.labels));
+  // Get aliases and labels from analysis (case-insensitive)
+  const aliases = new Set(Object.keys(analysis.aliases).map((k) => k.toLowerCase()));
+  const labels = new Set(Object.keys(analysis.labels).map((k) => k.toLowerCase()));
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx];
@@ -361,7 +148,7 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
     const instructionStart = line.indexOf(parts[0]);
 
     // Instruction
-    if (INSTRUCTIONS.has(instruction)) {
+    if (INSTRUCTION_SET.has(instruction)) {
       builder.push(lineIdx, instructionStart, parts[0].length, 0, 0); // instruction
     }
 
@@ -389,7 +176,7 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
         builder.push(lineIdx, argStart, arg.length, 2, 0); // device
       }
       // Properties
-      else if (PROPERTIES.has(argLower)) {
+      else if (PROPERTIES_SET.has(argLower)) {
         builder.push(lineIdx, argStart, arg.length, 7, 0); // property
       }
       // Numbers (decimal, hex $FF, binary %1010)
@@ -401,7 +188,7 @@ function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): {
         builder.push(lineIdx, argStart, arg.length, 9, 0); // string
       }
       // Constants (nan, pi, etc.)
-      else if (/^(nan|ninf|pi|pinf|deg2rad|rad2deg)$/i.test(argLower)) {
+      else if (CONSTANTS_SET.has(argLower)) {
         builder.push(lineIdx, argStart, arg.length, 8, 0); // constant
       }
       // Labels (jump targets)

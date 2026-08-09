@@ -13,4 +13,5 @@ main:
     l RoomOccupied Sensor Activate
     s Lights On RoomOccupied
     j main
+    add r0 r0 1
 

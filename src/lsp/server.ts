@@ -2,6 +2,7 @@ import { TextDocument } from "vscode-languageserver-textdocument";
 import {
   type CompletionItem,
   type CompletionParams,
+  type Diagnostic,
   type InitializeParams,
   type InitializeResult,
   ProposedFeatures,
@@ -11,7 +12,7 @@ import {
   createConnection,
 } from "vscode-languageserver/node";
 import { getCompletions } from "./completion";
-import { validateDocument } from "./diagnostics";
+import { analyzeCode, type AnalyzeResult } from "./ic10-analyzer";
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
@@ -21,6 +22,7 @@ const tokenTypes = [
   "instruction",
   "register",
   "device",
+  "alias",
   "label",
   "number",
   "comment",
@@ -35,6 +37,9 @@ const semanticTokensLegend = {
   tokenTypes,
   tokenModifiers,
 };
+
+// Cache for analysis results
+const analysisCache = new Map<string, AnalyzeResult>();
 
 // Instruction set
 const INSTRUCTIONS = new Set([
@@ -289,27 +294,37 @@ connection.onCompletion((_params: CompletionParams): CompletionItem[] => {
   return getCompletions();
 });
 
-connection.onRequest("textDocument/semanticTokens/full", (params) => {
+connection.onRequest("textDocument/semanticTokens/full", async (params) => {
   const document = documents.get(params.textDocument.uri);
   if (!document) {
     return { data: [] };
   }
-  return getSemanticTokens(document);
+
+  const text = document.getText();
+
+  // Check cache
+  if (analysisCache.has(text)) {
+    return getSemanticTokensFromAnalysis(text, analysisCache.get(text)!);
+  }
+
+  // Analyze the code
+  try {
+    const analysis = await analyzeCode(text);
+    analysisCache.set(text, analysis);
+    return getSemanticTokensFromAnalysis(text, analysis);
+  } catch (e) {
+    console.error("Analysis failed:", e);
+    return { data: [] };
+  }
 });
 
-function getSemanticTokens(document: TextDocument): { data: number[] } {
+function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): { data: number[] } {
   const builder = new SemanticTokensBuilder();
-  const text = document.getText();
   const lines = text.split("\n");
 
-  // Collect labels
-  const labels = new Set<string>();
-  for (const line of lines) {
-    const match = line.match(/^\s*(\w+)\s*:/);
-    if (match) {
-      labels.add(match[1].toLowerCase());
-    }
-  }
+  // Get aliases and labels from analysis
+  const aliases = new Set(Object.keys(analysis.aliases));
+  const labels = new Set(Object.keys(analysis.labels));
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx];
@@ -323,14 +338,14 @@ function getSemanticTokens(document: TextDocument): { data: number[] } {
     const commentMatch = line.match(/(#.*)/);
     if (commentMatch) {
       const startChar = line.indexOf("#");
-      builder.push(lineIdx, startChar, commentMatch[1].length, 5, 0); // comment
+      builder.push(lineIdx, startChar, commentMatch[1].length, 6, 0); // comment
       continue;
     }
 
     // Label definition
     const labelMatch = line.match(/^\s*(\w+)\s*:/);
     if (labelMatch) {
-      builder.push(lineIdx, 0, line.length, 3, 1); // label, declaration
+      builder.push(lineIdx, 0, line.length, 4, 1); // label, declaration
       continue;
     }
 
@@ -360,8 +375,12 @@ function getSemanticTokens(document: TextDocument): { data: number[] } {
 
       const argLower = arg.toLowerCase();
 
+      // Alias (from analysis)
+      if (aliases.has(argLower)) {
+        builder.push(lineIdx, argStart, arg.length, 3, 1); // alias, declaration
+      }
       // Registers (r0-r17, sp, ra)
-      if (/^r\d+$/.test(argLower) || argLower === "sp" || argLower === "ra") {
+      else if (/^r\d+$/.test(argLower) || argLower === "sp" || argLower === "ra") {
         builder.push(lineIdx, argStart, arg.length, 1, 0); // register
       }
       // Devices (d0-d5, db, drN, drrN)
@@ -370,23 +389,23 @@ function getSemanticTokens(document: TextDocument): { data: number[] } {
       }
       // Properties
       else if (PROPERTIES.has(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 6, 0); // property
+        builder.push(lineIdx, argStart, arg.length, 7, 0); // property
       }
       // Numbers (decimal, hex $FF, binary %1010)
       else if (/^\d+(\.\d+)?$/.test(arg) || /^\$[0-9a-fA-F]+$/i.test(arg) || /^%[01]+$/.test(arg)) {
-        builder.push(lineIdx, argStart, arg.length, 4, 0); // number
+        builder.push(lineIdx, argStart, arg.length, 5, 0); // number
       }
       // Strings (HASH(), STR())
       else if (/^HASH\(/i.test(arg) || /^STR\(/i.test(arg)) {
-        builder.push(lineIdx, argStart, arg.length, 8, 0); // string
+        builder.push(lineIdx, argStart, arg.length, 9, 0); // string
       }
       // Constants (nan, pi, etc.)
       else if (/^(nan|ninf|pi|pinf|deg2rad|rad2deg)$/i.test(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 7, 0); // constant
+        builder.push(lineIdx, argStart, arg.length, 8, 0); // constant
       }
       // Labels (jump targets)
       else if (labels.has(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 3, 0); // label
+        builder.push(lineIdx, argStart, arg.length, 4, 0); // label
       }
     }
   }
@@ -394,8 +413,47 @@ function getSemanticTokens(document: TextDocument): { data: number[] } {
   return builder.build();
 }
 
-function validate(document: TextDocument): void {
-  const diagnostics = validateDocument(document);
+async function validate(document: TextDocument): Promise<void> {
+  const text = document.getText();
+  const diagnostics: Diagnostic[] = [];
+
+  try {
+    const analysis = await analyzeCode(text);
+
+    // Convert analysis errors to diagnostics
+    for (const error of analysis.errors) {
+      // Map severity levels
+      let severity: 1 | 2 | 3 | 4 = 2; // Warning by default
+      if (error.severity === "error" || error.severity === "strong" || error.severity === "critical") {
+        severity = 1; // Error
+      } else if (error.severity === "weak") {
+        severity = 4; // Information
+      }
+
+      // Use start and length for precise range, or fall back to line-only
+      let startChar = error.start || 0;
+      let endChar = error.length ? startChar + error.length : Number.MAX_SAFE_INTEGER;
+
+      // If start is 0 and length is 0 or undefined, underline the whole line
+      if (startChar === 0 && (!error.length || error.length === 0)) {
+        endChar = Number.MAX_SAFE_INTEGER;
+      }
+
+      diagnostics.push({
+        severity,
+        range: {
+          start: { line: error.line, character: startChar },
+          end: { line: error.line, character: endChar },
+        },
+        message: error.message,
+        source: "ic10",
+        code: error.code || undefined,
+      });
+    }
+  } catch (e) {
+    console.error("Validation failed:", e);
+  }
+
   connection.sendDiagnostics({
     uri: document.uri,
     diagnostics,

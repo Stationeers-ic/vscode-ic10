@@ -1,0 +1,131 @@
+import { describe, expect, test } from "bun:test";
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+const ROOT = path.join(__dirname, "..");
+
+function assertFileExists(relativePath: string) {
+  const fullPath = path.join(ROOT, relativePath);
+  expect(fs.existsSync(fullPath)).toBe(true);
+}
+
+function assertJsonValid(relativePath: string) {
+  const fullPath = path.join(ROOT, relativePath);
+  const content = fs.readFileSync(fullPath, "utf-8");
+  JSON.parse(content);
+}
+
+function loadJson(relativePath: string) {
+  const fullPath = path.join(ROOT, relativePath);
+  return JSON.parse(fs.readFileSync(fullPath, "utf-8"));
+}
+
+describe("Package.json", () => {
+  test("exists and is valid JSON", () => {
+    assertFileExists("package.json");
+    assertJsonValid("package.json");
+  });
+
+  test("has correct name", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.name).toBe("vscode-ic10");
+  });
+
+  test("has contributes.languages with ic10", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.languages?.some((l: any) => l.id === "ic10")).toBe(true);
+  });
+
+  test("has contributes.grammars with ic10", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.grammars?.some((g: any) => g.language === "ic10")).toBe(true);
+  });
+
+  test("has contributes.snippets with ic10", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.snippets?.some((s: any) => s.language === "ic10")).toBe(true);
+  });
+
+  test("has contributes.debuggers with ic10", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.debuggers?.some((d: any) => d.type === "ic10")).toBe(true);
+  });
+});
+
+describe("Language files", () => {
+  test("language/ic10.json exists and is valid", () => {
+    assertFileExists("language/ic10.json");
+    assertJsonValid("language/ic10.json");
+  });
+
+  test("syntaxes/ic10.tmLanguage.json exists and is valid", () => {
+    assertFileExists("syntaxes/ic10.tmLanguage.json");
+    assertJsonValid("syntaxes/ic10.tmLanguage.json");
+  });
+
+  test("snippets/ic10.json exists and is valid", () => {
+    assertFileExists("snippets/ic10.json");
+    assertJsonValid("snippets/ic10.json");
+  });
+
+  test("biome.json exists and is valid", () => {
+    assertFileExists("biome.json");
+    assertJsonValid("biome.json");
+  });
+});
+
+describe("Source files", () => {
+  test("src/extension.ts exists", () => {
+    assertFileExists("src/extension.ts");
+  });
+
+  test("src/lsp/server.ts exists", () => {
+    assertFileExists("src/lsp/server.ts");
+  });
+
+  test("src/lsp/completion.ts exists", () => {
+    assertFileExists("src/lsp/completion.ts");
+  });
+
+  test("src/lsp/ic10-analyzer.ts exists", () => {
+    assertFileExists("src/lsp/ic10-analyzer.ts");
+  });
+
+  test("src/debug/adapter.ts exists", () => {
+    assertFileExists("src/debug/adapter.ts");
+  });
+
+  test("src/debug/provider.ts exists", () => {
+    assertFileExists("src/debug/provider.ts");
+  });
+
+  test("src/debug/session.ts exists", () => {
+    assertFileExists("src/debug/session.ts");
+  });
+});
+
+describe("Compiled output", () => {
+  test("out/extension.js exists", () => {
+    assertFileExists("out/extension.js");
+  });
+
+  test("out/lsp/server.js exists", () => {
+    assertFileExists("out/lsp/server.js");
+  });
+
+  test("out/debug/adapter.js exists", () => {
+    assertFileExists("out/debug/adapter.js");
+  });
+});
+
+describe("Snippets content", () => {
+  test("has 'Main Loop' snippet", () => {
+    const snippets = loadJson("snippets/ic10.json");
+    expect("Main Loop" in snippets).toBe(true);
+  });
+
+  test("has 'device' snippet", () => {
+    const snippets = loadJson("snippets/ic10.json");
+    expect("device" in snippets || "Device Setup" in snippets).toBe(true);
+  });
+});

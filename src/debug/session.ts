@@ -1,7 +1,9 @@
+// IC10 Debug Session - manages debug state and execution
 import * as fs from "node:fs";
 import { Builer, ErrorSeverity, Languages, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
-import type { Ic10Runner, Ic10Error } from "@stationeers-ic/ic10";
+import type { Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
 
+// Debug state interface
 export interface DebugState {
   builder: Builer;
   runner: Ic10Runner;
@@ -18,18 +20,14 @@ export class IC10DebugSession {
   private state: DebugState | null = null;
   private i18nReady = false;
 
+  // Initialize debug session with program code and optional environment file
   async start(program: string, envPath?: string): Promise<{ errors: string[] }> {
     console.error("[SESSION] start called, envPath:", envPath);
 
-    if (!this.i18nReady) {
-      try {
-        await i18n.init({ lng: "en", fallbackLng: "en", debug: false, resources: Languages });
-        this.i18nReady = true;
-      } catch (e) {
-        console.error("[SESSION] i18n init failed:", e);
-      }
-    }
+    // Initialize i18n if not done yet
+    await this.ensureI18nReady();
 
+    // Validate code and check for critical errors
     const validationErrors = await ValidateIc10Runner.validate(program);
     const criticalErrors = validationErrors.filter(
       (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
@@ -38,80 +36,39 @@ export class IC10DebugSession {
       return { errors: criticalErrors.map((e) => e.message) };
     }
 
-    let envJson: string;
-    if (envPath && fs.existsSync(envPath)) {
-      envJson = fs.readFileSync(envPath, "utf-8");
-    } else {
-      envJson = this.generateDefaultEnv(program);
-    }
+    // Load or generate environment
+    const envJson = this.loadEnvironment(program, envPath);
 
-    // Parse environment
+    // Create builder and initialize
     const builder = Builer.from(envJson);
-
-    // Inject the debugged code into the first chip
-    // This overrides whatever code was in the env file
-    for (const [, chip] of builder.Chips.entries()) {
-      chip.setIc10Code(program);
-      break;
-    }
+    this.injectCodeIntoBuilder(builder, program);
 
     const initOk = await builder.init();
     if (!initOk) {
       return { errors: ["Environment initialization failed"] };
     }
 
-    // Get the first runner
-    let runner: Ic10Runner | null = null;
-    for (const [, r] of builder.Runners.entries()) {
-      runner = r;
-      break;
-    }
+    // Get runner and re-initialize with debugged code
+    const runner = this.getRunnerFromBuilder(builder);
     if (!runner) {
       return { errors: ["No runners found in environment"] };
     }
 
-    // Re-init runner with the debugged code to get correct line positions
-    runner.switchContext("sandbox");
-    runner.init();
-    runner.switchContext("real");
-    runner.init();
+    this.reinitializeRunner(runner);
 
+    // Build line mappings and state
     const sourceLines = program.split("\n");
-
-    // Build mappings after runner is re-initialized with correct code
-    const execToSource: number[] = runner.lines.map((line) => line.position);
-    const sourceToExec: number[] = new Array(sourceLines.length).fill(-1);
-    for (let i = 0; i < execToSource.length; i++) {
-      sourceToExec[execToSource[i]] = i;
-    }
+    const { execToSource, sourceToExec } = this.buildLineMappings(runner, sourceLines);
 
     console.error("[SESSION] source lines:", sourceLines.length, "exec lines:", runner.lines.length);
     console.error("[SESSION] execToSource:", execToSource);
-    console.error("[SESSION] first exec line position:", runner.lines[0]?.position, "text:", runner.lines[0]?.text);
 
+    // Set up error tracking
     const seenErrorIds = new Set<number>();
     const pendingErrors: string[] = [];
+    this.setupErrorHandlers(runner, seenErrorIds, pendingErrors);
 
-    // Listen to runner errors and collect unique ones
-    const onError = (error: Ic10Error) => {
-      if (!seenErrorIds.has(error.id)) {
-        seenErrorIds.add(error.id);
-        const msg = `[${error.severity}] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
-        pendingErrors.push(msg);
-        console.error("[SESSION] runner error:", msg);
-      }
-    };
-    const onFatalError = (error: Ic10Error) => {
-      if (!seenErrorIds.has(error.id)) {
-        seenErrorIds.add(error.id);
-        const msg = `[FATAL] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
-        pendingErrors.push(msg);
-        console.error("[SESSION] runner fatalError:", msg);
-      }
-    };
-    runner.on("error", onError);
-    runner.on("fatalError", onFatalError);
-
+    // Store debug state
     this.state = {
       builder,
       runner,
@@ -127,6 +84,27 @@ export class IC10DebugSession {
     return { errors: [] };
   }
 
+  // Initialize i18n if not already done
+  private async ensureI18nReady(): Promise<void> {
+    if (!this.i18nReady) {
+      try {
+        await i18n.init({ lng: "en", fallbackLng: "en", debug: false, resources: Languages });
+        this.i18nReady = true;
+      } catch (e) {
+        console.error("[SESSION] i18n init failed:", e);
+      }
+    }
+  }
+
+  // Load environment from file or generate default
+  private loadEnvironment(program: string, envPath?: string): string {
+    if (envPath && fs.existsSync(envPath)) {
+      return fs.readFileSync(envPath, "utf-8");
+    }
+    return this.generateDefaultEnv(program);
+  }
+
+  // Generate default environment JSON
   private generateDefaultEnv(code: string): string {
     return JSON.stringify({
       version: 1,
@@ -143,6 +121,76 @@ export class IC10DebugSession {
     });
   }
 
+  // Inject debugged code into the first chip in builder
+  private injectCodeIntoBuilder(builder: Builer, code: string): void {
+    for (const [, chip] of builder.Chips.entries()) {
+      chip.setIc10Code(code);
+      break;
+    }
+  }
+
+  // Get first runner from builder
+  private getRunnerFromBuilder(builder: Builer): Ic10Runner | null {
+    for (const [, r] of builder.Runners.entries()) {
+      return r;
+    }
+    return null;
+  }
+
+  // Re-initialize runner with debugged code for correct line positions
+  private reinitializeRunner(runner: Ic10Runner): void {
+    runner.switchContext("sandbox");
+    runner.init();
+    runner.switchContext("real");
+    runner.init();
+  }
+
+  // Build mappings between execution lines and source lines
+  private buildLineMappings(
+    runner: Ic10Runner,
+    sourceLines: string[],
+  ): {
+    execToSource: number[];
+    sourceToExec: number[];
+  } {
+    const execToSource: number[] = runner.lines.map((line) => line.position);
+    const sourceToExec: number[] = new Array(sourceLines.length).fill(-1);
+
+    for (let i = 0; i < execToSource.length; i++) {
+      sourceToExec[execToSource[i]] = i;
+    }
+
+    console.error("[SESSION] execToSource:", execToSource);
+    console.error("[SESSION] first exec line position:", runner.lines[0]?.position, "text:", runner.lines[0]?.text);
+
+    return { execToSource, sourceToExec };
+  }
+
+  // Set up error handlers for runner
+  private setupErrorHandlers(runner: Ic10Runner, seenErrorIds: Set<number>, pendingErrors: string[]): void {
+    const onError = (error: Ic10Error) => {
+      if (!seenErrorIds.has(error.id)) {
+        seenErrorIds.add(error.id);
+        const msg = `[${error.severity}] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
+        pendingErrors.push(msg);
+        console.error("[SESSION] runner error:", msg);
+      }
+    };
+
+    const onFatalError = (error: Ic10Error) => {
+      if (!seenErrorIds.has(error.id)) {
+        seenErrorIds.add(error.id);
+        const msg = `[FATAL] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
+        pendingErrors.push(msg);
+        console.error("[SESSION] runner fatalError:", msg);
+      }
+    };
+
+    runner.on("error", onError);
+    runner.on("fatalError", onFatalError);
+  }
+
+  // Get current source line number (1-based for VS Code)
   private getCurrentSourceLine1Based(): number {
     if (!this.state) return 1;
     // getNextLineIndex() returns the exec index of the NEXT line to execute
@@ -152,6 +200,7 @@ export class IC10DebugSession {
     return sourceIdx + 1;
   }
 
+  // Execute one instruction step
   private async executeOneStep(): Promise<boolean> {
     if (!this.state || this.state.finished) return false;
 
@@ -169,6 +218,7 @@ export class IC10DebugSession {
     }
   }
 
+  // Step over - execute one instruction and return new position
   async step(): Promise<{ line: number } | null> {
     if (!this.state || this.state.finished) return null;
 
@@ -180,6 +230,7 @@ export class IC10DebugSession {
     return { line };
   }
 
+  // Continue execution until breakpoint or end
   async continue(): Promise<{ line: number; stopped: boolean } | null> {
     if (!this.state) return null;
 
@@ -189,6 +240,7 @@ export class IC10DebugSession {
         return { line: this.getCurrentSourceLine1Based(), stopped: false };
       }
 
+      // Check for breakpoints
       const currentLine = this.getCurrentSourceLine1Based();
       if (this.state.breakpoints.has(currentLine)) {
         console.error("[SESSION] continue: hit breakpoint at line", currentLine);
@@ -199,6 +251,7 @@ export class IC10DebugSession {
     return { line: this.getCurrentSourceLine1Based(), stopped: false };
   }
 
+  // Breakpoint management
   setBreakpoint(line: number): void {
     this.state?.breakpoints.add(line);
   }
@@ -211,9 +264,11 @@ export class IC10DebugSession {
     this.state?.breakpoints.clear();
   }
 
+  // Get register values
   getRegisters(): Record<string, number> {
     if (!this.state) return {};
 
+    // Initialize all registers to 0
     const regs: Record<string, number> = {};
     for (let i = 0; i < 18; i++) {
       regs[`r${i}`] = 0;
@@ -221,6 +276,7 @@ export class IC10DebugSession {
     regs.sp = 0;
     regs.ra = 0;
 
+    // Read actual values from chip
     const chip = this.state.runner.realContext.housing?.chip;
     if (chip) {
       for (let i = 0; i < 18; i++) {
@@ -233,6 +289,7 @@ export class IC10DebugSession {
     return regs;
   }
 
+  // Get device properties
   getDevices(): Record<string, Record<string, any>> {
     if (!this.state) return {};
 
@@ -251,6 +308,7 @@ export class IC10DebugSession {
     return devices;
   }
 
+  // Serialize device properties to key-value object
   private serializeDevice(device: any): Record<string, any> {
     const props: Record<string, any> = {};
     if (device.props) {
@@ -263,11 +321,13 @@ export class IC10DebugSession {
     return props;
   }
 
+  // Get alias definitions
   getAliases(): Record<string, string> {
     if (!this.state) return {};
 
     const aliases: Record<string, string> = {};
 
+    // Try sandbox context first
     const sandbox = this.state.runner.sanboxContext;
     const chip = sandbox?.housing?.chip;
     if (chip?.defines) {
@@ -278,6 +338,7 @@ export class IC10DebugSession {
       }
     }
 
+    // Fall back to real context if no aliases found
     if (Object.keys(aliases).length === 0) {
       const realChip = this.state.runner.realContext.housing?.chip;
       if (realChip?.defines) {
@@ -292,21 +353,24 @@ export class IC10DebugSession {
     return aliases;
   }
 
+  // Get current line number
   getCurrentLine(): number {
     return this.getCurrentSourceLine1Based();
   }
 
+  // Check if execution is finished
   isFinished(): boolean {
     return this.state?.finished ?? true;
   }
 
+  // Stop debug session
   stop(): void {
     this.state = null;
   }
 
+  // Drain and return all pending errors
   drainPendingErrors(): string[] {
     if (!this.state) return [];
-    const errors = this.state.pendingErrors.splice(0);
-    return errors;
+    return this.state.pendingErrors.splice(0);
   }
 }

@@ -1,3 +1,5 @@
+// IC10 Debug Adapter - implements Debug Adapter Protocol for IC10 debugging
+// Handles stepping, breakpoints, and variable inspection
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
@@ -13,12 +15,23 @@ import {
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugSession } from "./session";
 
+// Launch arguments interface
 interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
   program: string;
   environment?: string;
   stopOnEntry?: boolean;
   trace?: boolean;
 }
+
+// Variable reference IDs for scope types
+const SCOPE_REFERENCES = {
+  REGISTERS: 1,
+  DEVICES: 2,
+  ALIASES: 3,
+} as const;
+
+// Starting ID for nested variable objects (device properties)
+const NESTED_VAR_START_ID = 100;
 
 export class IC10DebugAdapter extends DebugSession {
   private session: IC10DebugSession = new IC10DebugSession();
@@ -27,12 +40,18 @@ export class IC10DebugAdapter extends DebugSession {
   private launchArgs: LaunchArgs | null = null;
   private configurationDone = false;
 
+  // Storage for nested variable objects (device properties)
+  private variableObjects: Map<number, Record<string, any>> = new Map();
+  private nextVarRef = NESTED_VAR_START_ID;
+
   constructor() {
     super();
+    // VS Code uses 1-based line/column numbers
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);
   }
 
+  // Return list of threads (only one for IC10)
   protected threadsRequest(response: DebugProtocol.ThreadsResponse): void {
     response.body = {
       threads: [new Thread(this.threadId, "IC10")],
@@ -40,6 +59,7 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
+  // Initialize debug session capabilities
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     console.error("[DEBUG] initializeRequest called");
     response.body = {
@@ -52,6 +72,7 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendEvent(new InitializedEvent());
   }
 
+  // Called when VS Code is ready to receive events
   protected async configurationDoneRequest(
     response: DebugProtocol.ConfigurationDoneResponse,
     args: DebugProtocol.ConfigurationDoneArguments,
@@ -60,12 +81,13 @@ export class IC10DebugAdapter extends DebugSession {
     this.configurationDone = true;
     this.sendResponse(response);
 
-    // Now that VS Code is ready, send the stopped event
+    // Send initial stopped event based on launch args
     if (this.launchArgs) {
       if (this.launchArgs.stopOnEntry) {
         console.error("[DEBUG] sending StoppedEvent(entry) after configDone");
         this.sendEvent(new StoppedEvent("entry", this.threadId));
       } else {
+        // Auto-continue and check for breakpoints
         const continueResult = await this.session.continue();
         if (continueResult?.stopped) {
           this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
@@ -77,6 +99,7 @@ export class IC10DebugAdapter extends DebugSession {
     }
   }
 
+  // Start debugging session
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
     console.error(
       "[DEBUG] launchRequest called, program:",
@@ -89,16 +112,11 @@ export class IC10DebugAdapter extends DebugSession {
     this.programPath = args.program;
     const content = fs.readFileSync(args.program, "utf-8");
 
-    // Resolve environment path
-    let envPath = args.environment;
-    if (!envPath) {
-      const dir = path.dirname(args.program);
-      const base = path.basename(args.program, ".ic10");
-      envPath = path.join(dir, `${base}.ic.json`);
-    }
+    // Resolve environment file path - use default if not specified
+    const envPath = args.environment ?? this.getDefaultEnvPath(args.program);
     console.error("[DEBUG] resolved envPath:", envPath, "env exists:", fs.existsSync(envPath));
 
-    // Start session
+    // Initialize debug session
     console.error("[DEBUG] calling session.start...");
     const result = await this.session.start(content, envPath);
     console.error("[DEBUG] session.start returned:", JSON.stringify(result));
@@ -114,10 +132,18 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
     console.error("[DEBUG] launch response sent, waiting for configurationDone...");
 
-    // Save args — we'll send StoppedEvent after configurationDone
+    // Store launch args for configurationDone handler
     this.launchArgs = args;
   }
 
+  // Get default environment path based on program path
+  private getDefaultEnvPath(programPath: string): string {
+    const dir = path.dirname(programPath);
+    const base = path.basename(programPath, ".ic10");
+    return path.join(dir, `${base}.ic.json`);
+  }
+
+  // Continue execution until breakpoint or end
   protected async continueRequest(
     response: DebugProtocol.ContinueResponse,
     args?: DebugProtocol.ContinueArguments,
@@ -136,65 +162,55 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
+  // Step over - execute one instruction
   protected async nextRequest(response: DebugProtocol.NextResponse, args?: DebugProtocol.NextArguments): Promise<void> {
     console.error("[DEBUG] nextRequest called");
-    const result = await this.session.step();
-    console.error("[DEBUG] step result:", JSON.stringify(result), "finished:", this.session.isFinished());
-    this.sendPendingErrors();
-
-    if (result) {
-      if (this.session.isFinished()) {
-        this.sendEvent(new TerminatedEvent());
-      } else {
-        this.sendEvent(new StoppedEvent("step", this.threadId));
-      }
-    }
-
-    this.sendResponse(response);
+    await this.executeStep(response, "step");
   }
 
+  // Step into - execute one instruction (same as step over for IC10)
   protected async stepInRequest(
     response: DebugProtocol.StepInResponse,
     args?: DebugProtocol.StepInArguments,
   ): Promise<void> {
-    const result = await this.session.step();
-
-    if (result) {
-      if (this.session.isFinished()) {
-        this.sendEvent(new TerminatedEvent());
-      } else {
-        this.sendEvent(new StoppedEvent("step", this.threadId));
-      }
-    }
-
-    this.sendResponse(response);
+    await this.executeStep(response, "step");
   }
 
+  // Step out - execute one instruction (same as step over for IC10)
   protected async stepOutRequest(
     response: DebugProtocol.StepOutResponse,
     args?: DebugProtocol.StepOutArguments,
   ): Promise<void> {
+    await this.executeStep(response, "step");
+  }
+
+  // Execute a single step and send appropriate event
+  private async executeStep(response: DebugProtocol.Response, reason: string): Promise<void> {
     const result = await this.session.step();
+    console.error("[DEBUG] step result:", JSON.stringify(result), "finished:", this.session.isFinished());
 
     if (result) {
       if (this.session.isFinished()) {
         this.sendEvent(new TerminatedEvent());
       } else {
-        this.sendEvent(new StoppedEvent("step", this.threadId));
+        this.sendEvent(new StoppedEvent(reason, this.threadId));
       }
     }
 
     this.sendResponse(response);
   }
 
+  // Set breakpoints
   protected async setBreakPointsRequest(
     response: DebugProtocol.SetBreakpointsResponse,
     args: DebugProtocol.SetBreakpointsArguments,
   ): Promise<void> {
     const breakpoints: DebugProtocol.Breakpoint[] = [];
 
+    // Clear all existing breakpoints
     this.session.removeAllBreakpoints();
 
+    // Add new breakpoints
     for (const bp of args.breakpoints ?? []) {
       this.session.setBreakpoint(bp.line);
       breakpoints.push({
@@ -207,6 +223,7 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
+  // Return stack trace (single frame for IC10)
   protected async stackTraceRequest(
     response: DebugProtocol.StackTraceResponse,
     args?: DebugProtocol.StackTraceArguments,
@@ -230,23 +247,24 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
+  // Return available scopes (Registers, Devices, Aliases)
   protected scopesRequest(response: DebugProtocol.ScopesResponse, args?: DebugProtocol.ScopesArguments): void {
     console.error("[DEBUG] scopesRequest called");
     response.body = {
       scopes: [
         {
           name: "Registers",
-          variablesReference: 1,
+          variablesReference: SCOPE_REFERENCES.REGISTERS,
           expensive: false,
         },
         {
           name: "Devices",
-          variablesReference: 2,
+          variablesReference: SCOPE_REFERENCES.DEVICES,
           expensive: false,
         },
         {
           name: "Aliases",
-          variablesReference: 3,
+          variablesReference: SCOPE_REFERENCES.ALIASES,
           expensive: false,
         },
       ],
@@ -255,12 +273,17 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
+  // Return variables for a given scope
   protected async variablesRequest(
     response: DebugProtocol.VariablesResponse,
     args: DebugProtocol.VariablesArguments,
   ): Promise<void> {
     console.error("[DEBUG] variablesRequest called, ref:", args.variablesReference);
-    if (args.variablesReference === 1) {
+
+    const { variablesReference } = args;
+
+    if (variablesReference === SCOPE_REFERENCES.REGISTERS) {
+      // Return register values
       const registers = this.session.getRegisters();
       console.error("[DEBUG] registers:", Object.keys(registers).length, "entries");
       response.body = {
@@ -271,7 +294,8 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: 0,
         })),
       };
-    } else if (args.variablesReference === 2) {
+    } else if (variablesReference === SCOPE_REFERENCES.DEVICES) {
+      // Return device list with nested property references
       const devices = this.session.getDevices();
       const variables: DebugProtocol.Variable[] = [];
 
@@ -286,7 +310,8 @@ export class IC10DebugAdapter extends DebugSession {
       }
 
       response.body = { variables };
-    } else if (args.variablesReference === 3) {
+    } else if (variablesReference === SCOPE_REFERENCES.ALIASES) {
+      // Return alias values
       const aliases = this.session.getAliases();
       response.body = {
         variables: Object.entries(aliases).map(([name, value]) => ({
@@ -296,9 +321,9 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: 0,
         })),
       };
-    } else if (this.variableObjects.has(args.variablesReference)) {
-      // Nested object lookup (e.g. device properties)
-      const obj = this.variableObjects.get(args.variablesReference);
+    } else if (this.variableObjects.has(variablesReference)) {
+      // Return nested object properties (e.g., device properties)
+      const obj = this.variableObjects.get(variablesReference);
       if (obj) {
         response.body = {
           variables: Object.entries(obj).map(([name, value]) => ({
@@ -314,19 +339,18 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
-  private variableObjects: Map<number, Record<string, any>> = new Map();
-  private nextVarRef = 100;
-
+  // Create a reference to a nested variable object
   private createVariableObject(obj: Record<string, any>): number {
     const ref = this.nextVarRef++;
     this.variableObjects.set(ref, obj);
     return ref;
   }
 
+  // Send any pending error messages from the session
   private sendPendingErrors(): void {
     const errors = this.session.drainPendingErrors();
     for (const msg of errors) {
-      this.sendEvent(new OutputEvent(msg + "\n", "console"));
+      this.sendEvent(new OutputEvent(`${msg}\n`, "console"));
     }
   }
 }

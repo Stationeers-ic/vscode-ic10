@@ -1,35 +1,42 @@
+// IC10 Debug Provider - provides debug configuration and adapter factory
+import * as path from "node:path";
 import * as vscode from "vscode";
 import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider, ProviderResult } from "vscode";
 import { IC10DebugAdapter } from "./adapter";
 
+// Debug configuration provider for IC10 files
 export class IC10DebugProvider implements DebugConfigurationProvider {
+  // Resolve debug configuration - fills in missing fields
   resolveDebugConfiguration(
-    folder: vscode.WorkspaceFolder | undefined,
+    _folder: vscode.WorkspaceFolder | undefined,
     config: DebugConfiguration,
-    token?: CancellationToken,
+    _token?: CancellationToken,
   ): ProviderResult<DebugConfiguration> {
     if (!config.program) {
       return vscode.window.showErrorMessage("No IC10 file specified").then(() => undefined);
     }
 
-    // Resolve environment path if not specified
+    // Auto-derive environment path from program path if not specified
     if (!config.environment && config.program) {
       const programPath = config.program as string;
-      const dir = require("node:path").dirname(programPath);
-      const base = require("node:path").basename(programPath, ".ic10");
-      config.environment = require("node:path").join(dir, `${base}.ic.json`);
+      const dir = path.dirname(programPath);
+      const base = path.basename(programPath, ".ic10");
+      config.environment = path.join(dir, `${base}.ic.json`);
     }
 
     return config;
   }
 }
 
+// Register debug provider and adapter factory
 export function activateDebug(context: vscode.ExtensionContext): void {
+  // Register configuration provider
   context.subscriptions.push(vscode.debug.registerDebugConfigurationProvider("ic10", new IC10DebugProvider()));
 
+  // Register inline debug adapter factory
   context.subscriptions.push(
     vscode.debug.registerDebugAdapterDescriptorFactory("ic10", {
-      createDebugAdapterDescriptor(session: vscode.DebugSession): ProviderResult<vscode.DebugAdapterDescriptor> {
+      createDebugAdapterDescriptor(_session: vscode.DebugSession): ProviderResult<vscode.DebugAdapterDescriptor> {
         const adapter = new IC10DebugAdapter();
         return new vscode.DebugAdapterInlineImplementation(adapter);
       },

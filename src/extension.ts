@@ -1,3 +1,5 @@
+// VS Code IC10 Extension - main entry point
+// Provides syntax highlighting, linting, debugging, and snippets for IC10 language
 import * as path from "node:path";
 import * as vscode from "vscode";
 import {
@@ -8,11 +10,15 @@ import {
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
 
+// Language client instance
 let client: LanguageClient;
 
+// Extension activation entry point
 export function activate(context: vscode.ExtensionContext) {
+  // Path to compiled language server
   const serverModule = context.asAbsolutePath(path.join("out", "lsp", "server.js"));
 
+  // Configure language server options
   const serverOptions: ServerOptions = {
     run: { module: serverModule, transport: TransportKind.ipc },
     debug: {
@@ -22,17 +28,19 @@ export function activate(context: vscode.ExtensionContext) {
     },
   };
 
+  // Configure client options - only activate for IC10 files
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "ic10" }],
   };
 
+  // Create and start language client
   client = new LanguageClient("ic10LanguageServer", "IC10 Language Server", serverOptions, clientOptions);
-
   client.start();
 
+  // Activate debug provider
   activateDebug(context);
 
-  // Validate command
+  // Register validation command
   context.subscriptions.push(
     vscode.commands.registerCommand("ic10.validate", () => {
       const editor = vscode.window.activeTextEditor;
@@ -43,6 +51,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
 }
 
+// Extension deactivation
 export function deactivate(): Thenable<void> | undefined {
   if (!client) return undefined;
   return client.stop();

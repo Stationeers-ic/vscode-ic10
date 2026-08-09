@@ -1,3 +1,5 @@
+// IC10 Language Server - provides diagnostics, semantic highlighting, and completions
+// This file is the entry point for the LSP server process
 import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 import { TextDocument } from "vscode-languageserver-textdocument";
 import {
@@ -14,41 +16,38 @@ import {
 } from "vscode-languageserver/node";
 import { getCompletions } from "./completion";
 import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
+import { buildSemanticTokens } from "./semantic-tokens";
 
+// Create LSP connection and document manager
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
 
-// VS Code locale (detected from initialization)
+// VS Code locale (captured from initialization params)
 let vscodeLocale = "en";
 
-// Semantic token types
-const tokenTypes = [
-  "instruction",
-  "register",
-  "device",
-  "alias",
-  "label",
-  "number",
-  "comment",
-  "property",
-  "constant",
-  "string",
-];
-
-const tokenModifiers = ["declaration", "definition"];
-
+// Semantic token legend - defines token types and modifiers for syntax highlighting
 const semanticTokensLegend = {
-  tokenTypes,
-  tokenModifiers,
+  tokenTypes: [
+    "instruction",
+    "register",
+    "device",
+    "alias",
+    "label",
+    "number",
+    "comment",
+    "property",
+    "constant",
+    "string",
+  ],
+  tokenModifiers: ["declaration", "definition"],
 };
 
-// Cache for analysis results
+// Cache for analysis results to avoid re-analyzing unchanged documents
 const analysisCache = new Map<string, AnalyzeResult>();
 
-// Build instruction set from package
+// Pre-computed lookup sets for fast semantic token classification
 const INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
 
-// Build device properties set from all devices
 const PROPERTIES_SET = new Set<string>();
 for (const device of Object.values(DEVICES)) {
   if (device.logics) {
@@ -58,11 +57,10 @@ for (const device of Object.values(DEVICES)) {
   }
 }
 
-// Build constants set from package
 const CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
+// Initialize LSP server with supported capabilities
 connection.onInitialize((params: InitializeParams): InitializeResult => {
-  // Capture VS Code locale
   if (params.locale) {
     vscodeLocale = params.locale;
   }
@@ -81,14 +79,17 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
   };
 });
 
+// Validate document on content change
 documents.onDidChangeContent((change) => {
   validate(change.document);
 });
 
+// Provide completions when triggered
 connection.onCompletion((_params: CompletionParams): CompletionItem[] => {
   return getCompletions();
 });
 
+// Handle semantic tokens request - returns cached analysis or runs new analysis
 connection.onRequest("textDocument/semanticTokens/full", async (params) => {
   const document = documents.get(params.textDocument.uri);
   if (!document) {
@@ -97,111 +98,24 @@ connection.onRequest("textDocument/semanticTokens/full", async (params) => {
 
   const text = document.getText();
 
-  // Check cache
+  // Return cached result if available
   const cached = analysisCache.get(text);
   if (cached) {
-    return getSemanticTokensFromAnalysis(text, cached);
+    return buildSemanticTokens(text, cached);
   }
 
-  // Analyze the code
+  // Analyze code and cache result
   try {
     const analysis = await analyzeCode(text, vscodeLocale);
     analysisCache.set(text, analysis);
-    return getSemanticTokensFromAnalysis(text, analysis);
+    return buildSemanticTokens(text, analysis);
   } catch (e) {
     console.error("Analysis failed:", e);
     return { data: [] };
   }
 });
 
-function getSemanticTokensFromAnalysis(text: string, analysis: AnalyzeResult): { data: number[] } {
-  const builder = new SemanticTokensBuilder();
-  const lines = text.split("\n");
-
-  // Get aliases and labels from analysis (case-insensitive)
-  const aliases = new Set(Object.keys(analysis.aliases).map((k) => k.toLowerCase()));
-  const labels = new Set(Object.keys(analysis.labels).map((k) => k.toLowerCase()));
-
-  for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-    const line = lines[lineIdx];
-
-    // Skip empty lines
-    if (/^\s*$/.test(line)) {
-      continue;
-    }
-
-    // Comments
-    const commentMatch = line.match(/(#.*)/);
-    if (commentMatch) {
-      const startChar = line.indexOf("#");
-      builder.push(lineIdx, startChar, commentMatch[1].length, 6, 0); // comment
-      continue;
-    }
-
-    // Label definition - let TextMate grammar handle
-    const labelMatch = line.match(/^\s*(\w+)\s*:/);
-    if (labelMatch) {
-      continue;
-    }
-
-    // Get code part (remove comments)
-    const codePart = line.split("#")[0].trim();
-    if (!codePart) {
-      continue;
-    }
-
-    const parts = codePart.split(/\s+/);
-    const instruction = parts[0].toLowerCase();
-    const instructionStart = line.indexOf(parts[0]);
-
-    // Instruction
-    if (INSTRUCTION_SET.has(instruction)) {
-      builder.push(lineIdx, instructionStart, parts[0].length, 0, 0); // instruction
-    }
-
-    // Process arguments
-    for (let argIdx = 1; argIdx < parts.length; argIdx++) {
-      const arg = parts[argIdx];
-      const argStart = line.indexOf(arg, instructionStart + parts[0].length);
-
-      if (argStart === -1) {
-        continue;
-      }
-
-      const argLower = arg.toLowerCase();
-
-      // Alias (from analysis)
-      if (aliases.has(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 3, 1); // alias, declaration
-      }
-      // Registers (r0-r17, sp, ra)
-      else if (/^r\d+$/.test(argLower) || argLower === "sp" || argLower === "ra") {
-        builder.push(lineIdx, argStart, arg.length, 1, 0); // register
-      }
-      // Devices (d0-d5, db, drN, drrN)
-      else if (/^d\d+$/.test(argLower) || argLower === "db" || /^dr\d+$/.test(argLower) || /^drr\d+$/.test(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 2, 0); // device
-      }
-      // Properties
-      else if (PROPERTIES_SET.has(argLower)) {
-        builder.push(lineIdx, argStart, arg.length, 7, 0); // property
-      }
-      // Numbers (decimal, hex $FF, binary %1010)
-      else if (/^\d+(\.\d+)?$/.test(arg) || /^\$[0-9a-fA-F]+$/i.test(arg) || /^%[01]+$/.test(arg)) {
-        builder.push(lineIdx, argStart, arg.length, 5, 0); // number
-      }
-      // Strings (HASH(), STR())
-      else if (/^HASH\(/i.test(arg) || /^STR\(/i.test(arg)) {
-        builder.push(lineIdx, argStart, arg.length, 9, 0); // string
-      }
-      // Constants (nan, pi, etc.) - let TextMate grammar handle with support.constant scope
-      // Labels (jump targets) - let TextMate grammar handle
-    }
-  }
-
-  return builder.build();
-}
-
+// Convert analysis errors to LSP diagnostics
 async function validate(document: TextDocument): Promise<void> {
   const text = document.getText();
   const diagnostics: Diagnostic[] = [];
@@ -209,21 +123,19 @@ async function validate(document: TextDocument): Promise<void> {
   try {
     const analysis = await analyzeCode(text, vscodeLocale);
 
-    // Convert analysis errors to diagnostics
     for (const error of analysis.errors) {
-      // Map severity levels
-      let severity: 1 | 2 | 3 | 4 = 2; // Warning by default
+      // Map error severity to LSP severity levels
+      let severity: 1 | 2 | 3 | 4 = 2;
       if (error.severity === "error" || error.severity === "strong" || error.severity === "critical") {
         severity = 1; // Error
       } else if (error.severity === "weak") {
         severity = 4; // Information
       }
 
-      // Use start and length for precise range, or fall back to line-only
+      // Calculate error range - use start/length if available, otherwise underline whole line
       const startChar = error.start || 0;
       let endChar = error.length ? startChar + error.length : Number.MAX_SAFE_INTEGER;
 
-      // If start is 0 and length is 0 or undefined, underline the whole line
       if (startChar === 0 && (!error.length || error.length === 0)) {
         endChar = Number.MAX_SAFE_INTEGER;
       }
@@ -243,11 +155,13 @@ async function validate(document: TextDocument): Promise<void> {
     console.error("Validation failed:", e);
   }
 
+  // Send diagnostics to VS Code
   connection.sendDiagnostics({
     uri: document.uri,
     diagnostics,
   });
 }
 
+// Start listening for connections
 documents.listen(connection);
 connection.listen();

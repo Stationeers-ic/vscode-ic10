@@ -1,11 +1,14 @@
 // IC10 Analyzer - analyzes IC10 code using @stationeers-ic/ic10
+// Provides code validation, alias/label extraction, and error detection
 import { Chip, Housing, Ic10Runner, Languages, Network, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
 
+// i18n initialization state
 let i18nInitialized = false;
 let currentLocale = "en";
 
-async function ensureI18nInitialized(locale = "en") {
-  // Re-initialize if locale changed
+// Ensure i18n is initialized with the correct locale
+async function ensureI18nInitialized(locale = "en"): Promise<void> {
+  // Skip if already initialized with same locale
   if (i18nInitialized && currentLocale === locale) {
     return;
   }
@@ -24,14 +27,16 @@ async function ensureI18nInitialized(locale = "en") {
   }
 }
 
-interface AnalyzeResult {
+// Analysis result interface
+export interface AnalyzeResult {
   aliases: Record<string, string>;
   labels: Record<string, number>;
   defines: Record<string, string>;
   errors: AnalyzeError[];
 }
 
-interface AnalyzeError {
+// Error information interface
+export interface AnalyzeError {
   line: number;
   start: number;
   length: number;
@@ -40,6 +45,7 @@ interface AnalyzeError {
   code: string;
 }
 
+// Analyze IC10 code - validates and extracts metadata
 export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeResult> {
   const result: AnalyzeResult = {
     aliases: {},
@@ -52,7 +58,7 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     // Initialize i18n with the provided locale
     await ensureI18nInitialized(locale);
 
-    // First, validate the code
+    // Validate code and collect errors
     const validationErrors = await ValidateIc10Runner.validate(code);
     for (const error of validationErrors) {
       result.errors.push({
@@ -65,25 +71,21 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
       });
     }
 
-    // Create environment
+    // Create execution environment
     const network = new Network();
     const chip = new Chip({ id: 0, ic10Code: code, register_length: 18, stack_length: 512 });
     const housing = new Housing({ hash: 125, network, chip });
-
     const runner = new Ic10Runner({ housing });
 
-    // Run sandbox first
+    // Run in sandbox first, then switch to real context
     await runner.run();
-
-    // Then run real context
     runner.switchContext();
     await runner.run();
 
-    // Get sandbox context for aliases and labels
+    // Extract aliases, labels, and defines from sandbox context
     const sandbox = runner.contextSwitcher.getContext("sandbox");
     const chipDefines = sandbox.$housing?.chip?.defines;
 
-    // Extract aliases
     for (const [name, define] of chipDefines ?? []) {
       if (define.type === "alias") {
         result.aliases[name] = String(define.value);
@@ -94,6 +96,7 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
       }
     }
   } catch (e: any) {
+    // Handle errors - both structured (with line info) and unstructured
     if (e.line !== undefined) {
       result.errors.push({
         line: e.line || 0,
@@ -117,5 +120,3 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
 
   return result;
 }
-
-export type { AnalyzeResult, AnalyzeError };

@@ -1,16 +1,9 @@
-alias Sensor d0
-alias Lights d1
-
-alias RoomOccupied r0
-alias LightState r1
-
-move r1 AirCon.Cold
-move r3 pi
+alias t1 r0 
 
 main:
     yield
-    l RoomOccupied Sensor Activate
-    s Lights On RoomOccupied
+    add t1 t1 1
+    s d0 Activate r0
     j main
-    add r0 r0 1
+    
 

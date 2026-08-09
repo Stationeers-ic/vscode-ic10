@@ -16,7 +16,7 @@ for (const device of Object.values(DEVICES)) {
   }
 }
 
-const CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
+const _CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
 // Token type indices matching the legend in server.ts
 const TOKEN = {
@@ -56,7 +56,7 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
 
   // Build case-insensitive sets for aliases and labels
   const aliases = new Set(Object.keys(analysis.aliases).map((k) => k.toLowerCase()));
-  const labels = new Set(Object.keys(analysis.labels).map((k) => k.toLowerCase()));
+  const _labels = new Set(Object.keys(analysis.labels).map((k) => k.toLowerCase()));
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx];

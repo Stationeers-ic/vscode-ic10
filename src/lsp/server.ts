@@ -1,19 +1,18 @@
 // IC10 Language Server - provides diagnostics, semantic highlighting, completions, and hover
 // This file is the entry point for the LSP server process
 import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
-import { TextDocument } from "vscode-languageserver-textdocument";
 import {
   type CompletionItem,
   type CompletionParams,
+  createConnection,
   type Diagnostic,
   type InitializeParams,
   type InitializeResult,
   ProposedFeatures,
-  SemanticTokensBuilder,
   TextDocumentSyncKind,
   TextDocuments,
-  createConnection,
 } from "vscode-languageserver/node";
+import { TextDocument } from "vscode-languageserver-textdocument";
 import { getCompletions } from "./completion";
 import { createHoverHandler } from "./hover";
 import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
@@ -47,7 +46,7 @@ const semanticTokensLegend = {
 const analysisCache = new Map<string, AnalyzeResult>();
 
 // Pre-computed lookup sets for fast semantic token classification
-const INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
+const _INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
 
 const PROPERTIES_SET = new Set<string>();
 for (const device of Object.values(DEVICES)) {
@@ -58,7 +57,7 @@ for (const device of Object.values(DEVICES)) {
   }
 }
 
-const CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
+const _CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
 // Initialize LSP server with supported capabilities
 connection.onInitialize((params: InitializeParams): InitializeResult => {

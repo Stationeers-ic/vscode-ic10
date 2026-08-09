@@ -1,8 +1,8 @@
 // Hover provider - shows instruction documentation on hover
 import { INSTRUCTIONS } from "@stationeers-ic/ic10";
 import type { Hover, MarkupContent, TextDocumentPositionParams } from "vscode-languageserver";
-import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { TextDocuments } from "vscode-languageserver/node";
+import type { TextDocument } from "vscode-languageserver-textdocument";
 
 // Cast INSTRUCTIONS to allow string indexing
 const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;

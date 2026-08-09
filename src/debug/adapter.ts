@@ -1,5 +1,3 @@
-// IC10 Debug Adapter - implements Debug Adapter Protocol for IC10 debugging
-import * as fs from "node:fs";
 import * as path from "node:path";
 import {
   DebugSession,
@@ -56,7 +54,7 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected async configurationDoneRequest(
     response: DebugProtocol.ConfigurationDoneResponse,
-    args: DebugProtocol.ConfigurationDoneArguments,
+    _args: DebugProtocol.ConfigurationDoneArguments,
   ): Promise<void> {
     this.sendResponse(response);
     this.sendEvent(new StoppedEvent("entry", this.threadId));
@@ -89,7 +87,7 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected async continueRequest(
     response: DebugProtocol.ContinueResponse,
-    args?: DebugProtocol.ContinueArguments,
+    _args?: DebugProtocol.ContinueArguments,
   ): Promise<void> {
     const result = await this.session.continue();
 
@@ -107,20 +105,23 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
-  protected async nextRequest(response: DebugProtocol.NextResponse, args?: DebugProtocol.NextArguments): Promise<void> {
+  protected async nextRequest(
+    response: DebugProtocol.NextResponse,
+    _args?: DebugProtocol.NextArguments,
+  ): Promise<void> {
     await this.executeStep(response);
   }
 
   protected async stepInRequest(
     response: DebugProtocol.StepInResponse,
-    args?: DebugProtocol.StepInArguments,
+    _args?: DebugProtocol.StepInArguments,
   ): Promise<void> {
     await this.executeStep(response);
   }
 
   protected async stepOutRequest(
     response: DebugProtocol.StepOutResponse,
-    args?: DebugProtocol.StepOutArguments,
+    _args?: DebugProtocol.StepOutArguments,
   ): Promise<void> {
     await this.executeStep(response);
   }
@@ -160,7 +161,7 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected async stackTraceRequest(
     response: DebugProtocol.StackTraceResponse,
-    args?: DebugProtocol.StackTraceArguments,
+    _args?: DebugProtocol.StackTraceArguments,
   ): Promise<void> {
     const line = this.session.getCurrentLine();
     const frame: StackFrame = {
@@ -175,7 +176,7 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
-  protected scopesRequest(response: DebugProtocol.ScopesResponse, args?: DebugProtocol.ScopesArguments): void {
+  protected scopesRequest(response: DebugProtocol.ScopesResponse, _args?: DebugProtocol.ScopesArguments): void {
     response.body = {
       scopes: [
         { name: "Registers", variablesReference: SCOPE_REFERENCES.REGISTERS, expensive: false },

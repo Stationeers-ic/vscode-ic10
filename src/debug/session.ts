@@ -1,8 +1,8 @@
 // IC10 Debug Session - manages debug state and execution
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Builer, ErrorSeverity, Languages, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
-import type { EnvSchema, Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
+import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
+import { Builer, ErrorSeverity, i18n, Languages, ValidateIc10Runner } from "@stationeers-ic/ic10";
 
 export class IC10DebugSession {
   private builder: Builer | null = null;
@@ -16,7 +16,7 @@ export class IC10DebugSession {
   private lastEnv: EnvSchema | null = null;
 
   // Start debug session
-  async start(programPath: string, envPath: string): Promise<{ errors: string[]; env: EnvSchema | null }> {
+  async start(_programPath: string, envPath: string): Promise<{ errors: string[]; env: EnvSchema | null }> {
     // Initialize i18n
     await this.ensureI18nReady();
 

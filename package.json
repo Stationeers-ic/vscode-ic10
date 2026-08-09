@@ -8,21 +8,35 @@
   "engines": {
     "vscode": "^1.85.0"
   },
-  "categories": ["Programming Languages", "Debuggers", "Snippets"],
-  "activationEvents": ["onLanguage:ic10"],
+  "categories": [
+    "Programming Languages",
+    "Debuggers",
+    "Snippets"
+  ],
+  "activationEvents": [
+    "onLanguage:ic10"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "languages": [
       {
         "id": "ic10",
-        "aliases": ["IC10", "ic10"],
-        "extensions": [".ic10", ".ic"],
+        "aliases": [
+          "IC10",
+          "ic10"
+        ],
+        "extensions": [
+          ".ic10",
+          ".ic"
+        ],
         "configuration": "./language/ic10.json"
       }
     ],
     "jsonValidation": [
       {
-        "fileMatch": ["*.ic.json"],
+        "fileMatch": [
+          "*.ic.json"
+        ],
         "url": "./schemas/ic-env.schema.json"
       }
     ],
@@ -43,10 +57,14 @@
       {
         "type": "ic10",
         "label": "IC10 Debug",
-        "languages": ["ic10"],
+        "languages": [
+          "ic10"
+        ],
         "configurationAttributes": {
           "launch": {
-            "required": ["program"],
+            "required": [
+              "program"
+            ],
             "properties": {
               "program": {
                 "type": "string",
@@ -133,18 +151,18 @@
     "generate:schema": "bun tools/generate-schema.js"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
+    "@biomejs/biome": "^2.5.7",
     "@types/bun": "^1.3.14",
     "@types/node": "^26.2.0",
     "@types/vscode": "^1.125.0",
-    "@vscode/vsce": "^2.32.0",
+    "@vscode/vsce": "^3.9.2",
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@stationeers-ic/ic10": "^0.2.3",
+    "@stationeers-ic/ic10": "^0.2.4",
     "vscode-debugadapter": "^1.51.0",
-    "vscode-languageclient": "^9.0.1",
-    "vscode-languageserver": "^9.0.1",
+    "vscode-languageclient": "^10.1.0",
+    "vscode-languageserver": "^10.1.0",
     "vscode-languageserver-textdocument": "^1.0.12"
   }
 }

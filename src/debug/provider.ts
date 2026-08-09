@@ -1,7 +1,7 @@
 // IC10 Debug Provider - provides debug configuration and adapter factory
 import * as path from "node:path";
-import * as vscode from "vscode";
 import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider, ProviderResult } from "vscode";
+import * as vscode from "vscode";
 import { IC10DebugAdapter } from "./adapter";
 
 // Debug configuration provider for IC10 files

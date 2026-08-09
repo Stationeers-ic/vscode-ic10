@@ -1,3 +1,11 @@
-alias test r0
+alias t1 r0
+alias test d0
 
 add t1 t1 1
+
+
+main:
+    s test Setting 2
+j main
+
+j 0

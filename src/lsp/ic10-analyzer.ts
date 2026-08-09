@@ -1,6 +1,6 @@
 // IC10 Analyzer - analyzes IC10 code using @stationeers-ic/ic10
 // Provides code validation, alias/label extraction, and error detection
-import { Chip, Housing, Ic10Runner, Languages, Network, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
+import { Chip, Housing, Ic10Runner, i18n, Languages, Network, ValidateIc10Runner } from "@stationeers-ic/ic10";
 
 // i18n initialization state
 let i18nInitialized = false;

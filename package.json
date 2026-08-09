@@ -96,8 +96,10 @@
     "format:check": "biome format src",
     "pretest": "npm run compile",
     "test": "node ./out/test/runTest.js",
-    "test:vscode": "code --extensionDevelopmentPath=. --extensionTestsPath=./out/test/suite",
-    "package": "vsce package"
+    "test:simple": "node test-extension.js",
+    "test:vscode": "code --extensionDevelopmentPath=. sampleWorkspace",
+    "open": "code .",
+    "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",

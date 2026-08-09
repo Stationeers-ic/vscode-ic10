@@ -1,0 +1,16 @@
+# IC10 Test File
+# This file is used to test the VS Code extension
+
+alias Sensor d0
+alias Lights d1
+
+alias RoomOccupied r0
+alias LightState r1
+d0
+
+main:
+    yield
+    l RoomOccupied Sensor Activate
+    s Lights On RoomOccupied
+    j main
+

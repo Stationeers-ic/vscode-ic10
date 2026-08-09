@@ -5,9 +5,10 @@ import {
   InitializedEvent,
   OutputEvent,
   Source,
-  StackFrame,
+  type StackFrame,
   StoppedEvent,
   TerminatedEvent,
+  Thread,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugSession } from "./session";
@@ -26,6 +27,19 @@ export class IC10DebugAdapter extends DebugSession {
   private launchArgs: LaunchArgs | null = null;
   private configurationDone = false;
 
+  constructor() {
+    super();
+    this.setDebuggerLinesStartAt1(true);
+    this.setDebuggerColumnsStartAt1(true);
+  }
+
+  protected threadsRequest(response: DebugProtocol.ThreadsResponse): void {
+    response.body = {
+      threads: [new Thread(this.threadId, "IC10")],
+    };
+    this.sendResponse(response);
+  }
+
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     console.error("[DEBUG] initializeRequest called");
     response.body = {
@@ -38,10 +52,10 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendEvent(new InitializedEvent());
   }
 
-  protected configurationDoneRequest(
+  protected async configurationDoneRequest(
     response: DebugProtocol.ConfigurationDoneResponse,
     args: DebugProtocol.ConfigurationDoneArguments,
-  ): void {
+  ): Promise<void> {
     console.error("[DEBUG] configurationDoneRequest called");
     this.configurationDone = true;
     this.sendResponse(response);
@@ -52,7 +66,7 @@ export class IC10DebugAdapter extends DebugSession {
         console.error("[DEBUG] sending StoppedEvent(entry) after configDone");
         this.sendEvent(new StoppedEvent("entry", this.threadId));
       } else {
-        const continueResult = this.session.continue();
+        const continueResult = await this.session.continue();
         if (continueResult?.stopped) {
           this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
         } else if (this.session.isFinished()) {
@@ -64,7 +78,14 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
-    console.error("[DEBUG] launchRequest called, program:", args.program, "env:", args.environment, "stopOnEntry:", args.stopOnEntry);
+    console.error(
+      "[DEBUG] launchRequest called, program:",
+      args.program,
+      "env:",
+      args.environment,
+      "stopOnEntry:",
+      args.stopOnEntry,
+    );
     this.programPath = args.program;
     const content = fs.readFileSync(args.program, "utf-8");
 
@@ -102,7 +123,7 @@ export class IC10DebugAdapter extends DebugSession {
     args?: DebugProtocol.ContinueArguments,
   ): Promise<void> {
     console.error("[DEBUG] continueRequest called");
-    const result = this.session.continue();
+    const result = await this.session.continue();
     console.error("[DEBUG] continue result:", JSON.stringify(result), "finished:", this.session.isFinished());
 
     if (result?.stopped) {
@@ -116,7 +137,7 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected async nextRequest(response: DebugProtocol.NextResponse, args?: DebugProtocol.NextArguments): Promise<void> {
     console.error("[DEBUG] nextRequest called");
-    const result = this.session.step();
+    const result = await this.session.step();
     console.error("[DEBUG] step result:", JSON.stringify(result), "finished:", this.session.isFinished());
 
     if (result) {
@@ -134,7 +155,7 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.StepInResponse,
     args?: DebugProtocol.StepInArguments,
   ): Promise<void> {
-    const result = this.session.step();
+    const result = await this.session.step();
 
     if (result) {
       if (this.session.isFinished()) {
@@ -151,7 +172,7 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.StepOutResponse,
     args?: DebugProtocol.StepOutArguments,
   ): Promise<void> {
-    const result = this.session.step();
+    const result = await this.session.step();
 
     if (result) {
       if (this.session.isFinished()) {

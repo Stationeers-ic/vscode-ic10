@@ -1,13 +1,15 @@
 import * as fs from "node:fs";
 import { Builer, ErrorSeverity, Languages, ValidateIc10Runner, i18n } from "@stationeers-ic/ic10";
+import type { Ic10Runner } from "@stationeers-ic/ic10";
 
 export interface DebugState {
   builder: Builer;
-  currentLine: number;
-  lines: string[];
+  runner: Ic10Runner;
+  sourceLines: string[];
+  execToSource: number[];
   breakpoints: Set<number>;
   finished: boolean;
-  code: string;
+  currentExecLine: number;
 }
 
 export class IC10DebugSession {
@@ -15,143 +17,142 @@ export class IC10DebugSession {
   private i18nReady = false;
 
   async start(program: string, envPath?: string): Promise<{ errors: string[] }> {
-    const errors: string[] = [];
     console.error("[SESSION] start called, envPath:", envPath);
 
-    // Initialize i18n
     if (!this.i18nReady) {
       try {
-        await i18n.init({
-          lng: "en",
-          fallbackLng: "en",
-          debug: false,
-          resources: Languages,
-        });
+        await i18n.init({ lng: "en", fallbackLng: "en", debug: false, resources: Languages });
         this.i18nReady = true;
-        console.error("[SESSION] i18n initialized");
       } catch (e) {
         console.error("[SESSION] i18n init failed:", e);
       }
     }
 
-    // Validate code first
-    console.error("[SESSION] validating code...");
+    // Validate code
     const validationErrors = await ValidateIc10Runner.validate(program);
     const criticalErrors = validationErrors.filter(
       (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
     );
-    console.error("[SESSION] validation errors:", validationErrors.length, "critical:", criticalErrors.length);
     if (criticalErrors.length > 0) {
       return { errors: criticalErrors.map((e) => e.message) };
     }
 
-    // Load or generate environment
+    // Load environment
     let envJson: string;
     if (envPath && fs.existsSync(envPath)) {
       envJson = fs.readFileSync(envPath, "utf-8");
-      console.error("[SESSION] loaded env from file:", envPath);
+      console.error("[SESSION] loaded env from:", envPath);
     } else {
       envJson = this.generateDefaultEnv(program);
       console.error("[SESSION] generated default env");
     }
 
-    // Parse environment
-    console.error("[SESSION] parsing environment with Builer.from...");
+    // Parse and initialize
     const builder = Builer.from(envJson);
-    console.error("[SESSION] Builer.from done, Runners:", builder.Runners.size, "Devices:", builder.Devices.size);
+    console.error("[SESSION] Builer.from done, Runners:", builder.Runners.size);
 
-    // Initialize builder (sandbox run)
-    console.error("[SESSION] calling builder.init()...");
     const initOk = await builder.init();
-    console.error("[SESSION] builder.init returned:", initOk);
+    console.error("[SESSION] builder.init:", initOk);
     if (!initOk) {
-      return { errors: ["Environment initialization failed — critical errors in sandbox"] };
+      return { errors: ["Environment initialization failed"] };
     }
 
-    const lines = program.split("\n");
-    console.error("[SESSION] code lines:", lines.length);
+    // Get the first runner
+    let runner: Ic10Runner | null = null;
+    for (const [, r] of builder.Runners.entries()) {
+      runner = r;
+      break;
+    }
+    if (!runner) {
+      return { errors: ["No runners found in environment"] };
+    }
+
+    // Build execution-to-source line mapping
+    // runner.lines contains only non-empty, non-comment lines after lexer
+    // Each Line has a .position property = source line number (0-indexed)
+    const execToSource: number[] = runner.lines.map((line) => line.position);
+    const sourceLines = program.split("\n");
+
+    console.error("[SESSION] runner lines:", runner.lines.length, "source lines:", sourceLines.length);
+    console.error("[SESSION] execToSource mapping:", execToSource);
 
     this.state = {
       builder,
-      currentLine: 0,
-      lines,
+      runner,
+      sourceLines,
+      execToSource,
       breakpoints: new Set(),
       finished: false,
-      code: program,
+      currentExecLine: 0,
     };
 
-    console.error("[SESSION] state initialized, ready to debug");
     return { errors: [] };
   }
 
   private generateDefaultEnv(code: string): string {
-    const env = {
+    return JSON.stringify({
       version: 1,
-      chips: [
-        {
-          id: 1,
-          code,
-        },
-      ],
-      devices: [
-        {
-          id: 1,
-          PrefabName: "StructureCircuitHousingCompact",
-          chip: 1,
-          ports: [],
-        },
-      ],
+      chips: [{ id: 1, code }],
+      devices: [{ id: 1, PrefabName: "StructureCircuitHousingCompact", chip: 1, ports: [] }],
       networks: [],
-    };
-    return JSON.stringify(env);
+    });
   }
 
-  step(): { line: number } | null {
+  private async executeOneStep(): Promise<boolean> {
+    if (!this.state || this.state.finished) return false;
+
+    // Capture the line that will be executed (before step advances the pointer)
+    const execLineIndex = this.state.runner.context.getNextLineIndex();
+    this.state.currentExecLine = execLineIndex;
+
+    // Execute one IC10 instruction
+    const hasMore = await this.state.runner.step();
+
+    if (!hasMore) {
+      this.state.finished = true;
+      return false;
+    }
+
+    return true;
+  }
+
+  async step(): Promise<{ line: number } | null> {
     if (!this.state || this.state.finished) return null;
 
-    this.state.currentLine++;
-    while (
-      this.state.currentLine < this.state.lines.length &&
-      this.isBlankOrComment(this.state.lines[this.state.currentLine])
-    ) {
-      this.state.currentLine++;
-    }
+    const hasMore = await this.executeOneStep();
+    if (!hasMore) return null;
 
-    if (this.state.currentLine >= this.state.lines.length) {
-      this.state.finished = true;
-    }
-
-    return { line: this.state.currentLine };
+    const sourceLine = this.execToSourceLine(this.state.currentExecLine);
+    console.error("[SESSION] step: execLine=", this.state.currentExecLine, "sourceLine=", sourceLine);
+    return { line: sourceLine };
   }
 
-  continue(): { line: number; stopped: boolean } | null {
+  async continue(): Promise<{ line: number; stopped: boolean } | null> {
     if (!this.state) return null;
 
     while (!this.state.finished) {
-      this.state.currentLine++;
-      while (
-        this.state.currentLine < this.state.lines.length &&
-        this.isBlankOrComment(this.state.lines[this.state.currentLine])
-      ) {
-        this.state.currentLine++;
+      const hasMore = await this.executeOneStep();
+      if (!hasMore) {
+        return { line: this.execToSourceLine(this.state.currentExecLine), stopped: false };
       }
 
-      if (this.state.currentLine >= this.state.lines.length) {
-        this.state.finished = true;
-        return { line: this.state.currentLine, stopped: false };
-      }
-
-      if (this.state.breakpoints.has(this.state.currentLine)) {
-        return { line: this.state.currentLine, stopped: true };
+      // Check breakpoints — map source line to check against user's breakpoints
+      const sourceLine = this.execToSourceLine(this.state.currentExecLine);
+      if (this.state.breakpoints.has(sourceLine)) {
+        console.error("[SESSION] continue: hit breakpoint at source line", sourceLine);
+        return { line: sourceLine, stopped: true };
       }
     }
 
-    return { line: this.state.currentLine, stopped: false };
+    return { line: this.execToSourceLine(this.state.currentExecLine), stopped: false };
   }
 
-  private isBlankOrComment(line: string): boolean {
-    const trimmed = line.trim();
-    return trimmed === "" || trimmed.startsWith("#");
+  private execToSourceLine(execIndex: number): number {
+    if (!this.state) return 0;
+    // execToSource maps execution index -> source line (0-indexed)
+    // VS Code uses 1-indexed lines, so add 1
+    const sourceIdx = this.state.execToSource[execIndex] ?? 0;
+    return sourceIdx + 1;
   }
 
   setBreakpoint(line: number): void {
@@ -176,16 +177,13 @@ export class IC10DebugSession {
     regs.sp = 0;
     regs.ra = 0;
 
-    for (const [, runner] of this.state.builder.Runners.entries()) {
-      const chip = runner.realContext.housing?.chip;
-      if (chip) {
-        for (let i = 0; i < 18; i++) {
-          regs[`r${i}`] = chip.registers.get(i) ?? 0;
-        }
-        regs.sp = chip.registers.get(chip.SP) ?? 0;
-        regs.ra = chip.registers.get(chip.RA) ?? 0;
-        break;
+    const chip = this.state.runner.realContext.housing?.chip;
+    if (chip) {
+      for (let i = 0; i < 18; i++) {
+        regs[`r${i}`] = chip.registers.get(i) ?? 0;
       }
+      regs.sp = chip.registers.get(chip.SP) ?? 0;
+      regs.ra = chip.registers.get(chip.RA) ?? 0;
     }
 
     return regs;
@@ -195,29 +193,18 @@ export class IC10DebugSession {
     if (!this.state) return {};
 
     const devices: Record<string, Record<string, any>> = {};
+    const housing = this.state.runner.realContext.housing;
 
-    const firstHousing = this.getFirstHousing();
-    if (firstHousing) {
+    if (housing?.connectedDevices) {
       let pinIndex = 0;
-      for (const [pinNum, device] of firstHousing.connectedDevices) {
+      for (const [, device] of housing.connectedDevices) {
         if (pinIndex >= 6) break;
-        const name = `d${pinIndex}`;
-        devices[name] = this.serializeDevice(device);
+        devices[`d${pinIndex}`] = this.serializeDevice(device);
         pinIndex++;
       }
     }
 
     return devices;
-  }
-
-  private getFirstHousing(): any {
-    if (!this.state) return null;
-    for (const [, device] of this.state.builder.Devices.entries()) {
-      if (device.constructor.name === "Housing" || device.constructor.name?.includes("Housing")) {
-        return device;
-      }
-    }
-    return null;
   }
 
   private serializeDevice(device: any): Record<string, any> {
@@ -237,15 +224,26 @@ export class IC10DebugSession {
 
     const aliases: Record<string, string> = {};
 
-    for (const [, runner] of this.state.builder.Runners.entries()) {
-      const chip = runner.realContext.housing?.chip;
-      if (chip?.defines) {
-        for (const [name, define] of chip.defines) {
+    // Read aliases from the sandbox context (where they are defined)
+    const sandbox = this.state.runner.sanboxContext;
+    const chip = sandbox?.housing?.chip;
+    if (chip?.defines) {
+      for (const [name, define] of chip.defines) {
+        if (define.type === "alias") {
+          aliases[name] = String(define.value);
+        }
+      }
+    }
+
+    // Also check real context
+    if (Object.keys(aliases).length === 0) {
+      const realChip = this.state.runner.realContext.housing?.chip;
+      if (realChip?.defines) {
+        for (const [name, define] of realChip.defines) {
           if (define.type === "alias") {
             aliases[name] = String(define.value);
           }
         }
-        break;
       }
     }
 
@@ -253,7 +251,8 @@ export class IC10DebugSession {
   }
 
   getCurrentLine(): number {
-    return this.state?.currentLine ?? 0;
+    if (!this.state) return 0;
+    return this.execToSourceLine(this.state.currentExecLine);
   }
 
   isFinished(): boolean {

@@ -62,26 +62,14 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     const validationErrors = await ValidateIc10Runner.validate(code);
     for (const error of validationErrors) {
       // Extract line from context if not set on error (workaround for library bug)
-      // context.line is 1-indexed, LSP expects 0-indexed
+      // context.line is 1-indexed and points to NEXT line, so subtract 2 for LSP (0-indexed)
       let line = error.line;
       if (line === undefined) {
         const ctx = (error as any)._context;
         if (ctx?.line) {
-          line = ctx.line - 1;
+          line = ctx.line - 2;
         }
-      }else [
-        line = line - 1;
-      ]
-
-      // DEBUG: log what we're returning
-      console.error(
-        "[ANALYZER] error.line:",
-        error.line,
-        "context.line:",
-        (error as any)._context?.line,
-        "returning:",
-        line,
-      );
+      }
 
       result.errors.push({
         line: line || 0,
@@ -119,12 +107,12 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     }
   } catch (e: any) {
     // Handle errors - both structured (with line info) and unstructured
-    // context.line is 1-indexed, LSP expects 0-indexed
+    // context.line is 1-indexed and points to NEXT line, so subtract 2 for LSP (0-indexed)
     let line = e.line;
     if (line === undefined) {
       const ctx = (e as any)._context;
       if (ctx?.line) {
-        line = ctx.line - 1;
+        line = ctx.line - 2;
       }
     }
 

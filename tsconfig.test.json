@@ -11,7 +11,9 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "types": ["bun-types", "node"]
+    "types": ["bun-types", "node"],
+    "composite": true
   },
-  "include": ["tests/**/*.ts", "src/**/*.ts"]
+  "include": ["tests/**/*.ts"],
+  "exclude": ["node_modules", "out"]
 }

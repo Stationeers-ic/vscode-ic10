@@ -1,43 +1,56 @@
+import * as path from "path";
 import {
 	Diagnostic,
 	DiagnosticSeverity,
 } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
 
-// Basic IC10 instruction list for validation
-const VALID_INSTRUCTIONS = new Set([
-	"abs", "acos", "add", "alias", "and", "asin", "atan", "atan2",
-	"bap", "bapal", "bapz", "bapzal", "bdns", "bdnsal", "bdnvl", "bdnvs",
-	"bdse", "bdseal", "beq", "beqal", "beqz", "beqzal", "bge", "bgeal",
-	"bgez", "bgezal", "bgt", "bgtal", "bgtz", "bgtzal", "ble", "bleal",
-	"blez", "blezal", "blt", "bltal", "bltz", "bltzal", "bna", "bnaal",
-	"bnan", "bnaz", "bnazal", "bne", "bneal", "bnez", "bnezal",
-	"brap", "brapz", "brdns", "brdse", "breq", "breqz", "brge", "brgez",
-	"brgt", "brgtz", "brle", "brlez", "brlt", "brltz", "brna", "brnan",
-	"brnaz", "brne", "brnez",
-	"ceil", "clr", "clrd", "cos",
-	"define", "div",
-	"exp", "ext",
-	"floor",
-	"get", "getd",
-	"hcf",
-	"ins",
-	"j", "jal", "jr",
-	"l", "label", "lb", "lbn", "lbns", "lbs", "ld", "lerp", "log", "lr", "ls",
-	"max", "min", "mod", "move", "mul",
-	"nor", "not",
-	"or",
-	"peek", "poke", "pop", "pow", "push", "put", "putd",
-	"rand", "rmap", "round",
-	"s", "sap", "sapz", "sb", "sbn", "sbs", "sd", "sdns", "sdse",
-	"select", "seq", "seqz", "sge", "sgez", "sgt", "sgtz", "sin",
-	"sla", "sle", "sleep", "slez", "sll", "slt", "sltz",
-	"sna", "snan", "snanz", "snaz", "sne", "snez", "sqrt", "sra", "srl", "ss",
-	"sub",
-	"tan", "trunc",
-	"xor",
-	"yield"
-]);
+// Load instruction names from @stationeers-ic/ic10 package, fallback to hardcoded list.
+// The package's "exports" field doesn't expose subpaths, so we use a filesystem path.
+let VALID_INSTRUCTIONS: Set<string>;
+try {
+	const instructionsPath = path.join(__dirname, "..", "..", "node_modules", "@stationeers-ic", "ic10", "dist", "Defines", "instructions.js");
+	const mod = require(instructionsPath);
+	if (mod?.INSTRUCTIONS) {
+		VALID_INSTRUCTIONS = new Set(Object.keys(mod.INSTRUCTIONS));
+	} else {
+		throw new Error("INSTRUCTIONS not found");
+	}
+} catch {
+	VALID_INSTRUCTIONS = new Set([
+		"abs", "acos", "add", "alias", "and", "asin", "atan", "atan2",
+		"bap", "bapal", "bapz", "bapzal", "bdns", "bdnsal", "bdnvl", "bdnvs",
+		"bdse", "bdseal", "beq", "beqal", "beqz", "beqzal", "bge", "bgeal",
+		"bgez", "bgezal", "bgt", "bgtal", "bgtz", "bgtzal", "ble", "bleal",
+		"blez", "blezal", "blt", "bltal", "bltz", "bltzal", "bna", "bnaal",
+		"bnan", "bnaz", "bnazal", "bne", "bneal", "bnez", "bnezal",
+		"brap", "brapz", "brdns", "brdse", "breq", "breqz", "brge", "brgez",
+		"brgt", "brgtz", "brle", "brlez", "brlt", "brltz", "brna", "brnan",
+		"brnaz", "brne", "brnez",
+		"ceil", "clr", "clrd", "cos",
+		"define", "div",
+		"exp", "ext",
+		"floor",
+		"get", "getd",
+		"hcf",
+		"ins",
+		"j", "jal", "jr",
+		"l", "label", "lb", "lbn", "lbns", "lbs", "ld", "lerp", "log", "lr", "ls",
+		"max", "min", "mod", "move", "mul",
+		"nor", "not",
+		"or",
+		"peek", "poke", "pop", "pow", "push", "put", "putd",
+		"rand", "rmap", "round",
+		"s", "sap", "sapz", "sb", "sbn", "sbs", "sd", "sdns", "sdse",
+		"select", "seq", "seqz", "sge", "sgez", "sgt", "sgtz", "sin",
+		"sla", "sle", "sleep", "slez", "sll", "slt", "sltz",
+		"sna", "snan", "snanz", "snaz", "sne", "snez", "sqrt", "sra", "srl", "ss",
+		"sub",
+		"tan", "trunc",
+		"xor",
+		"yield"
+	]);
+}
 
 // Valid register names
 const VALID_REGISTERS = new Set([

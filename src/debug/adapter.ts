@@ -8,6 +8,8 @@ import {
   type StackFrame,
   StoppedEvent,
   TerminatedEvent,
+  Thread,
+  ThreadEvent,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugSession } from "./session";
@@ -22,6 +24,7 @@ interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
 export class IC10DebugAdapter extends DebugSession {
   private session: IC10DebugSession = new IC10DebugSession();
   private threadId = 1;
+  private programPath = "";
 
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     response.body = {
@@ -35,6 +38,7 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
+    this.programPath = args.program;
     const content = fs.readFileSync(args.program, "utf-8");
 
     // Resolve environment path
@@ -56,6 +60,7 @@ export class IC10DebugAdapter extends DebugSession {
     }
 
     this.sendResponse(response);
+    this.sendEvent(new ThreadEvent("started", this.threadId));
 
     if (args.stopOnEntry) {
       this.sendEvent(new StoppedEvent("entry", this.threadId));
@@ -163,7 +168,7 @@ export class IC10DebugAdapter extends DebugSession {
       name: "IC10",
       line: line,
       column: 0,
-      source: new Source("IC10", ""),
+      source: new Source("IC10", this.programPath),
     };
 
     response.body = {
@@ -237,6 +242,19 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: 0,
         })),
       };
+    } else if (this.variableObjects.has(args.variablesReference)) {
+      // Nested object lookup (e.g. device properties)
+      const obj = this.variableObjects.get(args.variablesReference);
+      if (obj) {
+        response.body = {
+          variables: Object.entries(obj).map(([name, value]) => ({
+            name,
+            value: String(value),
+            type: typeof value === "number" ? "number" : "string",
+            variablesReference: 0,
+          })),
+        };
+      }
     }
 
     this.sendResponse(response);

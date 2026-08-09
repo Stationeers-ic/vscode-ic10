@@ -36,6 +36,7 @@
       {
         "type": "ic10",
         "label": "IC10 Debug",
+        "languages": ["ic10"],
         "configurationAttributes": {
           "launch": {
             "required": ["program"],
@@ -47,7 +48,7 @@
               "stopOnEntry": {
                 "type": "boolean",
                 "description": "Stop at first line",
-                "default": false
+                "default": true
               },
               "environment": {
                 "type": "string",
@@ -69,7 +70,15 @@
               "name": "Debug IC10"
             }
           }
-        ]
+        ],
+        "defaults": {
+          "stopOnEntry": true
+        }
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "ic10"
       }
     ],
     "commands": [

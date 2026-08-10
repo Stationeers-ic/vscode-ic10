@@ -5,7 +5,7 @@ add t1 t1 1
 
 
 main:
-    s test Setting 2
+    l t1 d0 Activate
 j main
 
 j 0

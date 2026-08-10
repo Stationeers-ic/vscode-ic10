@@ -291,16 +291,17 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected evaluateRequest(response: DebugProtocol.EvaluateResponse, args: DebugProtocol.EvaluateArguments): void {
     const expr = args.expression.trim();
+    const chipId = this.activeThreadId;
 
     if (args.context === "repl") {
       const lower = expr.toLowerCase();
 
       if (lower === "registers" || lower === "regs") {
-        const regs = this.session.getRegisters();
+        const regs = this.session.getRegisters(chipId);
         const lines = Object.entries(regs).map(([k, v]) => `  ${k} = ${v}`);
-        response.body = { result: `Registers:\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = { result: `Registers (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
       } else if (lower === "devices" || lower === "devs") {
-        const devices = this.session.getDevices();
+        const devices = this.session.getDevices(chipId);
         const lines: string[] = [];
         for (const [name, props] of Object.entries(devices)) {
           const propEntries = Object.entries(props)
@@ -308,13 +309,32 @@ export class IC10DebugAdapter extends DebugSession {
             .join(", ");
           lines.push(`  ${name} = {${propEntries}}`);
         }
-        response.body = { result: `Devices:\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = { result: `Devices (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
       } else if (lower === "aliases") {
-        const aliases = this.session.getAliases();
+        const aliases = this.session.getAliases(chipId);
         const lines = Object.entries(aliases).map(([k, v]) => `  ${k} = ${v}`);
-        response.body = { result: `Aliases:\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = { result: `Aliases (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+      } else if (lower === "network" || lower === "net") {
+        const networks = this.session.getNetworkProps(chipId);
+        const lines: string[] = [];
+        for (const [netId, props] of Object.entries(networks)) {
+          const propEntries = Object.entries(props)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(", ");
+          lines.push(`  ${netId} = {${propEntries}}`);
+        }
+        response.body = { result: `Network (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+      } else if (lower.startsWith("chip ")) {
+        // Switch active thread
+        const targetId = parseInt(lower.replace("chip ", ""), 10);
+        if (this.session.getChipIds().includes(targetId)) {
+          this.activeThreadId = targetId;
+          response.body = { result: `Switched to Chip ${targetId}`, variablesReference: 0 };
+        } else {
+          response.body = { result: `Unknown chip: ${targetId}`, variablesReference: 0 };
+        }
       } else {
-        const value = this.resolveExpression(expr);
+        const value = this.resolveExpression(expr, chipId);
         if (value !== null) {
           response.body = { result: String(value), variablesReference: 0 };
         } else {
@@ -322,7 +342,7 @@ export class IC10DebugAdapter extends DebugSession {
         }
       }
     } else {
-      const value = this.resolveExpression(expr);
+      const value = this.resolveExpression(expr, chipId);
       if (value !== null) {
         const type = typeof value === "number" ? "number" : typeof value === "object" ? "object" : "string";
         const result = type === "object" ? JSON.stringify(value) : String(value);
@@ -335,21 +355,19 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
-  private resolveExpression(expr: string): any {
+  private resolveExpression(expr: string, chipId?: number): any {
     const key = expr.trim();
+    const id = chipId ?? this.session.getMainChipId();
 
-    // Register lookup
-    const regs = this.session.getRegisters();
+    const regs = this.session.getRegisters(id);
     if (key in regs) return regs[key];
 
-    // Alias lookup
-    const aliases = this.session.getAliases();
+    const aliases = this.session.getAliases(id);
     if (key in aliases) return aliases[key];
 
-    // Device property: d0.Temperature or db:Temperature
     const devMatch = key.match(/^([a-z]\w*)[.:](.+)$/i);
     if (devMatch) {
-      const devices = this.session.getDevices();
+      const devices = this.session.getDevices(id);
       const devName = devMatch[1].toLowerCase();
       const propName = devMatch[2];
       const device = devices[devName] ?? devices[devMatch[1]];

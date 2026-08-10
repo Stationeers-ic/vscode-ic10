@@ -10,6 +10,7 @@ import {
   TransportKind,
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
+import { IC10EditorProvider } from "./editor/provider";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
 
 // Language client instance
@@ -77,6 +78,28 @@ export function activate(context: vscode.ExtensionContext) {
 
   // Activate debug provider
   activateDebug(context);
+
+  // Register IC10 Environment Editor
+  context.subscriptions.push(IC10EditorProvider.register(context));
+
+  // Register open editor command
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.openEditor", async () => {
+      const editor = vscode.window.activeTextEditor;
+      if (!editor) {
+        vscode.window.showWarningMessage("No active editor");
+        return;
+      }
+
+      const document = editor.document;
+      if (!document.fileName.endsWith(".ic.json")) {
+        vscode.window.showWarningMessage("This command only works with .ic.json files");
+        return;
+      }
+
+      await IC10EditorProvider.openForFile(document.uri);
+    }),
+  );
 
   // Create status bar item
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);

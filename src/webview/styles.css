@@ -1,0 +1,233 @@
+/* Global styles for IC10 Environment Editor */
+
+/* VS Code theme variables fallback */
+:root {
+  --vscode-editor-background: #1e1e1e;
+  --vscode-editor-foreground: #d4d4d4;
+  --vscode-editorWidget-background: #252526;
+  --vscode-editorWidget-border: #454545;
+  --vscode-widget-border: #454545;
+  --vscode-widget-foreground: #cccccc;
+  --vscode-focusBorder: #007fd4;
+  --vscode-foreground: #cccccc;
+  --vscode-descriptionForeground: #999999;
+  --vscode-input-background: #3c3c3c;
+  --vscode-input-foreground: #cccccc;
+  --vscode-input-border: #3c3c3c;
+  --vscode-button-background: #0e639c;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-border: transparent;
+  --vscode-button-secondaryBackground: #3a3d41;
+  --vscode-button-secondaryForeground: #ffffff;
+  --vscode-button-secondaryBorder: transparent;
+  --vscode-tab-activeBackground: #1e1e1e;
+  --vscode-tab-activeForeground: #ffffff;
+  --vscode-list-activeSelectionBackground: #094771;
+  --vscode-list-hoverBackground: #2a2d2e;
+  --vscode-errorForeground: #f48771;
+  --vscode-terminal-ansiGreen: #6a9955;
+  --vscode-activityBarBadge-background: #007acc;
+  --vscode-badge-background: #4d4d4d;
+  --vscode-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --vscode-font-size: 13px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(121, 121, 121, 0.4);
+  border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(121, 121, 121, 0.7);
+}
+
+/* Input styling */
+input[type="text"],
+input[type="number"],
+textarea,
+select {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+textarea:focus,
+select:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+/* Button styling */
+button {
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+/* Selection styling */
+::selection {
+  background: var(--vscode-list-activeSelectionBackground);
+  color: var(--vscode-list-activeSelectionForeground);
+}
+
+/* React Flow overrides */
+.react-flow__node {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+.react-flow__node.selected {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.react-flow__handle {
+  width: 8px !important;
+  height: 8px !important;
+  border: 2px solid var(--vscode-focusBorder) !important;
+  background: var(--vscode-editorWidget-background) !important;
+}
+
+.react-flow__handle:hover {
+  background: var(--vscode-focusBorder) !important;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--vscode-focusBorder) !important;
+  stroke-width: 3 !important;
+}
+
+.react-flow__controls {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.react-flow__controls button {
+  background-color: var(--vscode-editorWidget-background) !important;
+  border-color: var(--vscode-widget-border) !important;
+  color: var(--vscode-foreground) !important;
+  fill: var(--vscode-foreground) !important;
+}
+
+.react-flow__controls button:hover {
+  background-color: var(--vscode-list-hoverBackground) !important;
+}
+
+.react-flow__controls button svg {
+  fill: var(--vscode-foreground) !important;
+}
+
+.react-flow__minimap {
+  background-color: var(--vscode-editorWidget-background) !important;
+  border: 1px solid var(--vscode-widget-border) !important;
+  border-radius: 4px !important;
+}
+
+/* Animation for loading states */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Utility classes */
+.fade-in {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+.slide-in {
+  animation: slideIn 0.2s ease-out;
+}
+
+/* Empty state styling */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.3;
+}
+
+.empty-state-title {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--vscode-foreground);
+}
+
+.empty-state-description {
+  font-size: 12px;
+}
+
+/* Tooltip styling */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background-color: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 2px;
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 1000;
+}
+
+[data-tooltip]:hover::after {
+  opacity: 1;
+}

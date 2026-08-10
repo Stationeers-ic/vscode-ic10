@@ -2,16 +2,9 @@
   "Main Loop": {
     "prefix": "loop",
     "body": [
-      "alias Sensor d0",
-      "alias Output d1",
-      "",
-      "alias Value r0",
-      "",
-      "main:",
+      "loop:",
       "\tyield",
-      "\tl Value Sensor Activate",
-      "\ts Output On Value",
-      "\tj main"
+      "j loop"
     ],
     "description": "Basic IC10 main loop with yield"
   },

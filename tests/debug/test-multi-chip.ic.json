@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "chips": [
+    { "id": 1, "file": "chip1.ic10" },
+    { "id": 2, "file": "chip2.ic10" }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 1,
+      "ports": [{ "port": "default", "network": "base" }],
+      "pins": [{ "pin": "d1", "device": 2 }]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 2,
+      "ports": [{ "port": "default", "network": "base" }]
+    }
+  ],
+  "networks": [
+    { "id": "base", "type": "data", "props": [{ "name": "Channel1", "value": 0 }] }
+  ]
+}

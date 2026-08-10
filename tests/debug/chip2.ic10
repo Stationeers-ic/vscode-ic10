@@ -1,0 +1,3 @@
+move r1 100
+yield
+l r1 db Setting

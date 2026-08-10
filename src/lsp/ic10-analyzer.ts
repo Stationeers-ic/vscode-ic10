@@ -1,6 +1,15 @@
 // IC10 Analyzer - analyzes IC10 code using @stationeers-ic/ic10
 // Provides code validation, alias/label extraction, and error detection
-import { Chip, Housing, Ic10Runner, i18n, Languages, Network, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import {
+  Chip,
+  Housing,
+  type Ic10Error,
+  Ic10Runner,
+  i18n,
+  Languages,
+  Network,
+  ValidateIc10Runner,
+} from "@stationeers-ic/ic10";
 
 // i18n initialization state
 let i18nInitialized = false;
@@ -45,6 +54,24 @@ export interface AnalyzeError {
   code: string;
 }
 
+// Find the source line number for an error by matching its argument position and text
+// against the source code lines. Works around SandboxContext.addError() not calling setLine().
+function findErrorLineFromSource(code: string, error: Ic10Error): number | undefined {
+  if (error.start === undefined || error.originalText === undefined || error.length === undefined) {
+    return undefined;
+  }
+  const lines = code.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (error.start + error.length <= lines[i].length) {
+      const substr = lines[i].substring(error.start, error.start + error.length);
+      if (substr === error.originalText) {
+        return i;
+      }
+    }
+  }
+  return undefined;
+}
+
 // Analyze IC10 code - validates and extracts metadata
 export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeResult> {
   const result: AnalyzeResult = {
@@ -61,18 +88,15 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     // Validate code and collect errors
     const validationErrors = await ValidateIc10Runner.validate(code);
     for (const error of validationErrors) {
-      // Extract line from context if not set on error (workaround for library bug)
-      // context.line is 1-indexed and points to NEXT line, so subtract 2 for LSP (0-indexed)
       let line = error.line;
       if (line === undefined) {
-        const ctx = (error as any)._context;
-        if (ctx?.line) {
-          line = ctx.line - 2;
-        }
+        // SandboxContext.addError() doesn't call setLine(), so line is unset.
+        // Find the line by matching the argument's position and text in the source.
+        line = findErrorLineFromSource(code, error);
       }
 
       result.errors.push({
-        line: line || 0,
+        line: line ?? 0,
         start: error.start || 0,
         length: error.length || 0,
         message: error.message || "Unknown error",
@@ -107,34 +131,19 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     }
   } catch (e: any) {
     // Handle errors - both structured (with line info) and unstructured
-    // context.line is 1-indexed and points to NEXT line, so subtract 2 for LSP (0-indexed)
     let line = e.line;
-    if (line === undefined) {
-      const ctx = (e as any)._context;
-      if (ctx?.line) {
-        line = ctx.line - 2;
-      }
+    if (line === undefined && e.start !== undefined && e.originalText !== undefined) {
+      line = findErrorLineFromSource(code, e);
     }
 
-    if (line !== undefined) {
-      result.errors.push({
-        line: line || 0,
-        start: e.start || 0,
-        length: e.length || 0,
-        message: e.message || "Unknown error",
-        severity: e.severity || "error",
-        code: e.code || "",
-      });
-    } else {
-      result.errors.push({
-        line: 0,
-        start: 0,
-        length: 0,
-        message: e.message || "Unknown error",
-        severity: "error",
-        code: "",
-      });
-    }
+    result.errors.push({
+      line: line ?? 0,
+      start: e.start || 0,
+      length: e.length || 0,
+      message: e.message || "Unknown error",
+      severity: e.severity || "error",
+      code: e.code || "",
+    });
   }
 
   return result;

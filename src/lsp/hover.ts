@@ -7,6 +7,111 @@ import type { AnalyzeResult } from "./ic10-analyzer";
 
 const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
 
+// Argument calculator types from @stationeers-ic/ic10
+type ArgCalc =
+  | "registerLink"
+  | "devicePin"
+  | "deviceId"
+  | "devicePinOrId"
+  | "deviceHash"
+  | "logic"
+  | "logicSlot"
+  | "logicBatchMethod"
+  | "logicReagentMode"
+  | "reagentHash"
+  | "anyNumber"
+  | "jumpTarget"
+  | "custom";
+
+// Extract argument calculator types from instruction class source
+function extractArgTypes(cls: { prototype: { argumentList: { toString(): string } } }): ArgCalc[] {
+  const src = cls.prototype.argumentList.toString();
+  const args: ArgCalc[] = [];
+
+  const kMatches = [...src.matchAll(/K\.(\w+)\(/g)];
+  if (kMatches.length > 0) {
+    for (const m of kMatches) {
+      args.push(m[1] as ArgCalc);
+    }
+  } else if (src.includes("canBeAlias") || src.includes("canBeLabel")) {
+    args.push("custom");
+  }
+
+  return args;
+}
+
+// Pre-compute argument types for all instructions
+const INSTRUCTION_ARG_CALCS = new Map<string, ArgCalc[]>();
+
+function buildArgCalcMap(): void {
+  try {
+    const mod = require("@stationeers-ic/ic10");
+    const instrClasses = mod.instructions;
+    if (instrClasses && typeof instrClasses === "object") {
+      for (const [name, cls] of Object.entries(instrClasses)) {
+        if (cls && typeof cls === "function" && cls.prototype?.argumentList) {
+          INSTRUCTION_ARG_CALCS.set(
+            name,
+            extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
+          );
+        }
+      }
+    }
+  } catch {
+    // Fallback: will use example-based parsing
+  }
+}
+
+buildArgCalcMap();
+
+// Parse line context to determine instruction and argument position
+function parseLineContext(
+  lineText: string,
+  character: number,
+): {
+  instruction: string | null;
+  argIndex: number;
+} {
+  const beforeCursor = lineText.substring(0, character);
+  const trimmed = beforeCursor.trimStart();
+
+  // Skip label definitions (name: ...)
+  if (/^\w+\s*:/.test(trimmed)) {
+    const afterLabel = trimmed.replace(/^\w+\s*:\s*/, "");
+    if (afterLabel.length === 0) {
+      return { instruction: null, argIndex: 0 };
+    }
+    return parseLineContext(afterLabel, afterLabel.length);
+  }
+
+  const parts = trimmed.split(/\s+/);
+
+  if (parts.length === 0 || (parts.length === 1 && !beforeCursor.endsWith(" ") && !trimmed.endsWith(" "))) {
+    return { instruction: null, argIndex: 0 };
+  }
+
+  const instruction = parts[0].toLowerCase();
+  const argIndex = beforeCursor.endsWith(" ") || trimmed.endsWith(" ") ? parts.length - 1 : parts.length - 2;
+  const normalizedArgIndex = Math.max(1, argIndex);
+
+  return { instruction, argIndex: normalizedArgIndex };
+}
+
+// Check if the current position is in a property argument context
+function isPropertyContext(lineText: string, character: number): boolean {
+  const ctx = parseLineContext(lineText, character);
+  if (!ctx.instruction || ctx.argIndex === 0) return false;
+
+  const argCalcs = INSTRUCTION_ARG_CALCS.get(ctx.instruction);
+  if (!argCalcs || argCalcs.length === 0) return false;
+
+  const argPosition = ctx.argIndex - 1;
+  if (argPosition >= argCalcs.length) return false;
+
+  const calc = argCalcs[argPosition];
+  return calc === "logic" || calc === "logicSlot";
+}
+
 function parseExampleArgs(example: string): { name: string; types: string[] }[] {
   const parts = example.split(/\s+/);
   if (parts.length < 2) return [];
@@ -121,17 +226,36 @@ function buildLabelHover(name: string, analysis: AnalyzeResult): Hover | null {
   };
 }
 
-function buildConstantHover(name: string): Hover | null {
-  const constName = Object.keys(CONSTS).find((k) => k.toLowerCase() === name.toLowerCase());
-  if (!constName) return null;
+function buildConstantHover(name: string, allowSuffixMatch = false): Hover | null {
+  const nameLower = name.toLowerCase();
 
-  const value = (CONSTS as Record<string, number>)[constName];
+  // Exact match first
+  const matches: { name: string; value: number }[] = [];
+  const exactKey = Object.keys(CONSTS).find((k) => k.toLowerCase() === nameLower);
+  if (exactKey) {
+    matches.push({ name: exactKey, value: (CONSTS as Record<string, number>)[exactKey] });
+  } else if (allowSuffixMatch) {
+    // Suffix match: find constants ending with .Name (e.g. "Setting" → "LogicType.Setting")
+    // Only when in property argument context (e.g. s db Setting 1)
+    const suffix = `.${nameLower}`;
+    for (const [key, value] of Object.entries(CONSTS)) {
+      if (key.toLowerCase().endsWith(suffix)) {
+        matches.push({ name: key, value: value as number });
+      }
+    }
+  }
+
+  if (matches.length === 0) return null;
+
   const lines: string[] = [];
-  lines.push(`**constant** \`${constName}\``);
-  lines.push("");
-  lines.push(`Value: \`${value}\``);
-  lines.push("");
-  lines.push(`Hex: \`0x${value.toString(16).toUpperCase()}\``);
+  for (const m of matches) {
+    lines.push(`**constant** \`${m.name}\``);
+    lines.push("");
+    lines.push(`Value: \`${m.value}\``);
+    lines.push("");
+    lines.push(`Hex: \`0x${m.value.toString(16).toUpperCase()}\``);
+    if (matches.length > 1) lines.push("");
+  }
 
   return { contents: { kind: "markdown", value: lines.join("\n") } };
 }
@@ -191,6 +315,13 @@ function buildRegisterHover(name: string, analysis: AnalyzeResult | null): Hover
   return { contents: { kind: "markdown", value: lines.join("\n") } };
 }
 
+function extractHoverValue(hover: Hover): string {
+  const c = hover.contents;
+  if (typeof c === "string") return c;
+  if (Array.isArray(c)) return c.map((s) => (typeof s === "string" ? s : s.value)).join("\n");
+  return c.value;
+}
+
 // Create hover handler with analysis cache access
 export function createHoverHandler(
   documents: TextDocuments<TextDocument>,
@@ -212,14 +343,28 @@ export function createHoverHandler(
     const wordLower = word.toLowerCase();
     const analysis = getAnalysis ? getAnalysis(params.textDocument.uri) : null;
 
+    // Check if we're in a property argument context (e.g. s db Setting 1)
+    const inPropertyContext = isPropertyContext(line, wordRange.start);
+
     // Try each hover type
     const instrHover = buildInstructionHover(wordLower);
     if (instrHover) return instrHover;
 
-    const constHover = buildConstantHover(word);
-    if (constHover) return constHover;
-
+    const constHover = buildConstantHover(word, inPropertyContext);
     const propHover = buildPropertyHover(word);
+
+    // Combine property + constant hover when both match
+    if (constHover && propHover) {
+      const propValue = extractHoverValue(propHover);
+      const constValue = extractHoverValue(constHover);
+      return {
+        contents: {
+          kind: "markdown",
+          value: `${propValue}\n\n---\n\n${constValue}`,
+        },
+      };
+    }
+    if (constHover) return constHover;
     if (propHover) return propHover;
 
     if (analysis) {
@@ -246,8 +391,8 @@ function getWordAtPosition(line: string, character: number): { start: number; en
   let start = character;
   let end = character;
 
-  while (start > 0 && /[a-zA-Z0-9_]/.test(line[start - 1])) start--;
-  while (end < line.length && /[a-zA-Z0-9_]/.test(line[end])) end++;
+  while (start > 0 && /[a-zA-Z0-9_.]/.test(line[start - 1])) start--;
+  while (end < line.length && /[a-zA-Z0-9_.]/.test(line[end])) end++;
 
   if (start === end) return null;
   return { start, end };

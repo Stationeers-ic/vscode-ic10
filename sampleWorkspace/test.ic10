@@ -1,1 +1,8 @@
-move r0 1
+alias t2 r0
+
+move r1 t1
+
+
+move r3 Setting
+
+

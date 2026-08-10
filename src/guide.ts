@@ -1,9 +1,274 @@
-// IC10 Guide - welcome page and documentation webview
+// IC10 Guide - welcome page and documentation webview with i18n
 import * as vscode from "vscode";
 
 const GUIDE_VIEW_TYPE = "ic10Guide";
 
 let currentPanel: vscode.WebviewPanel | undefined;
+
+// i18n translations for the guide
+type Lang = "en" | "ru";
+
+interface GuideStrings {
+  title: string;
+  subtitle: string;
+  quickStart: string;
+  quickStartStep1: string;
+  quickStartStep1desc: string;
+  quickStartStep2: string;
+  quickStartStep2desc: string;
+  quickStartStep3: string;
+  quickStartStep3desc: string;
+  quickStartStep4: string;
+  quickStartStep4desc: string;
+  features: string;
+  featureHighlighting: string;
+  featureHighlightingDesc: string;
+  featureLinting: string;
+  featureLintingDesc: string;
+  featureCompletion: string;
+  featureCompletionDesc: string;
+  featureDebugger: string;
+  featureDebuggerDesc: string;
+  navTitle: string;
+  navDef: string;
+  navDefDesc: string;
+  navRefs: string;
+  navRefsDesc: string;
+  navRename: string;
+  navRenameDesc: string;
+  navSymbols: string;
+  navSymbolsDesc: string;
+  navFormat: string;
+  navFormatDesc: string;
+  navActions: string;
+  navActionsDesc: string;
+  hoverTitle: string;
+  hoverDesc: string;
+  hoverInstr: string;
+  hoverInstrVal: string;
+  hoverAlias: string;
+  hoverAliasVal: string;
+  hoverProp: string;
+  hoverPropVal: string;
+  hoverConst: string;
+  hoverConstVal: string;
+  hoverReg: string;
+  hoverRegVal: string;
+  completionTitle: string;
+  completionDesc: string;
+  colInstr: string;
+  colArg1: string;
+  colArg2: string;
+  colArg3: string;
+  envTitle: string;
+  envDesc: string;
+  envGenerate: string;
+  debugTitle: string;
+  debugStep1: string;
+  debugStep2: string;
+  debugStep3: string;
+  debugStep4: string;
+  debugFeatures: string;
+  debugBreakpoints: string;
+  debugBreakpointsDesc: string;
+  debugScopes: string;
+  debugScopesDesc: string;
+  debugConsole: string;
+  debugConsoleDesc: string;
+  debugStep: string;
+  debugStepDesc: string;
+  settingsTitle: string;
+  settingsDesc: string;
+  colSetting: string;
+  colDefault: string;
+  colDescription: string;
+  commandsTitle: string;
+  commandsDesc: string;
+  snippetsTitle: string;
+  snippetsDesc: string;
+  linksTitle: string;
+}
+
+const translations: Record<Lang, GuideStrings> = {
+  en: {
+    title: "IC10 Guide",
+    subtitle: "Complete guide to the IC10 extension for Stationeers",
+    quickStart: "Quick Start",
+    quickStartStep1: "Create a file",
+    quickStartStep1desc: "Create a file with <code>.ic10</code> or <code>.ic</code> extension in your project.",
+    quickStartStep2: "Write code",
+    quickStartStep2desc: "The extension automatically highlights syntax and shows errors.",
+    quickStartStep3: "Generate environment",
+    quickStartStep3desc:
+      "Click the <code>$(file-add)</code> icon in the editor title or use <code>IC10: Generate Environment</code> command. This creates a <code>.ic.json</code> file with device configuration.",
+    quickStartStep4: "Debug",
+    quickStartStep4desc: 'Press <span class="kbd">F5</span> and select <strong>IC10: Launch</strong>.',
+    features: "Features",
+    featureHighlighting: "Syntax Highlighting",
+    featureHighlightingDesc:
+      "Instructions, registers, devices, constants, aliases, labels — all highlighted with distinct colors.",
+    featureLinting: "Linting",
+    featureLintingDesc: "Errors and warnings appear in real time. Checks argument counts, types, undefined symbols.",
+    featureCompletion: "Autocompletion",
+    featureCompletionDesc:
+      "Context-aware argument hints. After <code>s</code> — devices, after <code>s d0</code> — properties (Setting, On...).",
+    featureDebugger: "Debugger",
+    featureDebuggerDesc:
+      "Breakpoints, stepping, register/device/alias inspection. Conditional breakpoints and debug console.",
+    navTitle: "Navigation & Refactoring",
+    navDef: "Go to Definition",
+    navDefDesc: "Ctrl+Click on alias or label to jump to definition.",
+    navRefs: "Find All References",
+    navRefsDesc: "Shift+F12 shows all usages of alias/label.",
+    navRename: "Rename Symbol",
+    navRenameDesc: "F2 renames alias/label across the entire file.",
+    navSymbols: "Document Symbols",
+    navSymbolsDesc: "Outline panel shows all aliases, defines, and labels in the file.",
+    navFormat: "Formatting",
+    navFormatDesc: "Shift+Alt+F normalizes indentation and removes trailing whitespace.",
+    navActions: "Code Actions",
+    navActionsDesc: 'Light bulb (Ctrl+.) suggests fixes: "Did you mean?", "Create alias".',
+    hoverTitle: "Hover Documentation",
+    hoverDesc: "Hover over any element:",
+    hoverInstr: "Instructions",
+    hoverInstrVal: "Description, arguments, example",
+    hoverAlias: "Aliases",
+    hoverAliasVal: "Definition (e.g. alias Sensor d0), type (device/register)",
+    hoverProp: "Properties",
+    hoverPropVal: "Type, description, value range",
+    hoverConst: "Constants",
+    hoverConstVal: "Numeric value (dec + hex)",
+    hoverReg: "Registers",
+    hoverRegVal: 'Associated alias if defined, otherwise "Register N"',
+    completionTitle: "Argument Autocompletion",
+    completionDesc: "Hints are filtered by argument type from each instruction's <code>argumentList()</code>:",
+    colInstr: "Instruction",
+    colArg1: "Argument 1",
+    colArg2: "Argument 2",
+    colArg3: "Argument 3",
+    envTitle: "Environment Configuration (.ic.json)",
+    envDesc: "The <code>.ic.json</code> file describes the physical connection of the chip to devices:",
+    envGenerate: "Generate: right-click on <code>.ic10</code> file → <strong>Generate IC10 Environment</strong>.",
+    debugTitle: "Debugging",
+    debugStep1: "Create a <code>.ic.json</code> environment (see above).",
+    debugStep2: "Open the <code>.ic10</code> file.",
+    debugStep3: 'Press <span class="kbd">F5</span> → <strong>IC10: Launch</strong>.',
+    debugStep4:
+      'Use <span class="kbd">F10</span> (step over) and <span class="kbd">F11</span> (step into) for step-by-step execution.',
+    debugFeatures: "Debugger Features",
+    debugBreakpoints: "Breakpoints",
+    debugBreakpointsDesc: 'Click on line number. Conditional: right-click → "Edit Condition"',
+    debugScopes: "Scopes",
+    debugScopesDesc: "Registers (r0-r17), Devices (d0-d5, db), Aliases",
+    debugConsole: "Debug Console",
+    debugConsoleDesc: "Type <code>r0</code>, <code>d0</code>, <code>Sensor</code> to inspect values",
+    debugStep: "Step/Continue",
+    debugStepDesc: "F10, F11, F5",
+    settingsTitle: "Settings",
+    settingsDesc: 'Open Ctrl+, and search for "IC10":',
+    colSetting: "Setting",
+    colDefault: "Default",
+    colDescription: "Description",
+    commandsTitle: "Commands",
+    commandsDesc: 'Ctrl+Shift+P → "IC10":',
+    snippetsTitle: "Snippets",
+    snippetsDesc: "Type prefix and press Tab:",
+    linksTitle: "Links",
+  },
+  ru: {
+    title: "IC10 Руководство",
+    subtitle: "Полное руководство по расширению IC10 для Stationeers",
+    quickStart: "Быстрый старт",
+    quickStartStep1: "Создайте файл",
+    quickStartStep1desc: "Создайте файл с расширением <code>.ic10</code> или <code>.ic</code> в вашем проекте.",
+    quickStartStep2: "Напишите код",
+    quickStartStep2desc: "Расширение автоматически подсветит синтаксис и покажет ошибки.",
+    quickStartStep3: "Создайте окружение",
+    quickStartStep3desc:
+      "Нажмите иконку <code>$(file-add)</code> в заголовке редактора или используйте команду <code>IC10: Generate Environment</code>. Это создаст файл <code>.ic.json</code> с конфигурацией устройств.",
+    quickStartStep4: "Отладка",
+    quickStartStep4desc: 'Нажмите <span class="kbd">F5</span> и выберите <strong>IC10: Launch</strong>.',
+    features: "Возможности",
+    featureHighlighting: "Подсветка синтаксиса",
+    featureHighlightingDesc:
+      "Инструкции, регистры, устройства, константы, alias, label — всё подсвечивается разными цветами.",
+    featureLinting: "Линтинг",
+    featureLintingDesc:
+      "Ошибки и предупреждения появляются в реальном времени. Проверяется количество аргументов, типы, неопределённые символы.",
+    featureCompletion: "Автодополнение",
+    featureCompletionDesc:
+      "Контекстные подсказки для аргументов инструкций. После <code>s</code> — устройства, после <code>s d0</code> — свойства (Setting, On...).",
+    featureDebugger: "Отладчик",
+    featureDebuggerDesc:
+      "Брейкпоинты, stepping, инспекция регистров/устройств/alias. Условные брейкпоинты и debug console.",
+    navTitle: "Навигация и рефакторинг",
+    navDef: "Go to Definition",
+    navDefDesc: "Ctrl+Click на alias или label переход к определению.",
+    navRefs: "Find All References",
+    navRefsDesc: "Shift+F12 показывает все использования alias/label.",
+    navRename: "Rename Symbol",
+    navRenameDesc: "F2 переименовывает alias/label во всём файле.",
+    navSymbols: "Document Symbols",
+    navSymbolsDesc: "Панель Outline показывает все alias, define, label в файле.",
+    navFormat: "Formatting",
+    navFormatDesc: "Shift+Alt+F нормализует отступы и убирает лишние пробелы.",
+    navActions: "Code Actions",
+    navActionsDesc: 'Лампочка (Ctrl+.) предлагает исправления: "Did you mean?", "Create alias".',
+    hoverTitle: "Hover-подсказки",
+    hoverDesc: "Наведите курсор на любой элемент:",
+    hoverInstr: "Инструкции",
+    hoverInstrVal: "Описание инструкции, аргументы, пример",
+    hoverAlias: "Alias",
+    hoverAliasVal: "Определение (напр. alias Sensor d0), тип (устройство/регистр)",
+    hoverProp: "Свойства",
+    hoverPropVal: "Тип, описание, диапазон значений",
+    hoverConst: "Константы",
+    hoverConstVal: "Числовое значение (dec + hex)",
+    hoverReg: "Регистры",
+    hoverRegVal: 'Alias если определён, иначе "Register N"',
+    completionTitle: "Автодополнение аргументов",
+    completionDesc: "Подсказки фильтруются по типу аргумента из <code>argumentList()</code> каждой инструкции:",
+    colInstr: "Инструкция",
+    colArg1: "Аргумент 1",
+    colArg2: "Аргумент 2",
+    colArg3: "Аргумент 3",
+    envTitle: "Конфигурация окружения (.ic.json)",
+    envDesc: "Файл <code>.ic.json</code> описывает физическое подключение чипа к устройствам:",
+    envGenerate:
+      "Генерация: контекстное меню на <code>.ic10</code> файле → <strong>Generate IC10 Environment</strong>.",
+    debugTitle: "Отладка",
+    debugStep1: "Создайте <code>.ic.json</code> окружение (см. выше).",
+    debugStep2: "Откройте <code>.ic10</code> файл.",
+    debugStep3: 'Нажмите <span class="kbd">F5</span> → <strong>IC10: Launch</strong>.',
+    debugStep4:
+      'Используйте <span class="kbd">F10</span> (step over) и <span class="kbd">F11</span> (step into) для пошагового выполнения.',
+    debugFeatures: "Возможности отладчика",
+    debugBreakpoints: "Брейкпоинты",
+    debugBreakpointsDesc: 'Клик по номеру строки. Условные: правый клик → "Edit Condition"',
+    debugScopes: "Scopes",
+    debugScopesDesc: "Registers (r0-r17), Devices (d0-d5, db), Aliases",
+    debugConsole: "Debug Console",
+    debugConsoleDesc: "Введите <code>r0</code>, <code>d0</code>, <code>Sensor</code> для инспекции",
+    debugStep: "Step/Continue",
+    debugStepDesc: "F10, F11, F5",
+    settingsTitle: "Настройки",
+    settingsDesc: 'Откройте Ctrl+, и найдите "IC10":',
+    colSetting: "Настройка",
+    colDefault: "По умолчанию",
+    colDescription: "Описание",
+    commandsTitle: "Команды",
+    commandsDesc: 'Ctrl+Shift+P → "IC10":',
+    snippetsTitle: "Сниппеты",
+    snippetsDesc: "Введите префикс и нажмите Tab:",
+    linksTitle: "Ссылки",
+  },
+};
+
+// Detect language from VS Code locale
+function detectLang(): Lang {
+  const locale = vscode.env.language || "en";
+  return locale.startsWith("ru") ? "ru" : "en";
+}
 
 // Show the guide panel
 export function showGuide(context: vscode.ExtensionContext): void {
@@ -17,7 +282,8 @@ export function showGuide(context: vscode.ExtensionContext): void {
     retainContextWhenHidden: true,
   });
 
-  currentPanel.webview.html = getGuideHtml();
+  const lang = detectLang();
+  currentPanel.webview.html = buildGuideHtml(lang);
 
   currentPanel.onDidDispose(
     () => {
@@ -34,18 +300,23 @@ export function maybeShowGuideOnInstall(context: vscode.ExtensionContext): void 
   const shown = context.globalState.get<boolean>(key);
   if (!shown) {
     context.globalState.update(key, true);
-    // Delay to let the editor fully load
     setTimeout(() => showGuide(context), 2000);
   }
 }
 
-function getGuideHtml(): string {
+function t(lang: Lang): GuideStrings {
+  return translations[lang];
+}
+
+function buildGuideHtml(lang: Lang): string {
+  const s = t(lang);
+
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IC10 Guide</title>
+  <title>${s.title}</title>
   <style>
     :root {
       --bg: var(--vscode-editor-background);
@@ -117,10 +388,7 @@ function getGuideHtml(): string {
       font-size: 0.9em;
       line-height: 1.5;
     }
-    pre code {
-      background: none;
-      padding: 0;
-    }
+    pre code { background: none; padding: 0; }
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -164,10 +432,7 @@ function getGuideHtml(): string {
       padding: 8px 12px;
       border-bottom: 1px solid var(--border);
     }
-    th {
-      font-weight: 600;
-      opacity: 0.8;
-    }
+    th { font-weight: 600; opacity: 0.8; }
     .steps {
       counter-reset: step;
       list-style: none;
@@ -194,24 +459,18 @@ function getGuideHtml(): string {
       font-size: 0.8em;
       font-weight: bold;
     }
-    .section-icon {
-      margin-right: 8px;
-    }
+    .section-icon { margin-right: 8px; }
   </style>
 </head>
 <body>
 
-<h1>IC10 Guide <span class="version">v3.1</span></h1>
-<p class="subtitle">Полное руководство по расширению для IC10 в Stationeers</p>
+<h1>${s.title} <span class="version">v3.1</span></h1>
+<p class="subtitle">${s.subtitle}</p>
 
-<h2><span class="section-icon"> </span>Быстрый старт</h2>
-
+<h2><span class="section-icon"> </span>${s.quickStart}</h2>
 <ol class="steps">
-  <li>
-    <strong>Создайте файл</strong> с расширением <code>.ic10</code> или <code>.ic</code> в вашем проекте.
-  </li>
-  <li>
-    <strong>Напишите код</strong> — расширение автоматически подсветит синтаксис и покажет ошибки.
+  <li><strong>${s.quickStartStep1}</strong> — ${s.quickStartStep1desc}</li>
+  <li><strong>${s.quickStartStep2}</strong> — ${s.quickStartStep2desc}
     <pre><code>alias Sensor d0
 alias Light d1
 
@@ -221,94 +480,64 @@ main:
     yield
     j main</code></pre>
   </li>
-  <li>
-    <strong>Создайте окружение</strong> — нажмите иконку <code>$(file-add)</code> в заголовке редактора или используйте команду <code>IC10: Generate Environment</code>. Это создаст файл <code>.ic.json</code> с конфигурацией устройств.
-  </li>
-  <li>
-    <strong>Отлаживайте</strong> — нажмите <span class="kbd">F5</span> и выберите <strong>IC10: Launch</strong>.
-  </li>
+  <li><strong>${s.quickStartStep3}</strong> — ${s.quickStartStep3desc}</li>
+  <li><strong>${s.quickStartStep4}</strong> — ${s.quickStartStep4desc}</li>
 </ol>
 
-<h2><span class="section-icon">⚡</span>Возможности</h2>
-
+<h2><span class="section-icon">⚡</span>${s.features}</h2>
 <div class="grid">
   <div class="card">
-    <h3>Подсветка синтаксиса</h3>
-    <p>Инструкции, регистры, устройства, константы, alias, label — всё подсвечивается разными цветами.</p>
+    <h3>${s.featureHighlighting}</h3>
+    <p>${s.featureHighlightingDesc}</p>
   </div>
   <div class="card">
-    <h3>Линтинг</h3>
-    <p>Ошибки и предупреждения появляются в реальном времени. Проверяется количество аргументов, типы, неопределённые символы.</p>
+    <h3>${s.featureLinting}</h3>
+    <p>${s.featureLintingDesc}</p>
   </div>
   <div class="card">
-    <h3>Автодополнение</h3>
-    <p>Контекстные подсказки для аргументов инструкций. После <code>s</code> — устройства, после <code>s d0</code> — свойства (Setting, On...).</p>
+    <h3>${s.featureCompletion}</h3>
+    <p>${s.featureCompletionDesc}</p>
   </div>
   <div class="card">
-    <h3>Отладчик</h3>
-    <p>Брейкпоинты, stepping, инспекция регистров/устройств/alias. Условные брейкпоинты и debug console.</p>
+    <h3>${s.featureDebugger}</h3>
+    <p>${s.featureDebuggerDesc}</p>
   </div>
 </div>
 
-<h2><span class="section-icon"> </span>Навигация и рефакторинг</h2>
-
+<h2><span class="section-icon"> </span>${s.navTitle}</h2>
 <div class="card">
-  <div class="feature">
-    <span class="icon"> </span>
-    <div><strong>Go to Definition</strong> — <span class="kbd">Ctrl</span>+<span class="kbd">Click</span> на alias или label переход к определению.</div>
-  </div>
-  <div class="feature">
-    <span class="icon"> </span>
-    <div><strong>Find All References</strong> — <span class="kbd">Shift</span>+<span class="kbd">F12</span> показывает все использования alias/label.</div>
-  </div>
-  <div class="feature">
-    <span class="icon"> </span>
-    <div><strong>Rename Symbol</strong> — <span class="kbd">F2</span> переименовывает alias/label во всём файле.</div>
-  </div>
-  <div class="feature">
-    <span class="icon"> </span>
-    <div><strong>Document Symbols</strong> — панель Outline показывает все alias, define, label в файле.</div>
-  </div>
-  <div class="feature">
-    <span class="icon"> </span>
-    <div><strong>Formatting</strong> — <span class="kbd">Shift</span>+<span class="kbd">Alt</span>+<span class="kbd">F</span> нормализует отступы и убирает лишние пробелы.</div>
-  </div>
-  <div class="feature">
-    <span class="icon"> </span>
-    <div><strong>Code Actions</strong> — лампочка (<span class="kbd">Ctrl</span>+<span class="kbd">.</span>) предлагает исправления: "Did you mean?", "Create alias".</div>
-  </div>
+  <div class="feature"><span class="icon"> </span><div><strong>${s.navDef}</strong> — ${s.navDefDesc}</div></div>
+  <div class="feature"><span class="icon"> </span><div><strong>${s.navRefs}</strong> — ${s.navRefsDesc}</div></div>
+  <div class="feature"><span class="icon"> </span><div><strong>${s.navRename}</strong> — ${s.navRenameDesc}</div></div>
+  <div class="feature"><span class="icon"> </span><div><strong>${s.navSymbols}</strong> — ${s.navSymbolsDesc}</div></div>
+  <div class="feature"><span class="icon"> </span><div><strong>${s.navFormat}</strong> — ${s.navFormatDesc}</div></div>
+  <div class="feature"><span class="icon"> </span><div><strong>${s.navActions}</strong> — ${s.navActionsDesc}</div></div>
 </div>
 
-<h2><span class="section-icon"> </span>Hover-подсказки</h2>
-
-<p>Наведите курсор на любой элемент:</p>
-
+<h2><span class="section-icon"> </span>${s.hoverTitle}</h2>
+<p>${s.hoverDesc}</p>
 <table>
-  <tr><th>Элемент</th><th>Что показывает</th></tr>
-  <tr><td><code>add</code>, <code>l</code>, <code>s</code>...</td><td>Описание инструкции, аргументы, пример</td></tr>
-  <tr><td><code>Sensor</code> (alias)</td><td>Определение: <code>alias Sensor d0</code>, тип (устройство/регистр)</td></tr>
-  <tr><td><code>Temperature</code> (свойство)</td><td>Тип, описание, диапазон значений</td></tr>
-  <tr><td><code>HASH("...")</code></td><td>Числовое значение константы (dec + hex)</td></tr>
-  <tr><td><code>r0</code>..r<code>r17</code></td><td>Alias если определён, иначе "Register N"</td></tr>
+  <tr><th>Element</th><th>Shows</th></tr>
+  <tr><td><code>add</code>, <code>l</code>, <code>s</code>...</td><td>${s.hoverInstrVal}</td></tr>
+  <tr><td><code>Sensor</code></td><td>${s.hoverAliasVal}</td></tr>
+  <tr><td><code>Temperature</code></td><td>${s.hoverPropVal}</td></tr>
+  <tr><td><code>HASH("...")</code></td><td>${s.hoverConstVal}</td></tr>
+  <tr><td><code>r0</code>..r<code>r17</code></td><td>${s.hoverRegVal}</td></tr>
 </table>
 
-<h2><span class="section-icon"> </span>Автодополнение аргументов</h2>
-
-<p>Подсказки фильтруются по типу аргумента из <code>argumentList()</code> каждой инструкции:</p>
-
+<h2><span class="section-icon"> </span>${s.completionTitle}</h2>
+<p>${s.completionDesc}</p>
 <table>
-  <tr><th>Инструкция</th><th>Аргумент 1</th><th>Аргумент 2</th><th>Аргумент 3</th></tr>
-  <tr><td><code>s</code></td><td>Устройства (d0-d5, db)</td><td>LogicType (Setting, On...)</td><td>Числа/регистры</td></tr>
-  <tr><td><code>l</code></td><td>Регистры (r0-r17)</td><td>Устройства</td><td>LogicType</td></tr>
-  <tr><td><code>add</code></td><td>Регистры</td><td>Регистры/числа</td><td>Регистры/числа</td></tr>
-  <tr><td><code>j</code></td><td>Label'ы</td><td>—</td><td>—</td></tr>
-  <tr><td><code>alias</code></td><td>Имя (свободный текст)</td><td>Регистры/устройства</td><td>—</td></tr>
+  <tr><th>${s.colInstr}</th><th>${s.colArg1}</th><th>${s.colArg2}</th><th>${s.colArg3}</th></tr>
+  <tr><td><code>s</code></td><td>${lang === "ru" ? "Устройства (d0-d5, db)" : "Devices (d0-d5, db)"}</td><td>LogicType (Setting, On...)</td><td>${lang === "ru" ? "Числа/регистры" : "Numbers/registers"}</td></tr>
+  <tr><td><code>l</code></td><td>${lang === "ru" ? "Регистры (r0-r17)" : "Registers (r0-r17)"}</td><td>${lang === "ru" ? "Устройства" : "Devices"}</td><td>LogicType</td></tr>
+  <tr><td><code>add</code></td><td>${lang === "ru" ? "Регистры" : "Registers"}</td><td>${lang === "ru" ? "Регистры/числа" : "Registers/numbers"}</td><td>${lang === "ru" ? "Регистры/числа" : "Registers/numbers"}</td></tr>
+  <tr><td><code>j</code></td><td>${lang === "ru" ? "Label'ы" : "Labels"}</td><td>—</td><td>—</td></tr>
+  <tr><td><code>alias</code></td><td>${lang === "ru" ? "Имя (свободный текст)" : "Name (free text)"}</td><td>${lang === "ru" ? "Регистры/устройства" : "Registers/devices"}</td><td>—</td></tr>
 </table>
 
-<h2><span class="section-icon"> </span>Конфигурация окружения (.ic.json)</h2>
-
-<p>Файл <code>.ic.json</code> описывает физическое подключение чипа к устройствам:</p>
-
+<h2><span class="section-icon"> </span>${s.envTitle}</h2>
+<p>${s.envDesc}</p>
 <pre><code>{
   "version": 1,
   "chips": [{ "id": 1, "file": "main.ic10" }],
@@ -322,68 +551,58 @@ main:
   ],
   "networks": [{ "id": "base", "type": "data" }]
 }</code></pre>
+<p>${s.envGenerate}</p>
 
-<p>Генерация: контекстное меню на <code>.ic10</code> файле → <strong>Generate IC10 Environment</strong>.</p>
-
-<h2><span class="section-icon"> ️</span>Отладка</h2>
-
+<h2><span class="section-icon"> ️</span>${s.debugTitle}</h2>
 <div class="card">
   <ol class="steps">
-    <li>Создайте <code>.ic.json</code> окружение (см. выше).</li>
-    <li>Откройте <code>.ic10</code> файл.</li>
-    <li>Нажмите <span class="kbd">F5</span> → <strong>IC10: Launch</strong>.</li>
-    <li>Используйте <span class="kbd">F10</span> (step over) и <span class="kbd">F11</span> (step into) для пошагового выполнения.</li>
+    <li>${s.debugStep1}</li>
+    <li>${s.debugStep2}</li>
+    <li>${s.debugStep3}</li>
+    <li>${s.debugStep4}</li>
   </ol>
 </div>
-
-<h3>Возможности отладчика</h3>
+<h3>${s.debugFeatures}</h3>
 <table>
-  <tr><th>Функция</th><th>Описание</th></tr>
-  <tr><td>Брейкпоинты</td><td>Клик по номеру строки. Условные: правый клик → "Edit Condition"</td></tr>
-  <tr><td>Scopes</td><td>Registers (r0-r17), Devices (d0-d5, db), Aliases</td></tr>
-  <tr><td>Debug Console</td><td>Введите <code>r0</code>, <code>d0</code>, <code>Sensor</code> для инспекции</td></tr>
-  <tr><td>Step/Continue</td><td><span class="kbd">F10</span>, <span class="kbd">F11</span>, <span class="kbd">F5</span></td></tr>
+  <tr><th>Feature</th><th>Description</th></tr>
+  <tr><td>${s.debugBreakpoints}</td><td>${s.debugBreakpointsDesc}</td></tr>
+  <tr><td>${s.debugScopes}</td><td>${s.debugScopesDesc}</td></tr>
+  <tr><td>${s.debugConsole}</td><td>${s.debugConsoleDesc}</td></tr>
+  <tr><td>${s.debugStep}</td><td>${s.debugStepDesc}</td></tr>
 </table>
 
-<h2><span class="section-icon">⚙️</span>Настройки</h2>
-
-<p>Откройте <span class="kbd">Ctrl</span>+<span class="kbd">,</span> и найдите "IC10":</p>
-
+<h2><span class="section-icon">⚙️</span>${s.settingsTitle}</h2>
+<p>${s.settingsDesc}</p>
 <table>
-  <tr><th>Настройка</th><th>По умолчанию</th><th>Описание</th></tr>
-  <tr><td><code>ic10.linting.enabled</code></td><td><code>true</code></td><td>Включить линтинг</td></tr>
-  <tr><td><code>ic10.linting.severity</code></td><td><code>warning</code></td><td>Уровень серьёзности ошибок</td></tr>
-  <tr><td><code>ic10.formatting.indentStyle</code></td><td><code>tab</code></td><td>Стиль отступов (tab/space)</td></tr>
-  <tr><td><code>ic10.formatting.indentSize</code></td><td><code>4</code></td><td>Размер отступа (для пробелов)</td></tr>
-  <tr><td><code>ic10.completion.contextAware</code></td><td><code>true</code></td><td>Контекстные подсказки аргументов</td></tr>
-  <tr><td><code>ic10.debug.stopOnEntry</code></td><td><code>true</code></td><td>Остановка на первой строке</td></tr>
+  <tr><th>${s.colSetting}</th><th>${s.colDefault}</th><th>${s.colDescription}</th></tr>
+  <tr><td><code>ic10.linting.enabled</code></td><td><code>true</code></td><td>${lang === "ru" ? "Включить линтинг" : "Enable linting"}</td></tr>
+  <tr><td><code>ic10.linting.severity</code></td><td><code>warning</code></td><td>${lang === "ru" ? "Уровень серьёзности" : "Diagnostic severity level"}</td></tr>
+  <tr><td><code>ic10.formatting.indentStyle</code></td><td><code>tab</code></td><td>${lang === "ru" ? "Стиль отступов (tab/space)" : "Indent style (tab/space)"}</td></tr>
+  <tr><td><code>ic10.formatting.indentSize</code></td><td><code>4</code></td><td>${lang === "ru" ? "Размер отступа" : "Indent size"}</td></tr>
+  <tr><td><code>ic10.completion.contextAware</code></td><td><code>true</code></td><td>${lang === "ru" ? "Контекстные подсказки" : "Context-aware hints"}</td></tr>
+  <tr><td><code>ic10.debug.stopOnEntry</code></td><td><code>true</code></td><td>${lang === "ru" ? "Остановка на первой строке" : "Stop on first line"}</td></tr>
 </table>
 
-<h2><span class="section-icon"> </span>Команды</h2>
-
-<p><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">P</span> → "IC10":</p>
-
+<h2><span class="section-icon"> </span>${s.commandsTitle}</h2>
+<p>${s.commandsDesc}</p>
 <table>
-  <tr><th>Команда</th><th>Описание</th></tr>
-  <tr><td><code>IC10: Generate Environment</code></td><td>Создать .ic.json из .ic10 файла</td></tr>
-  <tr><td><code>IC10: Validate All Files</code></td><td>Проверить все .ic10 файлы в workspace</td></tr>
-  <tr><td><code>IC10: Toggle Linting</code></td><td>Включить/выключить линтинг</td></tr>
-  <tr><td><code>IC10: Show Guide</code></td><td>Открыть этот гайд</td></tr>
+  <tr><th>Command</th><th>Description</th></tr>
+  <tr><td><code>IC10: Generate Environment</code></td><td>${lang === "ru" ? "Создать .ic.json из .ic10 файла" : "Create .ic.json from .ic10 file"}</td></tr>
+  <tr><td><code>IC10: Validate All Files</code></td><td>${lang === "ru" ? "Проверить все .ic10 файлы" : "Validate all .ic10 files in workspace"}</td></tr>
+  <tr><td><code>IC10: Toggle Linting</code></td><td>${lang === "ru" ? "Включить/выключить линтинг" : "Toggle linting on/off"}</td></tr>
+  <tr><td><code>IC10: Show Guide</code></td><td>${lang === "ru" ? "Открыть это руководство" : "Open this guide"}</td></tr>
 </table>
 
-<h2><span class="section-icon"> </span>Сниппеты</h2>
-
-<p>Введите префикс и нажмите <span class="kbd">Tab</span>:</p>
-
+<h2><span class="section-icon"> </span>${s.snippetsTitle}</h2>
+<p>${s.snippetsDesc}</p>
 <table>
-  <tr><th>Префикс</th><th>Описание</th></tr>
-  <tr><td><code>mainloop</code></td><td>Шаблон основного цикла</td></tr>
-  <tr><td><code>device</code></td><td>Настройка alias для устройства</td></tr>
-  <tr><td><code>branch</code></td><td>Условный переход</td></tr>
+  <tr><th>Prefix</th><th>Description</th></tr>
+  <tr><td><code>mainloop</code></td><td>${lang === "ru" ? "Шаблон основного цикла" : "Main loop template"}</td></tr>
+  <tr><td><code>device</code></td><td>${lang === "ru" ? "Настройка alias для устройства" : "Device alias setup"}</td></tr>
+  <tr><td><code>branch</code></td><td>${lang === "ru" ? "Условный переход" : "Conditional branch"}</td></tr>
 </table>
 
-<h2><span class="section-icon"> </span>Ссылки</h2>
-
+<h2><span class="section-icon"> </span>${s.linksTitle}</h2>
 <ul style="list-style: none; padding: 0;">
   <li><a href="https://stationeers-wiki.com/IC10">Stationeers IC10 Wiki</a></li>
   <li><a href="https://github.com/Traineratwot/vscode-ic10">GitHub Repository</a></li>

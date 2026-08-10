@@ -242,6 +242,17 @@ Tests cover:
 
 ## Common Tasks
 
+### Update the Guide (IMPORTANT)
+
+**Every new feature must be documented in the guide** (`src/guide.ts`). The guide is the user's first point of contact after installation — if a feature isn't in the guide, it effectively doesn't exist for most users.
+
+The guide uses a simple i18n system: a `translations` object with `en` and `ru` keys. To add new content:
+1. Add the new string key to the `GuideStrings` interface
+2. Add translations for both `en` and `ru` in the `translations` object
+3. Use the string in the HTML template via `${s.yourKey}`
+
+Language is auto-detected from VS Code locale (`vscode.env.language`).
+
 ### Update grammar after @stationeers-ic/ic10 update
 
 ```bash

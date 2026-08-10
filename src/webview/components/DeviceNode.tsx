@@ -45,6 +45,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const { device } = data;
   const { getDevice } = useDeviceData();
   const deviceData = getDevice(device.PrefabName);
+
   const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
     const url = deviceData?.image || null;
     if (url && imageCache.has(url)) {
@@ -56,6 +57,12 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const imageUrl = deviceData?.image || null;
   const title = deviceData?.title || device.PrefabName;
   const hasChip = deviceData?.hasChip || device.chip !== undefined;
+
+  // Get fixed ports from device definition
+  const fixedPorts = deviceData?.ports || [];
+
+  // Count connected ports
+  const connectedPorts = device.ports.filter((p) => p.network);
 
   // Preload image
   useEffect(() => {
@@ -72,6 +79,11 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
     };
     img.src = imageUrl;
   }, [imageUrl, imageState.loaded, imageState.error]);
+
+  // Calculate handle position - one handle per fixed port
+  const inputPorts = fixedPorts.filter((p) => p.name.includes("Input") || p.name === "default");
+  const outputPorts = fixedPorts.filter((p) => p.name.includes("Output"));
+  const connectionPorts = fixedPorts.filter((p) => p.name === "Connection");
 
   return (
     <div
@@ -93,64 +105,52 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
       }}
     >
       {/* Port handles - left side (inputs) */}
-      {device.ports
-        .filter((p) => p.port.includes("Input") || p.port === "default")
-        .map((port, index) => (
-          <Handle
-            key={`left-${port.port}-${index}`}
-            type="target"
-            position={Position.Left}
-            id={`port-${port.port}-${index}`}
-            style={{
-              width: "10px",
-              height: "10px",
-              backgroundColor: getPortColor(port.port),
-              border: "2px solid var(--vscode-editorWidget-background)",
-              top: `${30 + index * 15}%`,
-            }}
-            title={port.port}
-          />
-        ))}
+      {inputPorts.length > 0 && (
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="input"
+          style={{
+            width: "10px",
+            height: "10px",
+            backgroundColor: getPortColor(inputPorts[0].name),
+            border: "2px solid var(--vscode-editorWidget-background)",
+          }}
+          title={`Input: ${inputPorts.map((p) => p.name).join(", ")}`}
+        />
+      )}
 
       {/* Port handles - right side (outputs) */}
-      {device.ports
-        .filter((p) => p.port.includes("Output"))
-        .map((port, index) => (
-          <Handle
-            key={`right-${port.port}-${index}`}
-            type="source"
-            position={Position.Right}
-            id={`port-${port.port}-${index}`}
-            style={{
-              width: "10px",
-              height: "10px",
-              backgroundColor: getPortColor(port.port),
-              border: "2px solid var(--vscode-editorWidget-background)",
-              top: `${30 + index * 15}%`,
-            }}
-            title={port.port}
-          />
-        ))}
+      {outputPorts.length > 0 && (
+        <Handle
+          type="source"
+          position={Position.Right}
+          id="output"
+          style={{
+            width: "10px",
+            height: "10px",
+            backgroundColor: getPortColor(outputPorts[0].name),
+            border: "2px solid var(--vscode-editorWidget-background)",
+          }}
+          title={`Output: ${outputPorts.map((p) => p.name).join(", ")}`}
+        />
+      )}
 
       {/* Port handles - bottom (connections) */}
-      {device.ports
-        .filter((p) => p.port === "Connection")
-        .map((port, index) => (
-          <Handle
-            key={`bottom-${port.port}-${index}`}
-            type="source"
-            position={Position.Bottom}
-            id={`port-${port.port}-${index}`}
-            style={{
-              width: "10px",
-              height: "10px",
-              backgroundColor: getPortColor(port.port),
-              border: "2px solid var(--vscode-editorWidget-background)",
-              left: `${50 + index * 20}%`,
-            }}
-            title={port.port}
-          />
-        ))}
+      {connectionPorts.length > 0 && (
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          id="connection"
+          style={{
+            width: "10px",
+            height: "10px",
+            backgroundColor: getPortColor(connectionPorts[0].name),
+            border: "2px solid var(--vscode-editorWidget-background)",
+          }}
+          title={`Connection: ${connectionPorts.map((p) => p.name).join(", ")}`}
+        />
+      )}
 
       {/* Device image */}
       {imageUrl && !imageState.error ? (
@@ -239,11 +239,13 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
         }}
       >
         <span>ID:{device.id}</span>
-        {hasChip && <span style={{ color: "var(--vscode-terminal-ansiGreen)" }}>CHIP</span>}
+        {hasChip && (
+          <span style={{ color: "var(--vscode-terminal-ansiGreen)" }}>CHIP</span>
+        )}
       </div>
 
-      {/* Port type indicator */}
-      {device.ports.length > 0 && (
+      {/* Port type indicators (bottom) */}
+      {fixedPorts.length > 0 && (
         <div
           style={{
             position: "absolute",
@@ -256,36 +258,43 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
             flexWrap: "wrap",
           }}
         >
-          {[...new Set(device.ports.map((p) => p.port))].slice(0, 3).map((portType) => (
+          {fixedPorts.slice(0, 3).map((port) => (
             <div
-              key={portType}
+              key={port.name}
               style={{
                 width: "6px",
                 height: "6px",
                 borderRadius: "50%",
-                backgroundColor: getPortColor(portType),
+                backgroundColor: getPortColor(port.name),
               }}
-              title={portType}
+              title={port.name}
             />
           ))}
         </div>
       )}
 
-      {/* Network indicator */}
-      {device.ports.some((p) => p.network) && (
+      {/* Network connection indicator (green dot) */}
+      {connectedPorts.length > 0 && (
         <div
           style={{
             position: "absolute",
             top: "4px",
             right: "4px",
-            width: "6px",
-            height: "6px",
+            width: "8px",
+            height: "8px",
             borderRadius: "50%",
             backgroundColor: "var(--vscode-terminal-ansiGreen)",
           }}
-          title={`Connected to: ${[...new Set(device.ports.filter((p) => p.network).map((p) => p.network))].join(", ")}`}
+          title={`Connected to: ${[...new Set(connectedPorts.map((p) => p.network))].join(", ")}`}
         />
       )}
+
+      <style>{`
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }

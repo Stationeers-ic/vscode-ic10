@@ -12,8 +12,20 @@ export interface DeviceInfo {
     name: string;
     networkTypes: string[];
   }>;
+  logics: Array<{
+    name: string;
+    permissions: string[];
+  }>;
+  slots: Array<{
+    SlotName: string;
+    SlotType: string;
+    SlotIndex: number;
+    logic: string[];
+  }>;
   hasChip: boolean;
   hasMemory: boolean;
+  memoryAccess: string | null;
+  memorySize: number | null;
   tags: string[];
 }
 
@@ -44,8 +56,12 @@ function getDevicesCache(): Map<string, DeviceInfo> {
       hash: deviceData.PrefabHash || 0,
       image: deviceData.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null,
       ports,
+      logics: (deviceData.logics || []) as Array<{ name: string; permissions: string[] }>,
+      slots: (deviceData.slots || []) as Array<{ SlotName: string; SlotType: string; SlotIndex: number; logic: string[] }>,
       hasChip: deviceData.hasChip || false,
       hasMemory: deviceData.hasMemory || false,
+      memoryAccess: deviceData.memoryAccess || null,
+      memorySize: deviceData.memorySize || null,
       tags: deviceData.tags || [],
     };
 

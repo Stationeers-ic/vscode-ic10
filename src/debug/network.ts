@@ -10,16 +10,11 @@ interface NetworkState {
  * Extract network props visible to a specific chip.
  * A chip sees networks it's connected to via its housing's ports.
  */
-export function getNetworksForChip(
-  env: EnvSchema,
-  chipId: number,
-): NetworkState[] {
+export function getNetworksForChip(env: EnvSchema, chipId: number): NetworkState[] {
   if (!env.networks || !env.devices) return [];
 
   // Find housing device for this chip
-  const housing = env.devices.find(
-    (d: any) => d.chip === chipId && d.PrefabName?.includes("Housing"),
-  ) as any;
+  const housing = env.devices.find((d: any) => d.chip === chipId && d.PrefabName?.includes("Housing")) as any;
   if (!housing?.ports) return [];
 
   // Get network IDs from housing ports

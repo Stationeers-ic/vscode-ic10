@@ -1,11 +1,7 @@
 {
   "Main Loop": {
     "prefix": "loop",
-    "body": [
-      "loop:",
-      "\tyield",
-      "j loop"
-    ],
+    "body": ["loop:", "\tyield", "j loop"],
     "description": "Basic IC10 main loop with yield"
   },
   "If Equal": {

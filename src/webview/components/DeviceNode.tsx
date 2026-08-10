@@ -1,6 +1,6 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { memo, useEffect, useState } from "react";
-import { useEditorStore } from "../store";
+import { useDeviceData } from "../hooks/useDeviceData";
 import type { Device } from "../types";
 
 // Port type colors
@@ -43,8 +43,8 @@ const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
 
 function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
   const { device } = data;
-  const getDeviceByPrefabName = useEditorStore((s) => s.getDeviceByPrefabName);
-  const deviceData = getDeviceByPrefabName(device.PrefabName);
+  const { getDevice } = useDeviceData();
+  const deviceData = getDevice(device.PrefabName);
   const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
     const url = deviceData?.image || null;
     if (url && imageCache.has(url)) {
@@ -54,7 +54,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   });
 
   const imageUrl = deviceData?.image || null;
-  const title = deviceData?.Title || device.PrefabName;
+  const title = deviceData?.title || device.PrefabName;
   const hasChip = deviceData?.hasChip || device.chip !== undefined;
 
   // Preload image

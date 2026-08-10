@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Chip, Device, DeviceCatalogEntry, IC10Environment, Network } from "./types";
+import type { Chip, Device, IC10Environment, Network } from "./types";
 
 export interface NodePosition {
   x: number;
@@ -9,7 +9,6 @@ export interface NodePosition {
 interface EditorState {
   // Environment data
   environment: IC10Environment;
-  deviceCatalog: DeviceCatalogEntry[];
 
   // UI state
   activeTab: "chips" | "devices" | "networks";
@@ -40,11 +39,7 @@ interface EditorState {
   setNodePosition: (deviceId: number, position: NodePosition) => void;
   setNodePositions: (positions: Record<number, NodePosition>) => void;
 
-  // Actions - Device Catalog
-  setDeviceCatalog: (catalog: DeviceCatalogEntry[]) => void;
-
   // Computed
-  getDeviceByPrefabName: (prefabName: string) => DeviceCatalogEntry | undefined;
   getNetworkById: (id: string) => Network | undefined;
 }
 
@@ -58,7 +53,6 @@ const defaultEnvironment: IC10Environment = {
 export const useEditorStore = create<EditorState>((set, get) => ({
   // Initial state
   environment: defaultEnvironment,
-  deviceCatalog: [],
   activeTab: "devices",
   sidePanelOpen: true,
   selectedNodeId: null,
@@ -184,14 +178,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   setNodePositions: (positions) => set({ nodePositions: positions }),
 
-  // Device catalog
-  setDeviceCatalog: (catalog) => set({ deviceCatalog: catalog }),
-
   // Computed helpers
-  getDeviceByPrefabName: (prefabName) => {
-    return get().deviceCatalog.find((d) => d.PrefabName === prefabName);
-  },
-
   getNetworkById: (id) => {
     return get().environment.networks.find((n) => n.id === id);
   },

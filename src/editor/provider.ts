@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { Builer } from "@stationeers-ic/ic10";
+import { Builer, DEVICES } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
 
 export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
@@ -49,7 +49,6 @@ class IC10EditorPanel {
   public static currentPanel: IC10EditorPanel | undefined;
 
   public readonly panel: vscode.WebviewPanel;
-  private readonly extensionUri: vscode.Uri;
   private disposables: vscode.Disposable[] = [];
   private currentFile: vscode.Uri | undefined;
   private currentBuilder: Builer | undefined;
@@ -85,9 +84,6 @@ class IC10EditorPanel {
             break;
           case "save":
             await this.saveEnvironment(message.environment);
-            break;
-          case "getDeviceCatalog":
-            await this.sendDeviceCatalog();
             break;
         }
       },
@@ -169,10 +165,22 @@ class IC10EditorPanel {
   }
 
   /**
+   * Get the default port name for a device based on its connections array.
+   * Priority: "Data Input" → "Power and Data Input" → "Connection"
+   */
+  private getDefaultPortName(connections: string[]): string {
+    if (connections.includes("Data Input")) return "Data Input";
+    if (connections.includes("Power and Data Input")) return "Power and Data Input";
+    if (connections.includes("Connection")) return "Connection";
+    return connections[0] || "Connection";
+  }
+
+  /**
    * Transform .ic.json format (with 'file' field) to Builder format (with 'code' field)
+   * Also converts "default" port names to actual port names
    */
   private transformFileToCode(env: Record<string, unknown>): Record<string, unknown> {
-    const chips = (env.chips as Array<Record<string, unknown>> || []).map((chip) => {
+    const chips = ((env.chips as Array<Record<string, unknown>>) || []).map((chip) => {
       const chipData = { ...chip };
       if (chipData.file && typeof chipData.file === "string") {
         // Read the .ic10 file content
@@ -187,23 +195,45 @@ class IC10EditorPanel {
       return chipData;
     });
 
+    // Convert "default" port names to actual port names for the catalog
+    const devices = ((env.devices as Array<Record<string, unknown>>) || []).map((device) => {
+      const deviceData = { ...device };
+      const ports = deviceData.ports as Array<{ port: string; network: string }> | undefined;
+      if (ports) {
+        deviceData.ports = ports.map((p) => {
+          if (p.port === "default") {
+            // Find the device in catalog to get its connections
+            const deviceInfo = Object.values(DEVICES).find(
+              (d: unknown) => (d as Record<string, unknown>)?.PrefabName === deviceData.PrefabName,
+            ) as Record<string, unknown> | undefined;
+            if (deviceInfo?.connections && Array.isArray(deviceInfo.connections)) {
+              return { ...p, port: this.getDefaultPortName(deviceInfo.connections as string[]) };
+            }
+          }
+          return p;
+        });
+      }
+      return deviceData;
+    });
+
     return {
       version: env.version,
       chips,
-      devices: env.devices || [],
+      devices,
       networks: env.networks || [],
     };
   }
 
   /**
    * Transform Builder format (with 'code' field) back to .ic.json format (with 'file' field)
+   * Also converts default port names back to "default"
    */
   private transformCodeToFile(
     env: Record<string, unknown>,
     originalEnv: Record<string, unknown>,
   ): Record<string, unknown> {
-    const originalChips = (originalEnv.chips as Array<Record<string, unknown>> || []);
-    const chips = (env.chips as Array<Record<string, unknown>> || []).map((chip, index) => {
+    const originalChips = (originalEnv.chips as Array<Record<string, unknown>>) || [];
+    const chips = ((env.chips as Array<Record<string, unknown>>) || []).map((chip, index) => {
       const chipData = { ...chip };
       if (chipData.code && typeof chipData.code === "string") {
         // Get original file path or generate one
@@ -219,23 +249,34 @@ class IC10EditorPanel {
       return chipData;
     });
 
+    // Convert default port names back to "default" for .ic.json format
+    const devices = ((env.devices as Array<Record<string, unknown>>) || []).map((device) => {
+      const deviceData = { ...device };
+      const ports = deviceData.ports as Array<{ port: string; network: string }> | undefined;
+      if (ports) {
+        deviceData.ports = ports.map((p) => {
+          // Check if this port is the default port for this device type
+          const deviceInfo = Object.values(DEVICES).find(
+            (d: unknown) => (d as Record<string, unknown>)?.PrefabName === deviceData.PrefabName,
+          ) as Record<string, unknown> | undefined;
+          if (deviceInfo?.connections && Array.isArray(deviceInfo.connections)) {
+            const defaultPort = this.getDefaultPortName(deviceInfo.connections as string[]);
+            if (p.port === defaultPort) {
+              return { ...p, port: "default" };
+            }
+          }
+          return p;
+        });
+      }
+      return deviceData;
+    });
+
     return {
       version: env.version,
       chips,
-      devices: env.devices || [],
+      devices,
       networks: env.networks || [],
     };
-  }
-
-  private async sendDeviceCatalog(): Promise<void> {
-    try {
-      const { getDeviceCatalog } = await import("./device-catalog");
-      const catalog = getDeviceCatalog();
-      this.panel.webview.postMessage({ type: "loadDeviceCatalog", devices: catalog });
-    } catch (error) {
-      console.error("Failed to load device catalog:", error);
-      this.panel.webview.postMessage({ type: "loadDeviceCatalog", devices: [] });
-    }
   }
 
   private static getHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {

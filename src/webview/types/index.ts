@@ -56,20 +56,6 @@ export interface IC10Environment {
   networks: Network[];
 }
 
-export interface DeviceCatalogEntry {
-  prefabName: string;
-  title: string;
-  hash: number;
-  image: string | null;
-  ports: Array<{
-    name: string;
-    networkTypes: string[];
-  }>;
-  hasChip: boolean;
-  hasMemory: boolean;
-  tags: string[];
-}
-
 export type NetworkType = Network["type"];
 
 export interface SidePanelTab {

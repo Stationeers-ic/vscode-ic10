@@ -1,14 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
+import { type DeviceInfo, useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
-import type { DeviceCatalogEntry } from "../types";
 
 export function DevicesTab() {
   const devices = useEditorStore((s) => s.environment.devices);
-  const deviceCatalog = useEditorStore((s) => s.deviceCatalog);
   const addDevice = useEditorStore((s) => s.addDevice);
   const removeDevice = useEditorStore((s) => s.removeDevice);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
+
+  const { allDevices } = useDeviceData();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showCatalog, setShowCatalog] = useState(false);
@@ -17,17 +18,17 @@ export function DevicesTab() {
   // Get all unique tags from catalog
   const allTags = useMemo(() => {
     const tags = new Set<string>();
-    for (const d of deviceCatalog) {
+    for (const d of allDevices) {
       for (const t of d.tags) {
         tags.add(t);
       }
     }
     return Array.from(tags).sort();
-  }, [deviceCatalog]);
+  }, [allDevices]);
 
   // Filter catalog by search and tag
   const filteredCatalog = useMemo(() => {
-    let result = deviceCatalog;
+    let result = allDevices;
 
     // Filter by tag
     if (filterTag) {
@@ -43,10 +44,10 @@ export function DevicesTab() {
     }
 
     return result;
-  }, [deviceCatalog, searchQuery, filterTag]);
+  }, [allDevices, searchQuery, filterTag]);
 
   const handleAddDevice = useCallback(
-    (catalogItem: DeviceCatalogEntry) => {
+    (catalogItem: DeviceInfo) => {
       const maxId = devices.reduce((max, d) => Math.max(max, d.id), 0);
       addDevice({
         id: maxId + 1,
@@ -82,6 +83,7 @@ export function DevicesTab() {
       >
         <span style={{ fontWeight: 600 }}>Devices ({devices.length})</span>
         <button
+          type="button"
           onClick={() => setShowCatalog(!showCatalog)}
           style={{
             padding: "4px 8px",
@@ -131,6 +133,7 @@ export function DevicesTab() {
           {/* Tag filter */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginBottom: "8px" }}>
             <button
+              type="button"
               onClick={() => setFilterTag("")}
               style={{
                 padding: "2px 6px",
@@ -147,6 +150,7 @@ export function DevicesTab() {
             {allTags.slice(0, 10).map((tag) => (
               <button
                 key={tag}
+                type="button"
                 onClick={() => setFilterTag(tag === filterTag ? "" : tag)}
                 style={{
                   padding: "2px 6px",
@@ -188,7 +192,8 @@ export function DevicesTab() {
             ) : (
               filteredCatalog.slice(0, 100).map((item) => (
                 <button
-                  key={item.id}
+                  key={item.prefabName}
+                  type="button"
                   onClick={() => handleAddDevice(item)}
                   style={{
                     display: "flex",
@@ -327,6 +332,7 @@ export function DevicesTab() {
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       removeDevice(device.id);

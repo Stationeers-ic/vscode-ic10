@@ -15,7 +15,6 @@ interface PersistedState {
 export function App() {
   const setEnvironment = useEditorStore((s) => s.setEnvironment);
   const setNodePositions = useEditorStore((s) => s.setNodePositions);
-  const setDeviceCatalog = useEditorStore((s) => s.setDeviceCatalog);
   const sidePanelOpen = useEditorStore((s) => s.sidePanelOpen);
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);
   const environment = useEditorStore((s) => s.environment);
@@ -28,18 +27,13 @@ export function App() {
   useEffect(() => {
     const handler = (event: MessageEvent) => {
       const message = event.data;
-      switch (message.type) {
-        case "loadEnvironment":
-          setEnvironment(message.environment);
-          break;
-        case "loadDeviceCatalog":
-          setDeviceCatalog(message.devices);
-          break;
+      if (message.type === "loadEnvironment") {
+        setEnvironment(message.environment);
       }
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setEnvironment, setDeviceCatalog]);
+  }, [setEnvironment]);
 
   // Load initial state from VS Code
   useEffect(() => {
@@ -54,8 +48,6 @@ export function App() {
       // Request environment from extension
       vscode.postMessage({ type: "getEnvironment" });
     }
-    // Request device catalog
-    vscode.postMessage({ type: "getDeviceCatalog" });
   }, [setEnvironment, setNodePositions]);
 
   // Save state on changes

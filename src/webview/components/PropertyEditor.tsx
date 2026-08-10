@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
 import type { DeviceProp, DeviceSlot, NetworkType } from "../types";
 
@@ -11,13 +12,11 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const networks = useEditorStore((s) => s.environment.networks);
   const chips = useEditorStore((s) => s.environment.chips);
   const updateDevice = useEditorStore((s) => s.updateDevice);
-  const getDeviceByPrefabName = useEditorStore((s) => s.getDeviceByPrefabName);
+
+  const { getDevice, getDevicePortNetworkTypes } = useDeviceData();
 
   const device = useMemo(() => devices.find((d) => d.id === deviceId), [devices, deviceId]);
-  const deviceData = useMemo(
-    () => (device ? getDeviceByPrefabName(device.PrefabName) : undefined),
-    [device, getDeviceByPrefabName],
-  );
+  const deviceData = useMemo(() => (device ? getDevice(device.PrefabName) : undefined), [device, getDevice]);
 
   const [activeTab, setActiveTab] = useState<"general" | "ports" | "props" | "slots">("general");
 
@@ -28,24 +27,12 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const imageUrl = deviceData?.image || null;
   const title = deviceData?.title || device.PrefabName;
 
-  // Get compatible network types for a specific port from catalog data
-  // "default" port maps to the first available port in the catalog
+  // Get compatible network types for a specific port
   const getCompatibleNetworkTypes = useCallback(
     (portName: string): NetworkType[] => {
-      if (!deviceData) return [];
-
-      // Try exact match first
-      const portInfo = deviceData.ports.find((p) => p.name === portName);
-      if (portInfo) return portInfo.networkTypes as NetworkType[];
-
-      // "default" maps to the first port in the catalog
-      if (portName === "default" && deviceData.ports.length > 0) {
-        return deviceData.ports[0].networkTypes as NetworkType[];
-      }
-
-      return [];
+      return getDevicePortNetworkTypes(device.PrefabName, portName) as NetworkType[];
     },
-    [deviceData],
+    [device.PrefabName, getDevicePortNetworkTypes],
   );
 
   // Logits and slots are not in the new catalog format

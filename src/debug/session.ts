@@ -238,9 +238,11 @@ export class IC10DebugSession {
     return sourceIdx + 1;
   }
 
-  // Get register values
-  getRegisters(): Record<string, number> {
-    if (this.runners.length === 0) return {};
+  // Get register values for a specific chip (defaults to main chip)
+  getRegisters(chipId?: number): Record<string, number> {
+    const targetId = chipId ?? this.mainChipId;
+    const runner = this.getRunnerForChip(targetId);
+    if (!runner) return {};
 
     const regs: Record<string, number> = {};
     for (let i = 0; i < 18; i++) {
@@ -249,7 +251,7 @@ export class IC10DebugSession {
     regs.sp = 0;
     regs.ra = 0;
 
-    const chip = this.runners[0].realContext.housing?.chip;
+    const chip = runner.realContext.housing?.chip;
     if (chip) {
       for (let i = 0; i < 18; i++) {
         regs[`r${i}`] = chip.registers.get(i) ?? 0;
@@ -261,19 +263,19 @@ export class IC10DebugSession {
     return regs;
   }
 
-  // Get device properties
-  getDevices(): Record<string, Record<string, any>> {
-    if (this.runners.length === 0) return {};
+  // Get device properties for a specific chip (defaults to main chip)
+  getDevices(chipId?: number): Record<string, Record<string, any>> {
+    const targetId = chipId ?? this.mainChipId;
+    const runner = this.getRunnerForChip(targetId);
+    if (!runner) return {};
 
     const devices: Record<string, Record<string, any>> = {};
-    const housing = this.runners[0].realContext.housing;
+    const housing = runner.realContext.housing;
 
-    // Add housing as "db"
     if (housing) {
       devices.db = this.serializeDevice(housing);
     }
 
-    // Add connected devices
     if (housing?.connectedDevices) {
       let pinIndex = 0;
       for (const [, device] of housing.connectedDevices) {
@@ -299,12 +301,14 @@ export class IC10DebugSession {
     return props;
   }
 
-  // Get alias definitions
-  getAliases(): Record<string, string> {
-    if (this.runners.length === 0) return {};
+  // Get alias definitions for a specific chip (defaults to main chip)
+  getAliases(chipId?: number): Record<string, string> {
+    const targetId = chipId ?? this.mainChipId;
+    const runner = this.getRunnerForChip(targetId);
+    if (!runner) return {};
 
     const aliases: Record<string, string> = {};
-    const chip = this.runners[0].realContext.housing?.chip;
+    const chip = runner.realContext.housing?.chip;
     if (chip?.defines) {
       for (const [name, define] of chip.defines) {
         if (define.type === "alias") {

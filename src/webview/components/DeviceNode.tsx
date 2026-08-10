@@ -1,38 +1,8 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { memo, useEffect, useState } from "react";
+import { getPortColor } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";
 import type { Device } from "../types";
-
-// Port type colors
-const PORT_COLORS: Record<string, string> = {
-  "Power Input": "#f97316",
-  "Power Output": "#f97316",
-  "Power and Data Input": "#f97316",
-  "Power and Data Output": "#f97316",
-  "Data Input": "#3b82f6",
-  "Data Output": "#3b82f6",
-  "Landing Pad Input": "#3b82f6",
-  "Pipe Input": "#22c55e",
-  "Pipe Output": "#22c55e",
-  "Pipe Input 2": "#22c55e",
-  "Pipe Output 2": "#22c55e",
-  "Pipe Waste": "#22c55e",
-  "Pipe Liquid Input": "#06b6d4",
-  "Pipe Liquid Output": "#06b6d4",
-  "Pipe Liquid Input 2": "#06b6d4",
-  "Pipe Liquid Output 2": "#06b6d4",
-  "Pipe Liquid Waste": "#06b6d4",
-  "Chute Input": "#a855f7",
-  "Chute Input 2": "#a855f7",
-  "Chute Output": "#a855f7",
-  "Chute Output 2": "#a855f7",
-  Connection: "#6b7280",
-  default: "#6b7280",
-};
-
-function getPortColor(portType: string): string {
-  return PORT_COLORS[portType] || PORT_COLORS.default;
-}
 
 interface DeviceNodeData {
   device: Device;

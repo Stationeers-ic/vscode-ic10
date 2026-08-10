@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { type DeviceInfo, useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
+import * as s from "../styles";
 
 export function DevicesTab() {
   const devices = useEditorStore((s) => s.environment.devices);
@@ -73,28 +74,18 @@ export function DevicesTab() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-        }}
-      >
-        <span style={{ fontWeight: 600 }}>Devices ({devices.length})</span>
+      <div style={s.sectionHeader}>
+        <span style={s.sectionTitle}>Devices ({devices.length})</span>
         <button
           type="button"
           onClick={() => setShowCatalog(!showCatalog)}
           style={{
-            padding: "4px 8px",
+            ...s.addButton,
             backgroundColor: showCatalog
               ? "var(--vscode-button-secondaryBackground)"
               : "var(--vscode-button-background)",
             color: showCatalog ? "var(--vscode-button-secondaryForeground)" : "var(--vscode-button-foreground)",
             border: `1px solid ${showCatalog ? "var(--vscode-button-secondaryBorder)" : "var(--vscode-button-border)"}`,
-            borderRadius: "2px",
-            cursor: "pointer",
-            fontSize: "12px",
           }}
         >
           {showCatalog ? "Cancel" : "+ Add"}
@@ -103,31 +94,14 @@ export function DevicesTab() {
 
       {/* Device Catalog */}
       {showCatalog && (
-        <div
-          style={{
-            marginBottom: "12px",
-            padding: "8px",
-            border: "1px solid var(--vscode-widget-border)",
-            borderRadius: "4px",
-            backgroundColor: "var(--vscode-editor-background)",
-          }}
-        >
+        <div style={{ ...s.card, marginBottom: "12px" }}>
           {/* Search */}
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search devices..."
-            style={{
-              width: "100%",
-              padding: "6px 8px",
-              backgroundColor: "var(--vscode-input-background)",
-              color: "var(--vscode-input-foreground)",
-              border: "1px solid var(--vscode-input-border)",
-              borderRadius: "2px",
-              fontSize: "12px",
-              marginBottom: "8px",
-            }}
+            style={{ ...s.textInput, marginBottom: "8px" }}
           />
 
           {/* Tag filter */}
@@ -169,26 +143,9 @@ export function DevicesTab() {
           </div>
 
           {/* Device list */}
-          <div
-            style={{
-              maxHeight: "300px",
-              overflow: "auto",
-              display: "flex",
-              flexDirection: "column",
-              gap: "4px",
-            }}
-          >
+          <div style={{ maxHeight: "300px", overflow: "auto", ...s.flexColumnGapSmall }}>
             {filteredCatalog.length === 0 ? (
-              <div
-                style={{
-                  padding: "12px",
-                  textAlign: "center",
-                  color: "var(--vscode-descriptionForeground)",
-                  fontSize: "11px",
-                }}
-              >
-                No devices found
-              </div>
+              <div style={{ padding: "12px", textAlign: "center", ...s.label, fontSize: "11px" }}>No devices found</div>
             ) : (
               filteredCatalog.slice(0, 100).map((item) => (
                 <button
@@ -236,19 +193,7 @@ export function DevicesTab() {
                       {item.prefabName}
                     </div>
                   </div>
-                  {item.hasChip && (
-                    <span
-                      style={{
-                        fontSize: "8px",
-                        padding: "2px 4px",
-                        backgroundColor: "var(--vscode-terminal-ansiGreen)",
-                        color: "#fff",
-                        borderRadius: "2px",
-                      }}
-                    >
-                      CHIP
-                    </span>
-                  )}
+                  {item.hasChip && <span style={{ ...s.badge, fontSize: "8px", padding: "2px 4px" }}>CHIP</span>}
                 </button>
               ))
             )}
@@ -258,18 +203,9 @@ export function DevicesTab() {
 
       {/* Device list */}
       {devices.length === 0 ? (
-        <div
-          style={{
-            color: "var(--vscode-descriptionForeground)",
-            fontSize: "12px",
-            textAlign: "center",
-            padding: "20px",
-          }}
-        >
-          No devices added. Click "+ Add" to browse the catalog.
-        </div>
+        <div style={s.emptyState}>No devices added. Click "+ Add" to browse the catalog.</div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        <div style={s.flexColumnGapSmall}>
           {devices.map((device) => {
             const isSelected = selectedNodeId === `device-${device.id}`;
             return (
@@ -277,21 +213,7 @@ export function DevicesTab() {
                 key={device.id}
                 type="button"
                 onClick={() => handleDeviceClick(device.id)}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  padding: "8px",
-                  border: `1px solid ${isSelected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,
-                  borderRadius: "4px",
-                  backgroundColor: isSelected
-                    ? "var(--vscode-list-activeSelectionBackground)"
-                    : "var(--vscode-editor-background)",
-                  cursor: "pointer",
-                  transition: "background-color 0.15s",
-                  textAlign: "left",
-                  color: "var(--vscode-foreground)",
-                  fontSize: "inherit",
-                }}
+                style={isSelected ? s.listItemSelected : s.listItem}
                 onMouseEnter={(e) => {
                   if (!isSelected) {
                     (e.currentTarget as HTMLElement).style.backgroundColor = "var(--vscode-list-hoverBackground)";
@@ -303,13 +225,7 @@ export function DevicesTab() {
                   }
                 }}
               >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                  }}
-                >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                   <div style={{ flex: 1, overflow: "hidden" }}>
                     <div
                       style={{
@@ -338,15 +254,7 @@ export function DevicesTab() {
                       e.stopPropagation();
                       removeDevice(device.id);
                     }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--vscode-errorForeground)",
-                      cursor: "pointer",
-                      padding: "2px 6px",
-                      fontSize: "12px",
-                      opacity: 0.6,
-                    }}
+                    style={s.deleteButton}
                     title="Remove device"
                   >
                     ✕

@@ -1,22 +1,7 @@
 import { BaseEdge, type EdgeProps, getBezierPath } from "@xyflow/react";
 import { memo, useMemo } from "react";
+import { NETWORK_COLORS, NETWORK_LABELS } from "../constants";
 import { useEditorStore } from "../store";
-
-const NETWORK_COLORS: Record<string, string> = {
-  data: "#3b82f6",
-  power: "#f97316",
-  pipe: "#22c55e",
-  pipeLiquid: "#06b6d4",
-  chute: "#a855f7",
-};
-
-const NETWORK_LABELS: Record<string, string> = {
-  data: "Data",
-  power: "Power",
-  pipe: "Pipe",
-  pipeLiquid: "Liquid",
-  chute: "Chute",
-};
 
 interface NetworkEdgeData {
   networkId: string;

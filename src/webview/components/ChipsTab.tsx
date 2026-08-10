@@ -1,5 +1,7 @@
 import { useCallback } from "react";
+import { deviceIdToNodeId } from "../constants";
 import { useEditorStore } from "../store";
+import * as s from "../styles";
 
 export function ChipsTab() {
   const chips = useEditorStore((s) => s.environment.chips);
@@ -25,57 +27,21 @@ export function ChipsTab() {
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "12px",
-        }}
-      >
-        <span style={{ fontWeight: 600 }}>Chips ({chips.length})</span>
-        <button
-          type="button"
-          onClick={handleAddChip}
-          style={{
-            padding: "4px 8px",
-            backgroundColor: "var(--vscode-button-background)",
-            color: "var(--vscode-button-foreground)",
-            border: "none",
-            borderRadius: "2px",
-            cursor: "pointer",
-            fontSize: "12px",
-          }}
-        >
+      <div style={s.sectionHeader}>
+        <span style={s.sectionTitle}>Chips ({chips.length})</span>
+        <button type="button" onClick={handleAddChip} style={s.addButton}>
           + Add
         </button>
       </div>
 
       {chips.length === 0 ? (
-        <div
-          style={{
-            color: "var(--vscode-descriptionForeground)",
-            fontSize: "12px",
-            textAlign: "center",
-            padding: "20px",
-          }}
-        >
-          No chips configured. Click "Add" to create one.
-        </div>
+        <div style={s.emptyState}>No chips configured. Click "Add" to create one.</div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <div style={s.flexColumnGap}>
           {chips.map((chip) => {
             const deviceCount = getChipDeviceCount(chip.id);
             return (
-              <div
-                key={chip.id}
-                style={{
-                  padding: "8px",
-                  border: "1px solid var(--vscode-widget-border)",
-                  borderRadius: "4px",
-                  backgroundColor: "var(--vscode-editor-background)",
-                }}
-              >
+              <div key={chip.id} style={s.card}>
                 <div
                   style={{
                     display: "flex",
@@ -85,44 +51,20 @@ export function ChipsTab() {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ fontWeight: 600, fontSize: "12px" }}>Chip #{chip.id}</span>
+                    <span style={{ ...s.sectionTitle, fontSize: "12px" }}>Chip #{chip.id}</span>
                     {deviceCount > 0 && (
-                      <span
-                        style={{
-                          fontSize: "9px",
-                          padding: "1px 4px",
-                          backgroundColor: "var(--vscode-terminal-ansiGreen)",
-                          color: "#fff",
-                          borderRadius: "2px",
-                        }}
-                      >
+                      <span style={s.badge}>
                         {deviceCount} device{deviceCount !== 1 ? "s" : ""}
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => removeChip(chip.id)}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: "var(--vscode-errorForeground)",
-                      cursor: "pointer",
-                      padding: "2px 6px",
-                      fontSize: "12px",
-                      opacity: 0.6,
-                    }}
-                    title="Remove chip"
-                  >
+                  <button type="button" onClick={() => removeChip(chip.id)} style={s.deleteButton} title="Remove chip">
                     ✕
                   </button>
                 </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label
-                    htmlFor={`chip-file-${chip.id}`}
-                    style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)" }}
-                  >
+                <div style={s.flexColumnGapSmall}>
+                  <label htmlFor={`chip-file-${chip.id}`} style={s.label}>
                     File path:
                   </label>
                   <input
@@ -131,14 +73,7 @@ export function ChipsTab() {
                     value={chip.file || ""}
                     onChange={(e) => updateChip(chip.id, { file: e.target.value })}
                     placeholder="e.g., main.ic10"
-                    style={{
-                      padding: "6px 8px",
-                      backgroundColor: "var(--vscode-input-background)",
-                      color: "var(--vscode-input-foreground)",
-                      border: "1px solid var(--vscode-input-border)",
-                      borderRadius: "2px",
-                      fontSize: "12px",
-                    }}
+                    style={s.textInput}
                   />
                 </div>
 
@@ -152,17 +87,14 @@ export function ChipsTab() {
                           key={d.id}
                           type="button"
                           style={{
+                            ...s.iconButton,
                             padding: "2px 4px",
                             marginTop: "2px",
-                            backgroundColor: "var(--vscode-editorWidget-background)",
-                            borderRadius: "2px",
-                            cursor: "pointer",
-                            border: "none",
-                            color: "var(--vscode-foreground)",
                             fontSize: "10px",
+                            backgroundColor: "var(--vscode-editorWidget-background)",
                             textAlign: "left",
                           }}
-                          onClick={() => useEditorStore.getState().setSelectedNode(`device-${d.id}`)}
+                          onClick={() => useEditorStore.getState().setSelectedNode(deviceIdToNodeId(d.id))}
                         >
                           {d.PrefabName} (ID: {d.id})
                         </button>

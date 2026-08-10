@@ -18,13 +18,13 @@
       "ports": [
         {
           "port": "default",
-          "network": "base"
+          "network": "network1"
         }
       ],
       "props": [
         {
           "name": "Setting",
-          "value": 11
+          "value": 16
         }
       ],
       "chip": 1,
@@ -43,7 +43,7 @@
       "ports": [
         {
           "port": "default",
-          "network": "base"
+          "network": "network1"
         }
       ],
       "props": [
@@ -64,7 +64,7 @@
   ],
   "networks": [
     {
-      "id": "base",
+      "id": "network1",
       "type": "data"
     }
   ]

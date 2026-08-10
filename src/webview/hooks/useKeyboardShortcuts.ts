@@ -63,14 +63,9 @@ export function useKeyboardShortcuts() {
         return;
       }
 
-      // Ctrl+S - Save (send to VS Code)
-      if ((event.ctrlKey || event.metaKey) && event.key === "s") {
-        event.preventDefault();
-        const env = useEditorStore.getState().environment;
-        const vscode = getVsCodeApi();
-        vscode.postMessage({ type: "save", environment: env });
-        return;
-      }
+      // Ctrl+S - Save is handled by VS Code keybinding
+      // The keybinding triggers ic10.saveEnvironment command
+      // which sends requestSave message to webview
 
       // Ctrl+Z - Undo (placeholder, would need undo stack)
       if ((event.ctrlKey || event.metaKey) && event.key === "z" && !event.shiftKey) {

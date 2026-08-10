@@ -29,6 +29,12 @@ export function App() {
       const message = event.data;
       if (message.type === "loadEnvironment") {
         setEnvironment(message.environment);
+      } else if (message.type === "requestSave") {
+        // Extension requests save - send current environment
+        const vscode = getVsCodeApi();
+        const currentEnv = useEditorStore.getState().environment;
+        console.log("[App] Requested save, sending environment");
+        vscode.postMessage({ type: "save", environment: currentEnv });
       }
     };
     window.addEventListener("message", handler);

@@ -90,6 +90,18 @@
         "url": "./schemas/ic-env.schema.json"
       }
     ],
+    "customEditors": [
+      {
+        "viewType": "ic10EnvironmentEditor",
+        "displayName": "IC10 Environment Editor",
+        "selector": [
+          {
+            "filenamePattern": "*.ic.json"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
     "grammars": [
       {
         "language": "ic10",
@@ -182,6 +194,10 @@
         "command": "ic10.openEditor",
         "title": "Open Visual Editor",
         "icon": "$(edit)"
+      },
+      {
+        "command": "ic10.saveEnvironment",
+        "title": "Save Environment"
       }
     ],
     "menus": {
@@ -209,7 +225,14 @@
           "group": "navigation"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "ic10.saveEnvironment",
+        "key": "ctrl+s",
+        "when": "ic10EnvironmentEditorVisible"
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile && npm run build:webview",

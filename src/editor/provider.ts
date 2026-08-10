@@ -8,6 +8,10 @@ export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
 
   private static extensionUri: vscode.Uri;
 
+  public static get currentPanel(): IC10EditorPanel | undefined {
+    return IC10EditorPanel.currentPanel;
+  }
+
   constructor(extensionUri: vscode.Uri) {
     IC10EditorProvider.extensionUri = extensionUri;
   }
@@ -45,8 +49,14 @@ export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
   }
 }
 
-class IC10EditorPanel {
+export class IC10EditorPanel {
   public static currentPanel: IC10EditorPanel | undefined;
+
+  public static sendSaveCommand(): void {
+    if (IC10EditorPanel.currentPanel) {
+      IC10EditorPanel.currentPanel.panel.webview.postMessage({ type: "requestSave" });
+    }
+  }
 
   public readonly panel: vscode.WebviewPanel;
   private readonly extensionUri: vscode.Uri;
@@ -79,11 +89,13 @@ class IC10EditorPanel {
     this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
     this.panel.webview.onDidReceiveMessage(
       async (message) => {
+        console.log("[Provider] Received message:", message.type);
         switch (message.type) {
           case "getEnvironment":
             await this.sendEnvironment();
             break;
           case "save":
+            console.log("[Provider] Saving environment...");
             await this.saveEnvironment(message.environment);
             break;
         }
@@ -96,6 +108,15 @@ class IC10EditorPanel {
   public async loadFile(uri: vscode.Uri): Promise<void> {
     this.currentFile = uri;
     this.panel.title = path.basename(uri.fsPath);
+
+    // Set context for keybindings
+    vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", true);
+
+    // Listen for visibility changes
+    this.panel.onDidChangeViewState((e) => {
+      vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", e.webviewPanel.visible);
+    }, null, this.disposables);
+
     await this.sendEnvironment();
   }
 
@@ -130,7 +151,11 @@ class IC10EditorPanel {
   }
 
   private async saveEnvironment(environment: unknown): Promise<void> {
-    if (!this.currentFile) return;
+    console.log("[Provider] saveEnvironment called, currentFile:", this.currentFile?.fsPath);
+    if (!this.currentFile) {
+      console.log("[Provider] No current file, aborting save");
+      return;
+    }
 
     try {
       const envData = environment as {
@@ -140,8 +165,11 @@ class IC10EditorPanel {
         networks: unknown[];
       };
 
+      console.log("[Provider] Environment data:", JSON.stringify(envData).substring(0, 300));
+
       // Transform .ic.json format to Builder format
       const envForBuilder = this.transformFileToCode(envData);
+      console.log("[Provider] Transformed for builder:", JSON.stringify(envForBuilder).substring(0, 300));
 
       // Create Builder from modified data
       const builder = Builer.from(JSON.stringify(envForBuilder));
@@ -155,12 +183,15 @@ class IC10EditorPanel {
 
       // Write to file
       const content = JSON.stringify(envToSave, null, 2);
+      console.log("[Provider] Writing to file:", this.currentFile.fsPath);
       fs.writeFileSync(this.currentFile.fsPath, content, "utf-8");
+      console.log("[Provider] File saved successfully");
 
+      vscode.window.showInformationMessage("Environment saved successfully");
       this.panel.webview.postMessage({ type: "saveComplete", success: true });
     } catch (error) {
-      console.error("Failed to save environment:", error);
-      vscode.window.showErrorMessage("Failed to save environment file");
+      console.error("[Provider] Failed to save environment:", error);
+      vscode.window.showErrorMessage("Failed to save environment file: " + String(error));
       this.panel.webview.postMessage({ type: "saveComplete", success: false, error: String(error) });
     }
   }
@@ -313,6 +344,7 @@ class IC10EditorPanel {
 
   public dispose(): void {
     IC10EditorPanel.currentPanel = undefined;
+    vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", false);
     this.panel.dispose();
     while (this.disposables.length) {
       const disposable = this.disposables.pop();

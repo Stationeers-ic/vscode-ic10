@@ -10,7 +10,8 @@ import {
   TransportKind,
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
-import { IC10EditorProvider } from "./editor/provider";
+import { IC10CustomEditorProvider } from "./editor/ic10-editor";
+import { IC10EditorProvider, IC10EditorPanel } from "./editor/provider";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
 
 // Language client instance
@@ -79,8 +80,8 @@ export function activate(context: vscode.ExtensionContext) {
   // Activate debug provider
   activateDebug(context);
 
-  // Register IC10 Environment Editor
-  context.subscriptions.push(IC10EditorProvider.register(context));
+  // Register IC10 Custom Editor for .ic.json files
+  context.subscriptions.push(IC10CustomEditorProvider.register(context));
 
   // Register open editor command
   context.subscriptions.push(
@@ -98,6 +99,16 @@ export function activate(context: vscode.ExtensionContext) {
       }
 
       await IC10EditorProvider.openForFile(document.uri);
+    }),
+  );
+
+  // Register save environment command
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.saveEnvironment", async () => {
+      // Send save command to the webview
+      if (IC10EditorProvider.currentPanel) {
+        IC10EditorPanel.sendSaveCommand();
+      }
     }),
   );
 

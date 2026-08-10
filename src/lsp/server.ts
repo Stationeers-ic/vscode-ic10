@@ -163,19 +163,22 @@ connection.onDocumentSymbol((params) => {
 
   // Labels
   for (const [name, lineNum] of Object.entries(analysis.labels)) {
-    const lineText = lines[lineNum] || "";
-    const endLine = findSymbolEndLine(lines, lineNum);
+    const num = Number(lineNum);
+    if (num < 0 || num >= lines.length) continue;
+
+    const lineText = lines[num] || "";
+    const endLine = findSymbolEndLine(lines, num);
 
     symbols.push({
       name: `${name}:`,
       kind: 12, // SymbolKind.Function
       range: {
-        start: { line: lineNum, character: 0 },
-        end: { line: endLine, character: Number.MAX_SAFE_INTEGER },
+        start: { line: num, character: 0 },
+        end: { line: endLine, character: lineText.length || 1 },
       },
       selectionRange: {
-        start: { line: lineNum, character: 0 },
-        end: { line: lineNum, character: lineText.length },
+        start: { line: num, character: 0 },
+        end: { line: num, character: name.length },
       },
     });
   }
@@ -186,6 +189,8 @@ connection.onDocumentSymbol((params) => {
 
     const defLine = findDefinitionLine(lines, "alias", name);
     const lineText = lines[defLine] || "";
+    const charIdx = lineText.indexOf(name);
+    if (charIdx < 0) continue;
 
     symbols.push({
       name: `${name} → ${value}`,
@@ -195,8 +200,8 @@ connection.onDocumentSymbol((params) => {
         end: { line: defLine, character: lineText.length },
       },
       selectionRange: {
-        start: { line: defLine, character: lineText.indexOf(name) },
-        end: { line: defLine, character: lineText.indexOf(name) + name.length },
+        start: { line: defLine, character: charIdx },
+        end: { line: defLine, character: charIdx + name.length },
       },
     });
   }
@@ -205,6 +210,8 @@ connection.onDocumentSymbol((params) => {
   for (const [name, value] of Object.entries(analysis.defines)) {
     const defLine = findDefinitionLine(lines, "define", name);
     const lineText = lines[defLine] || "";
+    const charIdx = lineText.indexOf(name);
+    if (charIdx < 0) continue;
 
     symbols.push({
       name: `${name} = ${value}`,
@@ -214,8 +221,8 @@ connection.onDocumentSymbol((params) => {
         end: { line: defLine, character: lineText.length },
       },
       selectionRange: {
-        start: { line: defLine, character: lineText.indexOf(name) },
-        end: { line: defLine, character: lineText.indexOf(name) + name.length },
+        start: { line: defLine, character: charIdx },
+        end: { line: defLine, character: charIdx + name.length },
       },
     });
   }

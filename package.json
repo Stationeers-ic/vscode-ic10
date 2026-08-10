@@ -99,7 +99,7 @@
             "filenamePattern": "*.ic.json"
           }
         ],
-        "priority": "option"
+        "priority": "default"
       }
     ],
     "grammars": [
@@ -198,6 +198,16 @@
       {
         "command": "ic10.saveEnvironment",
         "title": "Save Environment"
+      },
+      {
+        "command": "ic10.openWithBuiltInEditor",
+        "title": "Open as JSON",
+        "icon": "$(json)"
+      },
+      {
+        "command": "ic10.openWithVisualEditor",
+        "title": "Open Visual Editor",
+        "icon": "$(edit)"
       }
     ],
     "menus": {
@@ -208,8 +218,13 @@
           "group": "ic10"
         },
         {
-          "command": "ic10.openEditor",
-          "when": "resourceExtname == .ic.json",
+          "command": "ic10.openWithBuiltInEditor",
+          "when": "ic10EnvironmentEditorVisible",
+          "group": "ic10"
+        },
+        {
+          "command": "ic10.openWithVisualEditor",
+          "when": "resourceExtname == .ic.json && !ic10EnvironmentEditorVisible",
           "group": "ic10"
         }
       ],
@@ -220,19 +235,18 @@
           "group": "navigation"
         },
         {
-          "command": "ic10.openEditor",
-          "when": "resourceExtname == .ic.json",
+          "command": "ic10.openWithBuiltInEditor",
+          "when": "ic10EnvironmentEditorVisible",
+          "group": "navigation"
+        },
+        {
+          "command": "ic10.openWithVisualEditor",
+          "when": "resourceExtname == .ic.json && !ic10EnvironmentEditorVisible",
           "group": "navigation"
         }
       ]
     },
-    "keybindings": [
-      {
-        "command": "ic10.saveEnvironment",
-        "key": "ctrl+s",
-        "when": "ic10EnvironmentEditorVisible"
-      }
-    ]
+    "keybindings": []
   },
   "scripts": {
     "vscode:prepublish": "npm run compile && npm run build:webview",

@@ -56,22 +56,23 @@ export function App() {
     }
   }, [setEnvironment, setNodePositions]);
 
-  // Save state on changes
+  // Save state on changes (persist webview state)
   useEffect(() => {
     const vscode = getVsCodeApi();
     vscode.setState({ environment, nodePositions } satisfies PersistedState);
   }, [environment, nodePositions]);
 
-  // Handle save command
+  // Auto-save: send environment to extension whenever it changes (debounced)
   useEffect(() => {
-    const handler = (event: MessageEvent) => {
-      if (event.data.type === "save") {
-        const vscode = getVsCodeApi();
-        vscode.postMessage({ type: "save", environment });
-      }
-    };
-    window.addEventListener("message", handler);
-    return () => window.removeEventListener("message", handler);
+    // Skip initial state (empty environment)
+    if (environment.chips.length === 0 && environment.devices.length === 0 && environment.networks.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      const vscode = getVsCodeApi();
+      vscode.postMessage({ type: "save", environment });
+    }, 300);
+    return () => clearTimeout(timer);
   }, [environment]);
 
   return (

@@ -12,6 +12,9 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
   public static readonly viewType = "ic10EnvironmentEditor";
 
   private static extensionUri: vscode.Uri;
+  private static currentPanel: vscode.WebviewPanel | undefined;
+  private static currentUri: vscode.Uri | undefined;
+  private static isSaving = false;
 
   public static register(context: vscode.ExtensionContext): vscode.Disposable {
     IC10CustomEditorProvider.extensionUri = context.extensionUri;
@@ -21,6 +24,16 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
         retainContextWhenHidden: true,
       },
     });
+  }
+
+  public static sendSaveCommand(): void {
+    if (IC10CustomEditorProvider.currentPanel) {
+      IC10CustomEditorProvider.currentPanel.webview.postMessage({ type: "requestSave" });
+    }
+  }
+
+  public static getCurrentUri(): vscode.Uri | undefined {
+    return IC10CustomEditorProvider.currentUri;
   }
 
   /**
@@ -41,12 +54,23 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     // Set webview HTML
     webviewPanel.webview.html = this.getHtml(webviewPanel.webview);
 
+    // Track current panel and URI
+    IC10CustomEditorProvider.currentPanel = webviewPanel;
+    IC10CustomEditorProvider.currentUri = document.uri;
+
     // Set context for keybindings
     vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", true);
 
     // Handle visibility changes
     webviewPanel.onDidChangeViewState((e) => {
       vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", e.webviewPanel.visible);
+    });
+
+    // Listen for document changes from outside and sync to webview
+    const documentChangeListener = vscode.workspace.onDidChangeTextDocument((e) => {
+      if (e.document.uri.toString() === document.uri.toString() && !IC10CustomEditorProvider.isSaving) {
+        this.sendEnvironment(document, webviewPanel);
+      }
     });
 
     // Handle messages from webview
@@ -70,6 +94,9 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
 
     // Clean up when panel is disposed
     webviewPanel.onDidDispose(() => {
+      IC10CustomEditorProvider.currentPanel = undefined;
+      IC10CustomEditorProvider.currentUri = undefined;
+      documentChangeListener.dispose();
       vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", false);
     });
   }
@@ -110,6 +137,8 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
    * Uses WorkspaceEdit to update TextDocument (VS Code handles file write)
    */
   private async saveEnvironment(document: vscode.TextDocument, environment: unknown): Promise<void> {
+    if (IC10CustomEditorProvider.isSaving) return;
+    IC10CustomEditorProvider.isSaving = true;
     try {
       const envData = environment as {
         version: number;
@@ -118,35 +147,36 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
         networks: unknown[];
       };
 
-      // Transform .ic.json format to Builder format
-      const envForBuilder = this.transformFileToCode(envData, document);
+      // Parse webview env with Builder → canonical JSON
+      const webviewEnvForBuilder = this.transformFileToCode(envData, document);
+      const webviewBuilder = Builer.from(JSON.stringify(webviewEnvForBuilder));
+      const webviewCanonical = webviewBuilder.toJson();
 
-      // Create Builder from modified data (validates)
-      const builder = Builer.from(JSON.stringify(envForBuilder));
+      // Parse file on disk with Builder → canonical JSON
+      const fileContent = document.getText();
+      const fileRawEnv = JSON.parse(fileContent);
+      const fileEnvForBuilder = this.transformFileToCode(fileRawEnv, document);
+      const fileBuilder = Builer.from(JSON.stringify(fileEnvForBuilder));
+      const fileCanonical = fileBuilder.toJson();
 
-      // Get JSON from Builder
-      const jsonStr = builder.toJson();
-      const savedEnv = JSON.parse(jsonStr);
+      // If identical — file is already saved, no dirty state needed
+      if (webviewCanonical === fileCanonical) {
+        return;
+      }
 
-      // Transform back to .ic.json format (code → file)
+      // Different — transform back to .ic.json format and apply WorkspaceEdit
+      const savedEnv = JSON.parse(webviewCanonical);
       const envToSave = this.transformCodeToFile(savedEnv, envData);
+      const newContent = JSON.stringify(envToSave, null, 2);
 
-      // Write to document using WorkspaceEdit
       const edit = new vscode.WorkspaceEdit();
       const fullRange = new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length));
-      edit.replace(document.uri, fullRange, JSON.stringify(envToSave, null, 2));
-
-      // Apply edit - VS Code handles the actual file write
-      const success = await vscode.workspace.applyEdit(edit);
-
-      if (success) {
-        vscode.window.showInformationMessage("Environment saved");
-      } else {
-        vscode.window.showErrorMessage("Failed to apply edit");
-      }
+      edit.replace(document.uri, fullRange, newContent);
+      await vscode.workspace.applyEdit(edit);
     } catch (error) {
       console.error("Failed to save environment:", error);
-      vscode.window.showErrorMessage(`Failed to save environment: ${String(error)}`);
+    } finally {
+      IC10CustomEditorProvider.isSaving = false;
     }
   }
 

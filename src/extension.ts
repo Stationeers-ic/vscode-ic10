@@ -11,7 +11,6 @@ import {
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
-import { IC10EditorPanel, IC10EditorProvider } from "./editor/provider";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
 
 // Language client instance
@@ -83,47 +82,43 @@ export function activate(context: vscode.ExtensionContext) {
   // Register IC10 Custom Editor for .ic.json files
   context.subscriptions.push(IC10CustomEditorProvider.register(context));
 
-  // Register IC10 Editor Provider (sets extensionUri and WebviewPanelSerializer)
-  context.subscriptions.push(IC10EditorProvider.register(context));
-
-  // Register open editor command
-  context.subscriptions.push(
-    vscode.commands.registerCommand("ic10.openEditor", async () => {
-      const editor = vscode.window.activeTextEditor;
-      if (!editor) {
-        vscode.window.showWarningMessage("No active editor");
-        return;
-      }
-
-      const document = editor.document;
-      if (!document.fileName.endsWith(".ic.json")) {
-        vscode.window.showWarningMessage("This command only works with .ic.json files");
-        return;
-      }
-
-      await IC10EditorProvider.openForFile(document.uri);
-    }),
-  );
-
   // Register save environment command
   context.subscriptions.push(
     vscode.commands.registerCommand("ic10.saveEnvironment", async () => {
-      // Send save command to the webview
-      if (IC10EditorProvider.currentPanel) {
-        IC10EditorPanel.sendSaveCommand();
-      }
+      IC10CustomEditorProvider.sendSaveCommand();
     }),
   );
 
-  // Auto-open visual editor when .ic.json file is opened
+  // Register switch to built-in JSON editor
   context.subscriptions.push(
-    vscode.workspace.onDidOpenTextDocument(async (document) => {
-      if (document.fileName.endsWith(".ic.json")) {
-        const config = vscode.workspace.getConfiguration("ic10");
-        if (config.get<boolean>("editor.autoOpen", false)) {
-          await IC10EditorProvider.openForFile(document.uri);
-        }
+    vscode.commands.registerCommand("ic10.openWithBuiltInEditor", async () => {
+      const uri = IC10CustomEditorProvider.getCurrentUri();
+      if (!uri) return;
+      // Close current custom editor tab, then open with default editor
+      await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+      await vscode.commands.executeCommand("vscode.openWith", uri, "default");
+    }),
+  );
+
+  // Register switch to visual editor
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.openWithVisualEditor", async () => {
+      const uri = IC10CustomEditorProvider.getCurrentUri();
+      if (!uri) return;
+      await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+      await vscode.commands.executeCommand("vscode.openWith", uri, IC10CustomEditorProvider.viewType);
+    }),
+  );
+
+  // Register open editor command (legacy compatibility)
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.openEditor", async () => {
+      const uri = IC10CustomEditorProvider.getCurrentUri();
+      if (!uri) {
+        vscode.window.showWarningMessage("No active IC10 editor");
+        return;
       }
+      await vscode.commands.executeCommand("vscode.openWith", uri, IC10CustomEditorProvider.viewType);
     }),
   );
 
@@ -133,7 +128,11 @@ export function activate(context: vscode.ExtensionContext) {
       if (editor?.document.fileName.endsWith(".ic.json")) {
         const config = vscode.workspace.getConfiguration("ic10");
         if (config.get<boolean>("editor.autoOpen", false)) {
-          await IC10EditorProvider.openForFile(editor.document.uri);
+          await vscode.commands.executeCommand(
+            "vscode.openWith",
+            editor.document.uri,
+            IC10CustomEditorProvider.viewType,
+          );
         }
       }
     }),

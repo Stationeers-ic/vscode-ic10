@@ -1,0 +1,35 @@
+# Changelog
+
+## [3.1.0] - 2026-08-10
+
+### Added
+
+- **Hover documentation** — hover over any IC10 instruction to see its description, syntax, and argument types
+- **Configurable linting** — enable/disable linting and set severity level via `ic10.linting.enabled` and `ic10.linting.severity` settings
+- **Configurable formatting** — choose indentation style (tab/space) and size via `ic10.formatting.indentStyle` and `ic10.formatting.indentSize` settings
+- **Context-aware completion** — autocompletion adapts to context; toggleable via `ic10.completion.contextAware` setting
+- **Debug stop-on-entry setting** — configure via `ic10.debug.stopOnEntry` to control initial debugger behavior
+- **Validate All Files command** — `ic10.validateAll` to validate every IC10 file in the workspace
+- **Toggle Linting command** — `ic10.toggleLinting` to quickly enable or disable linting from the command palette
+- **Environment file generation** — `ic10.generateEnvironment` command creates `.ic.json` scaffold from any `.ic10`/`.ic` file
+- **JSON schema validation** — `.ic.json` files are validated against a schema derived from `@stationeers-ic/ic10`
+
+### Changed
+
+- Extension settings are now grouped under "IC10" in VS Code settings UI
+- Minimum VS Code version remains 1.85.0
+
+## [3.0.0] - 2026-08-10
+
+### Added
+
+- **Syntax highlighting** — full TextMate grammar covering 150+ instructions, 575 constants, registers, devices, and properties
+- **Semantic highlighting** — language-server-driven tokens for instructions, registers, devices, aliases, labels, properties, and constants
+- **Linting** — real-time diagnostics powered by `@stationeers-ic/ic10` sandbox validation with i18n support
+- **Autocompletion** — completions for instructions, registers (r0–r17, sp, ra), devices (d0–d5, db), and all game constants
+- **Debugging** — full Debug Adapter Protocol implementation with breakpoints, step-through execution, and variable inspection using real context
+- **Snippets** — 11 built-in snippets for common IC10 patterns (loop, device, set, hash, compare, etc.)
+- **Language configuration** — bracket matching, comment toggling, and auto-closing pairs for IC10
+- **Environment files** — `.ic.json` format for defining chip/device/network topologies used by the debugger
+- **Commands** — `ic10.validate` for file validation and `ic10.generateEnvironment` for scaffold creation
+- Initial release of IC10 Language Support for VS Code

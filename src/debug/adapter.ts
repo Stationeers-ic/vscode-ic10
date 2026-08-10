@@ -45,8 +45,9 @@ export class IC10DebugAdapter extends DebugSession {
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     response.body = {
       supportsSteppingGranularity: false,
-      supportsConditionalBreakpoints: false,
+      supportsConditionalBreakpoints: true,
       supportsConfigurationDoneRequest: true,
+      supportsEvaluateForHovers: true,
     };
     this.sendResponse(response);
     this.sendEvent(new InitializedEvent());
@@ -151,7 +152,7 @@ export class IC10DebugAdapter extends DebugSession {
     const breakpoints: DebugProtocol.Breakpoint[] = [];
 
     for (const bp of args.breakpoints ?? []) {
-      this.session.setBreakpoint(bp.line);
+      this.session.setBreakpoint(bp.line, bp.condition);
       breakpoints.push({ verified: true, line: bp.line } as DebugProtocol.Breakpoint);
     }
 
@@ -244,6 +245,76 @@ export class IC10DebugAdapter extends DebugSession {
     }
 
     this.sendResponse(response);
+  }
+
+  protected evaluateRequest(response: DebugProtocol.EvaluateResponse, args: DebugProtocol.EvaluateArguments): void {
+    const expr = args.expression.trim();
+
+    if (args.context === "repl") {
+      const lower = expr.toLowerCase();
+
+      if (lower === "registers" || lower === "regs") {
+        const regs = this.session.getRegisters();
+        const lines = Object.entries(regs).map(([k, v]) => `  ${k} = ${v}`);
+        response.body = { result: `Registers:\n${lines.join("\n")}`, variablesReference: 0 };
+      } else if (lower === "devices" || lower === "devs") {
+        const devices = this.session.getDevices();
+        const lines: string[] = [];
+        for (const [name, props] of Object.entries(devices)) {
+          const propEntries = Object.entries(props)
+            .map(([k, v]) => `${k}: ${v}`)
+            .join(", ");
+          lines.push(`  ${name} = {${propEntries}}`);
+        }
+        response.body = { result: `Devices:\n${lines.join("\n")}`, variablesReference: 0 };
+      } else if (lower === "aliases") {
+        const aliases = this.session.getAliases();
+        const lines = Object.entries(aliases).map(([k, v]) => `  ${k} = ${v}`);
+        response.body = { result: `Aliases:\n${lines.join("\n")}`, variablesReference: 0 };
+      } else {
+        const value = this.resolveExpression(expr);
+        if (value !== null) {
+          response.body = { result: String(value), variablesReference: 0 };
+        } else {
+          response.body = { result: `Unknown: ${expr}`, variablesReference: 0 };
+        }
+      }
+    } else {
+      const value = this.resolveExpression(expr);
+      if (value !== null) {
+        const type = typeof value === "number" ? "number" : typeof value === "object" ? "object" : "string";
+        const result = type === "object" ? JSON.stringify(value) : String(value);
+        response.body = { result, type, variablesReference: 0 };
+      } else {
+        response.body = { result: "undefined", variablesReference: 0 };
+      }
+    }
+
+    this.sendResponse(response);
+  }
+
+  private resolveExpression(expr: string): any {
+    const key = expr.trim();
+
+    // Register lookup
+    const regs = this.session.getRegisters();
+    if (key in regs) return regs[key];
+
+    // Alias lookup
+    const aliases = this.session.getAliases();
+    if (key in aliases) return aliases[key];
+
+    // Device property: d0.Temperature or db:Temperature
+    const devMatch = key.match(/^([a-z]\w*)[.:](.+)$/i);
+    if (devMatch) {
+      const devices = this.session.getDevices();
+      const devName = devMatch[1].toLowerCase();
+      const propName = devMatch[2];
+      const device = devices[devName] ?? devices[devMatch[1]];
+      if (device && propName in device) return device[propName];
+    }
+
+    return null;
   }
 
   private sendEnv(_env: any): void {

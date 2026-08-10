@@ -1,37 +1,40 @@
-// IC10 Language Server - provides diagnostics, semantic highlighting, completions, and hover
-// This file is the entry point for the LSP server process
+// IC10 Language Server - provides diagnostics, semantic highlighting, completions, hover,
+// go-to-definition, references, symbols, rename, formatting, and code actions
 import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 import {
-  type CompletionItem,
-  type CompletionParams,
+  type CodeAction,
+  CodeActionKind,
   createConnection,
   type Diagnostic,
+  type DocumentSymbol,
   type InitializeParams,
   type InitializeResult,
+  type Location,
   ProposedFeatures,
   TextDocumentSyncKind,
   TextDocuments,
+  type TextEdit,
 } from "vscode-languageserver/node";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { getCompletions } from "./completion";
+import { getCodeActions } from "./code-actions";
+import { createCompletionHandler } from "./completion";
+import { formatDocument } from "./formatting";
 import { createHoverHandler } from "./hover";
 import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
 import { buildSemanticTokens } from "./semantic-tokens";
+import { findAllReferencesWithDefinition, resolveSymbolAtPosition } from "./symbols";
 
-// Create LSP connection and document manager
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments(TextDocument);
 
-// VS Code locale (captured from initialization params)
 let vscodeLocale = "en";
 
-// Semantic token legend - defines token types and modifiers for syntax highlighting
 const semanticTokensLegend = {
   tokenTypes: [
     "instruction",
     "register",
     "device",
-    "variable", // alias → variable for VS Code default color support
+    "variable",
     "label",
     "number",
     "comment",
@@ -42,10 +45,9 @@ const semanticTokensLegend = {
   tokenModifiers: ["declaration", "definition"],
 };
 
-// Cache for analysis results to avoid re-analyzing unchanged documents
 const analysisCache = new Map<string, AnalyzeResult>();
+const documentAnalysisCache = new Map<string, AnalyzeResult>();
 
-// Pre-computed lookup sets for fast semantic token classification
 const _INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
 
 const PROPERTIES_SET = new Set<string>();
@@ -59,7 +61,6 @@ for (const device of Object.values(DEVICES)) {
 
 const _CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
-// Initialize LSP server with supported capabilities
 connection.onInitialize((params: InitializeParams): InitializeResult => {
   if (params.locale) {
     vscodeLocale = params.locale;
@@ -72,6 +73,14 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
         triggerCharacters: [" "],
       },
       hoverProvider: true,
+      definitionProvider: true,
+      referencesProvider: true,
+      documentSymbolProvider: true,
+      renameProvider: true,
+      documentFormattingProvider: true,
+      codeActionProvider: {
+        codeActionKinds: [CodeActionKind.QuickFix],
+      },
       semanticTokensProvider: {
         legend: semanticTokensLegend,
         full: true,
@@ -80,35 +89,238 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
   };
 });
 
-// Validate document on content change
 documents.onDidChangeContent((change) => {
+  documentAnalysisCache.delete(change.document.uri);
   validate(change.document);
 });
 
-// Provide completions when triggered
-connection.onCompletion((_params: CompletionParams): CompletionItem[] => {
-  return getCompletions();
-});
+// Context-aware completions
+connection.onCompletion(createCompletionHandler(documents, (uri) => documentAnalysisCache.get(uri)));
 
-// Provide hover information for instructions
-connection.onHover(createHoverHandler(documents));
+// Enhanced hover
+connection.onHover(createHoverHandler(documents, (uri) => documentAnalysisCache.get(uri)));
 
-// Handle semantic tokens request - returns cached analysis or runs new analysis
-connection.onRequest("textDocument/semanticTokens/full", async (params) => {
+// Go to Definition
+connection.onDefinition((params) => {
   const document = documents.get(params.textDocument.uri);
-  if (!document) {
-    return { data: [] };
-  }
+  if (!document) return null;
+
+  const analysis = documentAnalysisCache.get(params.textDocument.uri);
+  if (!analysis) return null;
 
   const text = document.getText();
+  const symbol = resolveSymbolAtPosition(text, params.position.line, params.position.character, analysis);
+  if (!symbol) return null;
 
-  // Return cached result if available
-  const cached = analysisCache.get(text);
-  if (cached) {
-    return buildSemanticTokens(text, cached);
+  return {
+    uri: params.textDocument.uri,
+    range: {
+      start: { line: symbol.definitionLine, character: 0 },
+      end: { line: symbol.definitionLine, character: Number.MAX_SAFE_INTEGER },
+    },
+  };
+});
+
+// Find All References
+connection.onReferences((params) => {
+  const document = documents.get(params.textDocument.uri);
+  if (!document) return [];
+
+  const analysis = documentAnalysisCache.get(params.textDocument.uri);
+  if (!analysis) return [];
+
+  const text = document.getText();
+  const symbol = resolveSymbolAtPosition(text, params.position.line, params.position.character, analysis);
+  if (!symbol) return [];
+
+  const locations: Location[] = [];
+  const refs = findAllReferencesWithDefinition(text, symbol.name, symbol.kind);
+
+  for (const ref of refs) {
+    locations.push({
+      uri: params.textDocument.uri,
+      range: {
+        start: { line: ref.line, character: ref.startChar },
+        end: { line: ref.line, character: ref.endChar },
+      },
+    });
   }
 
-  // Analyze code and cache result
+  return locations;
+});
+
+// Document Symbols
+connection.onDocumentSymbol((params) => {
+  const document = documents.get(params.textDocument.uri);
+  if (!document) return [];
+
+  const analysis = documentAnalysisCache.get(params.textDocument.uri);
+  if (!analysis) return [];
+
+  const symbols: DocumentSymbol[] = [];
+  const text = document.getText();
+  const lines = text.split("\n");
+
+  // Labels
+  for (const [name, lineNum] of Object.entries(analysis.labels)) {
+    const lineText = lines[lineNum] || "";
+    const endLine = findSymbolEndLine(lines, lineNum);
+
+    symbols.push({
+      name: `${name}:`,
+      kind: 12, // SymbolKind.Function
+      range: {
+        start: { line: lineNum, character: 0 },
+        end: { line: endLine, character: Number.MAX_SAFE_INTEGER },
+      },
+      selectionRange: {
+        start: { line: lineNum, character: 0 },
+        end: { line: lineNum, character: lineText.length },
+      },
+    });
+  }
+
+  // Aliases
+  for (const [name, value] of Object.entries(analysis.aliases)) {
+    if (name === "sp" || name === "ra") continue;
+
+    const defLine = findDefinitionLine(lines, "alias", name);
+    const lineText = lines[defLine] || "";
+
+    symbols.push({
+      name: `${name} → ${value}`,
+      kind: 13, // SymbolKind.Variable
+      range: {
+        start: { line: defLine, character: 0 },
+        end: { line: defLine, character: lineText.length },
+      },
+      selectionRange: {
+        start: { line: defLine, character: lineText.indexOf(name) },
+        end: { line: defLine, character: lineText.indexOf(name) + name.length },
+      },
+    });
+  }
+
+  // Defines
+  for (const [name, value] of Object.entries(analysis.defines)) {
+    const defLine = findDefinitionLine(lines, "define", name);
+    const lineText = lines[defLine] || "";
+
+    symbols.push({
+      name: `${name} = ${value}`,
+      kind: 14, // SymbolKind.Constant
+      range: {
+        start: { line: defLine, character: 0 },
+        end: { line: defLine, character: lineText.length },
+      },
+      selectionRange: {
+        start: { line: defLine, character: lineText.indexOf(name) },
+        end: { line: defLine, character: lineText.indexOf(name) + name.length },
+      },
+    });
+  }
+
+  return symbols;
+});
+
+// Rename Symbol
+connection.onRenameRequest((params) => {
+  const document = documents.get(params.textDocument.uri);
+  if (!document) return null;
+
+  const analysis = documentAnalysisCache.get(params.textDocument.uri);
+  if (!analysis) return null;
+
+  const text = document.getText();
+  const symbol = resolveSymbolAtPosition(text, params.position.line, params.position.character, analysis);
+  if (!symbol) return null;
+
+  const newName = params.newName;
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(newName)) return null;
+
+  const edits: TextEdit[] = [];
+  const refs = findAllReferencesWithDefinition(text, symbol.name, symbol.kind);
+
+  for (const ref of refs) {
+    edits.push({
+      range: {
+        start: { line: ref.line, character: ref.startChar },
+        end: { line: ref.line, character: ref.endChar },
+      },
+      newText: newName,
+    });
+  }
+
+  return { changes: { [params.textDocument.uri]: edits } };
+});
+
+// Document Formatting
+connection.onDocumentFormatting((params) => {
+  const document = documents.get(params.textDocument.uri);
+  if (!document) return [];
+
+  const text = document.getText();
+  const formatted = formatDocument(text, {
+    insertSpaces: params.options.insertSpaces,
+    tabSize: params.options.tabSize,
+  });
+
+  if (formatted === text) return [];
+
+  const lines = text.split("\n");
+  return [
+    {
+      range: {
+        start: { line: 0, character: 0 },
+        end: { line: lines.length - 1, character: lines[lines.length - 1]?.length || 0 },
+      },
+      newText: formatted,
+    },
+  ];
+});
+
+// Code Actions
+connection.onCodeAction((params) => {
+  const document = documents.get(params.textDocument.uri);
+  if (!document) return [];
+
+  const analysis = documentAnalysisCache.get(params.textDocument.uri);
+  if (!analysis) return [];
+
+  const actions = getCodeActions(document, params.context.diagnostics, analysis);
+
+  return actions.map((action) => {
+    const codeAction: CodeAction = {
+      title: action.title,
+      kind: action.kind,
+      diagnostics: action.diagnostics,
+      edit: {
+        changes: {
+          [params.textDocument.uri]: [
+            {
+              range: {
+                start: { line: action.line, character: action.startChar },
+                end: { line: action.line, character: action.endChar },
+              },
+              newText: action.newText,
+            },
+          ],
+        },
+      },
+    };
+    return codeAction;
+  });
+});
+
+// Semantic Tokens
+connection.onRequest("textDocument/semanticTokens/full", async (params) => {
+  const document = documents.get(params.textDocument.uri);
+  if (!document) return { data: [] };
+
+  const text = document.getText();
+  const cached = analysisCache.get(text);
+  if (cached) return buildSemanticTokens(text, cached);
+
   try {
     const analysis = await analyzeCode(text, vscodeLocale);
     analysisCache.set(text, analysis);
@@ -119,27 +331,25 @@ connection.onRequest("textDocument/semanticTokens/full", async (params) => {
   }
 });
 
-// Convert analysis errors to LSP diagnostics
+// Validation
 async function validate(document: TextDocument): Promise<void> {
   const text = document.getText();
   const diagnostics: Diagnostic[] = [];
 
   try {
     const analysis = await analyzeCode(text, vscodeLocale);
+    documentAnalysisCache.set(document.uri, analysis);
 
     for (const error of analysis.errors) {
-      // Map error severity to LSP severity levels
       let severity: 1 | 2 | 3 | 4 = 2;
       if (error.severity === "error" || error.severity === "strong" || error.severity === "critical") {
-        severity = 1; // Error
+        severity = 1;
       } else if (error.severity === "weak") {
-        severity = 4; // Information
+        severity = 4;
       }
 
-      // Calculate error range - use start/length if available, otherwise underline whole line
       const startChar = error.start || 0;
       let endChar = error.length ? startChar + error.length : Number.MAX_SAFE_INTEGER;
-
       if (startChar === 0 && (!error.length || error.length === 0)) {
         endChar = Number.MAX_SAFE_INTEGER;
       }
@@ -159,13 +369,23 @@ async function validate(document: TextDocument): Promise<void> {
     console.error("Validation failed:", e);
   }
 
-  // Send diagnostics to VS Code
-  connection.sendDiagnostics({
-    uri: document.uri,
-    diagnostics,
-  });
+  connection.sendDiagnostics({ uri: document.uri, diagnostics });
 }
 
-// Start listening for connections
+function findDefinitionLine(lines: string[], type: string, name: string): number {
+  const pattern = new RegExp(`^\\s*${type}\\s+${name}\\s+`, "i");
+  for (let i = 0; i < lines.length; i++) {
+    if (pattern.test(lines[i])) return i;
+  }
+  return 0;
+}
+
+function findSymbolEndLine(lines: string[], startLine: number): number {
+  for (let i = startLine + 1; i < lines.length; i++) {
+    if (/^\s*\w+\s*:/.test(lines[i])) return i - 1;
+  }
+  return lines.length - 1;
+}
+
 documents.listen(connection);
 connection.listen();

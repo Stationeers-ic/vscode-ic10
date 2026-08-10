@@ -18,6 +18,51 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "configuration": {
+      "title": "IC10",
+      "properties": {
+        "ic10.linting.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable IC10 linting"
+        },
+        "ic10.linting.severity": {
+          "type": "string",
+          "default": "error",
+          "enum": [
+            "error",
+            "warning",
+            "information",
+            "hint"
+          ],
+          "description": "Severity level for IC10 linting diagnostics"
+        },
+        "ic10.formatting.indentStyle": {
+          "type": "string",
+          "default": "tab",
+          "enum": [
+            "tab",
+            "space"
+          ],
+          "description": "Indentation style for IC10 formatting"
+        },
+        "ic10.formatting.indentSize": {
+          "type": "number",
+          "default": 4,
+          "description": "Number of spaces per indentation level (when indentStyle is space)"
+        },
+        "ic10.completion.contextAware": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable context-aware autocompletion"
+        },
+        "ic10.debug.stopOnEntry": {
+          "type": "boolean",
+          "default": true,
+          "description": "Stop at the first line when debugging IC10"
+        }
+      }
+    },
     "languages": [
       {
         "id": "ic10",
@@ -115,6 +160,14 @@
         "command": "ic10.generateEnvironment",
         "title": "Generate IC10 Environment",
         "icon": "$(file-add)"
+      },
+      {
+        "command": "ic10.validateAll",
+        "title": "IC10: Validate All Files"
+      },
+      {
+        "command": "ic10.toggleLinting",
+        "title": "IC10: Toggle Linting"
       }
     ],
     "menus": {

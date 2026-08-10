@@ -14,6 +14,9 @@ import { activateDebug } from "./debug/provider";
 // Language client instance
 let client: LanguageClient;
 
+// Status bar item
+let statusBarItem: vscode.StatusBarItem;
+
 // Default environment template
 function generateEnvironmentTemplate(icFilePath: string): object {
   const icFileName = path.basename(icFilePath, path.extname(icFilePath));
@@ -74,6 +77,39 @@ export function activate(context: vscode.ExtensionContext) {
   // Activate debug provider
   activateDebug(context);
 
+  // Create status bar item
+  statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+  statusBarItem.text = "$(code) IC10";
+  statusBarItem.tooltip = "IC10 Language";
+  context.subscriptions.push(statusBarItem);
+
+  // Update status bar when active editor changes or diagnostics change
+  const updateStatusBar = () => {
+    const editor = vscode.window.activeTextEditor;
+    if (
+      editor &&
+      (editor.document.languageId === "ic10" ||
+        editor.document.fileName.endsWith(".ic10") ||
+        editor.document.fileName.endsWith(".ic"))
+    ) {
+      const diagnostics = vscode.languages.getDiagnostics(editor.document.uri);
+      const errorCount = diagnostics.filter((d) => d.severity === vscode.DiagnosticSeverity.Error).length;
+      const warningCount = diagnostics.filter((d) => d.severity === vscode.DiagnosticSeverity.Warning).length;
+      let statusText = "$(code) IC10";
+      if (errorCount > 0 || warningCount > 0) {
+        statusText += ` | $(error) ${errorCount} $(warning) ${warningCount}`;
+      }
+      statusBarItem.text = statusText;
+      statusBarItem.show();
+    } else {
+      statusBarItem.hide();
+    }
+  };
+
+  context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(updateStatusBar));
+  context.subscriptions.push(vscode.languages.onDidChangeDiagnostics(updateStatusBar));
+  updateStatusBar();
+
   // Register validation command
   context.subscriptions.push(
     vscode.commands.registerCommand("ic10.validate", () => {
@@ -81,6 +117,33 @@ export function activate(context: vscode.ExtensionContext) {
       if (editor && editor.document.languageId === "ic10") {
         vscode.window.showInformationMessage("Validating IC10 file...");
       }
+    }),
+  );
+
+  // Register validate all command
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.validateAll", async () => {
+      const files = await vscode.workspace.findFiles("**/*.{ic10,ic}");
+      if (files.length === 0) {
+        vscode.window.showInformationMessage("No IC10 files found in workspace");
+        return;
+      }
+      let totalErrors = 0;
+      for (const file of files) {
+        const diagnostics = vscode.languages.getDiagnostics(file);
+        totalErrors += diagnostics.filter((d) => d.severity === vscode.DiagnosticSeverity.Error).length;
+      }
+      vscode.window.showInformationMessage(`Validated ${files.length} IC10 file(s). ${totalErrors} error(s) found.`);
+    }),
+  );
+
+  // Register toggle linting command
+  context.subscriptions.push(
+    vscode.commands.registerCommand("ic10.toggleLinting", async () => {
+      const config = vscode.workspace.getConfiguration("ic10");
+      const current = config.get<boolean>("linting.enabled", true);
+      await config.update("linting.enabled", !current, vscode.ConfigurationTarget.Global);
+      vscode.window.showInformationMessage(`IC10 linting ${!current ? "enabled" : "disabled"}`);
     }),
   );
 

@@ -1,33 +1,77 @@
-import { memo, useState, useCallback } from "react";
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { memo, useEffect, useState } from "react";
 import { useEditorStore } from "../store";
 import type { Device } from "../types";
 
 const IMAGE_BASE_URL = "https://assets.ic10.dev";
 
+// Port type colors
+const PORT_COLORS: Record<string, string> = {
+  "Power Input": "#f97316",
+  "Power Output": "#f97316",
+  "Power and Data Input": "#f97316",
+  "Power and Data Output": "#f97316",
+  "Data Input": "#3b82f6",
+  "Data Output": "#3b82f6",
+  "Landing Pad Input": "#3b82f6",
+  "Pipe Input": "#22c55e",
+  "Pipe Output": "#22c55e",
+  "Pipe Input 2": "#22c55e",
+  "Pipe Output 2": "#22c55e",
+  "Pipe Liquid Input": "#06b6d4",
+  "Pipe Liquid Output": "#06b6d4",
+  "Pipe Liquid Input 2": "#06b6d4",
+  "Pipe Liquid Output 2": "#06b6d4",
+  "Pipe Waste": "#a855f7",
+  "Chute Input": "#a855f7",
+  "Chute Output": "#a855f7",
+  "Chute Output 2": "#a855f7",
+  Connection: "#6b7280",
+  default: "#6b7280",
+};
+
+function getPortColor(portType: string): string {
+  return PORT_COLORS[portType] || PORT_COLORS.default;
+}
+
 interface DeviceNodeData {
   device: Device;
 }
+
+// Image cache
+const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
 
 function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
   const { device } = data;
   const getDeviceByPrefabName = useEditorStore((s) => s.getDeviceByPrefabName);
   const deviceData = getDeviceByPrefabName(device.PrefabName);
-  const [imageError, setImageError] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
+  const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
+    const url = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
+    if (url && imageCache.has(url)) {
+      return imageCache.get(url)!;
+    }
+    return { loaded: false, error: false };
+  });
 
   const imageUrl = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
   const title = deviceData?.Title || device.PrefabName;
   const hasChip = deviceData?.hasChip || device.chip !== undefined;
-  const deviceConnectCount = deviceData?.deviceConnectCount || 0;
 
-  const handleImageError = useCallback(() => {
-    setImageError(true);
-  }, []);
+  // Preload image
+  useEffect(() => {
+    if (!imageUrl || imageState.loaded || imageState.error) return;
 
-  const handleImageLoad = useCallback(() => {
-    setImageLoaded(true);
-  }, []);
+    const img = new Image();
+    img.onload = () => {
+      setImageState({ loaded: true, error: false });
+      imageCache.set(imageUrl, { loaded: true, error: false });
+    };
+    img.onerror = () => {
+      setImageState({ loaded: false, error: true });
+      imageCache.set(imageUrl, { loaded: false, error: true });
+    };
+    img.src = imageUrl;
+  }, [imageUrl, imageState.loaded, imageState.error]);
 
   return (
     <div
@@ -45,62 +89,71 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
         cursor: "grab",
         transition: "border-color 0.15s, box-shadow 0.15s",
         boxShadow: selected ? "0 0 8px rgba(0, 0, 0, 0.3)" : "none",
+        position: "relative",
       }}
     >
-      {/* Handles for connections */}
-      {deviceConnectCount >= 1 && (
-        <>
+      {/* Port handles - left side (inputs) */}
+      {device.ports
+        .filter((p) => p.port.includes("Input") || p.port === "default")
+        .map((port, index) => (
           <Handle
-            type="target"
-            position={Position.Top}
-            style={{
-              width: "8px",
-              height: "8px",
-              backgroundColor: "var(--vscode-focusBorder)",
-              border: "1px solid var(--vscode-editorWidget-background)",
-            }}
-          />
-          <Handle
-            type="source"
-            position={Position.Bottom}
-            style={{
-              width: "8px",
-              height: "8px",
-              backgroundColor: "var(--vscode-focusBorder)",
-              border: "1px solid var(--vscode-editorWidget-background)",
-            }}
-          />
-        </>
-      )}
-      {deviceConnectCount >= 2 && (
-        <>
-          <Handle
+            key={`left-${port.port}-${index}`}
             type="target"
             position={Position.Left}
-            id="left"
+            id={`port-${port.port}-${index}`}
             style={{
-              width: "8px",
-              height: "8px",
-              backgroundColor: "var(--vscode-focusBorder)",
-              border: "1px solid var(--vscode-editorWidget-background)",
+              width: "10px",
+              height: "10px",
+              backgroundColor: getPortColor(port.port),
+              border: "2px solid var(--vscode-editorWidget-background)",
+              top: `${30 + index * 15}%`,
             }}
+            title={port.port}
           />
+        ))}
+
+      {/* Port handles - right side (outputs) */}
+      {device.ports
+        .filter((p) => p.port.includes("Output"))
+        .map((port, index) => (
           <Handle
+            key={`right-${port.port}-${index}`}
             type="source"
             position={Position.Right}
-            id="right"
+            id={`port-${port.port}-${index}`}
             style={{
-              width: "8px",
-              height: "8px",
-              backgroundColor: "var(--vscode-focusBorder)",
-              border: "1px solid var(--vscode-editorWidget-background)",
+              width: "10px",
+              height: "10px",
+              backgroundColor: getPortColor(port.port),
+              border: "2px solid var(--vscode-editorWidget-background)",
+              top: `${30 + index * 15}%`,
             }}
+            title={port.port}
           />
-        </>
-      )}
+        ))}
+
+      {/* Port handles - bottom (connections) */}
+      {device.ports
+        .filter((p) => p.port === "Connection")
+        .map((port, index) => (
+          <Handle
+            key={`bottom-${port.port}-${index}`}
+            type="source"
+            position={Position.Bottom}
+            id={`port-${port.port}-${index}`}
+            style={{
+              width: "10px",
+              height: "10px",
+              backgroundColor: getPortColor(port.port),
+              border: "2px solid var(--vscode-editorWidget-background)",
+              left: `${50 + index * 20}%`,
+            }}
+            title={port.port}
+          />
+        ))}
 
       {/* Device image */}
-      {imageUrl && !imageError ? (
+      {imageUrl && !imageState.error ? (
         <div
           style={{
             width: "48px",
@@ -113,20 +166,17 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
             overflow: "hidden",
           }}
         >
-          <img
-            src={imageUrl}
-            alt={title}
-            style={{
-              width: imageLoaded ? "100%" : "0",
-              height: imageLoaded ? "100%" : "0",
-              objectFit: "contain",
-              opacity: imageLoaded ? 1 : 0,
-              transition: "opacity 0.2s",
-            }}
-            onError={handleImageError}
-            onLoad={handleImageLoad}
-          />
-          {!imageLoaded && !imageError && (
+          {imageState.loaded ? (
+            <img
+              src={imageUrl}
+              alt={title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+              }}
+            />
+          ) : (
             <div
               style={{
                 width: "24px",
@@ -189,16 +239,37 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
         }}
       >
         <span>ID:{device.id}</span>
-        {hasChip && (
-          <span
-            style={{
-              color: "var(--vscode-terminal-ansiGreen)",
-            }}
-          >
-            CHIP
-          </span>
-        )}
+        {hasChip && <span style={{ color: "var(--vscode-terminal-ansiGreen)" }}>CHIP</span>}
       </div>
+
+      {/* Port type indicator */}
+      {device.ports.length > 0 && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: "2px",
+            left: "2px",
+            right: "2px",
+            display: "flex",
+            justifyContent: "center",
+            gap: "2px",
+            flexWrap: "wrap",
+          }}
+        >
+          {[...new Set(device.ports.map((p) => p.port))].slice(0, 3).map((portType) => (
+            <div
+              key={portType}
+              style={{
+                width: "6px",
+                height: "6px",
+                borderRadius: "50%",
+                backgroundColor: getPortColor(portType),
+              }}
+              title={portType}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Network indicator */}
       {device.ports.some((p) => p.network) && (
@@ -215,13 +286,6 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
           title={`Connected to: ${[...new Set(device.ports.filter((p) => p.network).map((p) => p.network))].join(", ")}`}
         />
       )}
-
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
     </div>
   );
 }

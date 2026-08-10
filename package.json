@@ -60,6 +60,11 @@
           "type": "boolean",
           "default": true,
           "description": "Stop at the first line when debugging IC10"
+        },
+        "ic10.editor.autoOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically open visual editor when .ic.json file is opened"
         }
       }
     },

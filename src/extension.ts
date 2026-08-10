@@ -101,6 +101,30 @@ export function activate(context: vscode.ExtensionContext) {
     }),
   );
 
+  // Auto-open visual editor when .ic.json file is opened
+  context.subscriptions.push(
+    vscode.workspace.onDidOpenTextDocument(async (document) => {
+      if (document.fileName.endsWith(".ic.json")) {
+        const config = vscode.workspace.getConfiguration("ic10");
+        if (config.get<boolean>("editor.autoOpen", false)) {
+          await IC10EditorProvider.openForFile(document.uri);
+        }
+      }
+    }),
+  );
+
+  // Auto-open when switching to .ic.json tab
+  context.subscriptions.push(
+    vscode.window.onDidChangeActiveTextEditor(async (editor) => {
+      if (editor?.document.fileName.endsWith(".ic.json")) {
+        const config = vscode.workspace.getConfiguration("ic10");
+        if (config.get<boolean>("editor.autoOpen", false)) {
+          await IC10EditorProvider.openForFile(editor.document.uri);
+        }
+      }
+    }),
+  );
+
   // Create status bar item
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   statusBarItem.text = "$(code) IC10";

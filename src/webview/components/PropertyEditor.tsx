@@ -1,8 +1,38 @@
-import { useMemo, useState, useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useEditorStore } from "../store";
-import type { Device, DeviceProp, DevicePort, DeviceSlot } from "../types";
+import type { DeviceProp, DeviceSlot, NetworkType } from "../types";
 
 const IMAGE_BASE_URL = "https://assets.ic10.dev";
+
+// Port type to network type mapping
+const PORT_TO_NETWORK: Record<string, NetworkType[]> = {
+  "Power Input": ["power"],
+  "Power Output": ["power"],
+  "Power and Data Input": ["power", "data"],
+  "Power and Data Output": ["power", "data"],
+  "Data Input": ["data"],
+  "Data Output": ["data"],
+  "Landing Pad Input": ["data"],
+  "Pipe Input": ["pipe"],
+  "Pipe Output": ["pipe"],
+  "Pipe Input 2": ["pipe"],
+  "Pipe Output 2": ["pipe"],
+  "Pipe Liquid Input": ["pipeLiquid"],
+  "Pipe Liquid Output": ["pipeLiquid"],
+  "Pipe Liquid Input 2": ["pipeLiquid"],
+  "Pipe Liquid Output 2": ["pipeLiquid"],
+  "Pipe Waste": ["pipe", "pipeLiquid"],
+  "Chute Input": ["chute"],
+  "Chute Output": ["chute"],
+  "Chute Output 2": ["chute"],
+  Connection: ["data", "power", "pipe", "pipeLiquid", "chute"],
+  default: ["data"],
+};
+
+// Get compatible network types for a port
+function getCompatibleNetworkTypes(portType: string): NetworkType[] {
+  return PORT_TO_NETWORK[portType] || PORT_TO_NETWORK.default;
+}
 
 interface PropertyEditorProps {
   deviceId: number;
@@ -16,16 +46,15 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const getDeviceByPrefabName = useEditorStore((s) => s.getDeviceByPrefabName);
 
   const device = useMemo(() => devices.find((d) => d.id === deviceId), [devices, deviceId]);
-  const deviceData = useMemo(() => (device ? getDeviceByPrefabName(device.PrefabName) : undefined), [device, getDeviceByPrefabName]);
+  const deviceData = useMemo(
+    () => (device ? getDeviceByPrefabName(device.PrefabName) : undefined),
+    [device, getDeviceByPrefabName],
+  );
 
   const [activeTab, setActiveTab] = useState<"general" | "ports" | "props" | "slots">("general");
 
   if (!device) {
-    return (
-      <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>
-        Device not found
-      </div>
-    );
+    return <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>Device not found</div>;
   }
 
   const imageUrl = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
@@ -181,7 +210,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {/* Chip assignment */}
             <div>
-              <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", display: "block", marginBottom: "4px" }}>
+              <label
+                style={{
+                  fontSize: "11px",
+                  color: "var(--vscode-descriptionForeground)",
+                  display: "block",
+                  marginBottom: "4px",
+                }}
+              >
                 Assigned Chip:
               </label>
               <select
@@ -220,7 +256,8 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                   <strong>Connections:</strong> {deviceData.deviceConnectCount}
                 </div>
                 <div style={{ marginBottom: "4px" }}>
-                  <strong>Memory:</strong> {deviceData.hasMemory ? `${deviceData.memorySize || 0} (${deviceData.memoryAccess})` : "None"}
+                  <strong>Memory:</strong>{" "}
+                  {deviceData.hasMemory ? `${deviceData.memorySize || 0} (${deviceData.memoryAccess})` : "None"}
                 </div>
                 <div style={{ marginBottom: "4px" }}>
                   <strong>Tags:</strong> {deviceData.tags.join(", ")}
@@ -247,7 +284,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                   backgroundColor: "var(--vscode-editor-background)",
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "8px",
+                  }}
+                >
                   <span style={{ fontWeight: 600, fontSize: "12px" }}>{port.port}</span>
                   <button
                     onClick={() => {
@@ -286,12 +330,22 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                     }}
                   >
                     <option value="">Unassigned</option>
-                    {networks.map((net) => (
-                      <option key={net.id} value={net.id}>
-                        {net.id} ({net.type})
-                      </option>
-                    ))}
+                    {networks
+                      .filter((net) => getCompatibleNetworkTypes(port.port).includes(net.type))
+                      .map((net) => (
+                        <option key={net.id} value={net.id}>
+                          {net.id} ({net.type})
+                        </option>
+                      ))}
                   </select>
+                  {port.network &&
+                    !getCompatibleNetworkTypes(port.port).includes(
+                      networks.find((n) => n.id === port.network)?.type as NetworkType,
+                    ) && (
+                      <div style={{ fontSize: "9px", color: "var(--vscode-errorForeground)", marginTop: "2px" }}>
+                        Incompatible network type
+                      </div>
+                    )}
                 </div>
               </div>
             ))}
@@ -340,7 +394,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                     backgroundColor: "var(--vscode-editor-background)",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "4px",
+                    }}
+                  >
                     <span style={{ fontWeight: 600, fontSize: "12px" }}>{prop.name}</span>
                     <button
                       onClick={() => handleRemoveProp(index)}
@@ -413,7 +474,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                   backgroundColor: "var(--vscode-editor-background)",
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "4px",
+                  }}
+                >
                   <span style={{ fontWeight: 600, fontSize: "12px" }}>Slot {slot.index}</span>
                   <button
                     onClick={() => handleRemoveSlot(index)}

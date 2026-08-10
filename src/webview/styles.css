@@ -87,31 +87,31 @@ button:focus-visible {
 
 /* React Flow overrides */
 .react-flow__node {
-  border: none !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  padding: 0 !important;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
 }
 
 .react-flow__node.selected {
-  border: none !important;
-  box-shadow: none !important;
+  border: none;
+  box-shadow: none;
 }
 
 .react-flow__handle {
-  width: 8px !important;
-  height: 8px !important;
-  border: 2px solid var(--vscode-focusBorder) !important;
-  background: var(--vscode-editorWidget-background) !important;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--vscode-focusBorder);
+  background: var(--vscode-editorWidget-background);
 }
 
 .react-flow__handle:hover {
-  background: var(--vscode-focusBorder) !important;
+  background: var(--vscode-focusBorder);
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: var(--vscode-focusBorder) !important;
-  stroke-width: 3 !important;
+  stroke: var(--vscode-focusBorder);
+  stroke-width: 3;
 }
 
 .react-flow__controls {
@@ -119,24 +119,24 @@ button:focus-visible {
 }
 
 .react-flow__controls button {
-  background-color: var(--vscode-editorWidget-background) !important;
-  border-color: var(--vscode-widget-border) !important;
-  color: var(--vscode-foreground) !important;
-  fill: var(--vscode-foreground) !important;
+  background-color: var(--vscode-editorWidget-background);
+  border-color: var(--vscode-widget-border);
+  color: var(--vscode-foreground);
+  fill: var(--vscode-foreground);
 }
 
 .react-flow__controls button:hover {
-  background-color: var(--vscode-list-hoverBackground) !important;
+  background-color: var(--vscode-list-hoverBackground);
 }
 
 .react-flow__controls button svg {
-  fill: var(--vscode-foreground) !important;
+  fill: var(--vscode-foreground);
 }
 
 .react-flow__minimap {
-  background-color: var(--vscode-editorWidget-background) !important;
-  border: 1px solid var(--vscode-widget-border) !important;
-  border-radius: 4px !important;
+  background-color: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
 }
 
 /* Animation for loading states */

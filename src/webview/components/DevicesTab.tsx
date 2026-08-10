@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useEditorStore } from "../store";
 import type { DeviceData } from "../types";
 
@@ -86,7 +86,9 @@ export function DevicesTab() {
           onClick={() => setShowCatalog(!showCatalog)}
           style={{
             padding: "4px 8px",
-            backgroundColor: showCatalog ? "var(--vscode-button-secondaryBackground)" : "var(--vscode-button-background)",
+            backgroundColor: showCatalog
+              ? "var(--vscode-button-secondaryBackground)"
+              : "var(--vscode-button-background)",
             color: showCatalog ? "var(--vscode-button-secondaryForeground)" : "var(--vscode-button-foreground)",
             border: `1px solid ${showCatalog ? "var(--vscode-button-secondaryBorder)" : "var(--vscode-button-border)"}`,
             borderRadius: "2px",
@@ -149,7 +151,8 @@ export function DevicesTab() {
                 onClick={() => setFilterTag(tag === filterTag ? "" : tag)}
                 style={{
                   padding: "2px 6px",
-                  backgroundColor: tag === filterTag ? "var(--vscode-focusBorder)" : "var(--vscode-button-secondaryBackground)",
+                  backgroundColor:
+                    tag === filterTag ? "var(--vscode-focusBorder)" : "var(--vscode-button-secondaryBackground)",
                   color: tag === filterTag ? "#fff" : "var(--vscode-button-secondaryForeground)",
                   border: "none",
                   borderRadius: "2px",
@@ -173,7 +176,14 @@ export function DevicesTab() {
             }}
           >
             {filteredCatalog.length === 0 ? (
-              <div style={{ padding: "12px", textAlign: "center", color: "var(--vscode-descriptionForeground)", fontSize: "11px" }}>
+              <div
+                style={{
+                  padding: "12px",
+                  textAlign: "center",
+                  color: "var(--vscode-descriptionForeground)",
+                  fontSize: "11px",
+                }}
+              >
                 No devices found
               </div>
             ) : (
@@ -211,7 +221,9 @@ export function DevicesTab() {
                     }}
                   />
                   <div style={{ flex: 1, overflow: "hidden" }}>
-                    <div style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div
+                      style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                    >
                       {item.Title}
                     </div>
                     <div style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)" }}>
@@ -262,7 +274,9 @@ export function DevicesTab() {
                   padding: "8px",
                   border: `1px solid ${isSelected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,
                   borderRadius: "4px",
-                  backgroundColor: isSelected ? "var(--vscode-list-activeSelectionBackground)" : "var(--vscode-editor-background)",
+                  backgroundColor: isSelected
+                    ? "var(--vscode-list-activeSelectionBackground)"
+                    : "var(--vscode-editor-background)",
                   cursor: "pointer",
                   transition: "background-color 0.15s",
                 }}
@@ -285,7 +299,15 @@ export function DevicesTab() {
                   }}
                 >
                   <div style={{ flex: 1, overflow: "hidden" }}>
-                    <div style={{ fontWeight: 600, fontSize: "12px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <div
+                      style={{
+                        fontWeight: 600,
+                        fontSize: "12px",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
                       {device.PrefabName}
                     </div>
                     <div style={{ fontSize: "10px", color: "var(--vscode-descriptionForeground)" }}>

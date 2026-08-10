@@ -118,9 +118,7 @@ export function ChipsTab() {
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)" }}>
-                    File path:
-                  </label>
+                  <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)" }}>File path:</label>
                   <input
                     type="text"
                     value={chip.file || ""}

@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useEditorStore } from "../store";
 import type { NetworkType } from "../types";
 
@@ -14,7 +14,7 @@ export function NetworksTab() {
   const networks = useEditorStore((s) => s.environment.networks);
   const devices = useEditorStore((s) => s.environment.devices);
   const addNetwork = useEditorStore((s) => s.addNetwork);
-  const updateNetwork = useEditorStore((s) => s.updateNetwork);
+  const _updateNetwork = useEditorStore((s) => s.updateNetwork);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
@@ -102,7 +102,9 @@ export function NetworksTab() {
                   padding: "8px",
                   border: `1px solid ${isSelected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,
                   borderRadius: "4px",
-                  backgroundColor: isSelected ? "var(--vscode-list-activeSelectionBackground)" : "var(--vscode-editor-background)",
+                  backgroundColor: isSelected
+                    ? "var(--vscode-list-activeSelectionBackground)"
+                    : "var(--vscode-editor-background)",
                   cursor: "pointer",
                   transition: "background-color 0.15s",
                 }}

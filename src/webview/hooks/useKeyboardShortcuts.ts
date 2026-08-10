@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useEditorStore } from "../store";
 import { getVsCodeApi } from "../vscode";
 
@@ -6,7 +6,7 @@ export function useKeyboardShortcuts() {
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const removeDevice = useEditorStore((s) => s.removeDevice);
-  const removeChip = useEditorStore((s) => s.removeChip);
+  const _removeChip = useEditorStore((s) => s.removeChip);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const environment = useEditorStore((s) => s.environment);
@@ -15,7 +15,10 @@ export function useKeyboardShortcuts() {
     (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       const isInputFocused =
-        target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable;
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable;
 
       // Don't handle shortcuts when typing in inputs
       if (isInputFocused) {
@@ -76,7 +79,10 @@ export function useKeyboardShortcuts() {
       }
 
       // Ctrl+Shift+Z or Ctrl+Y - Redo (placeholder)
-      if (((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === "z") || ((event.ctrlKey || event.metaKey) && event.key === "y")) {
+      if (
+        ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === "z") ||
+        ((event.ctrlKey || event.metaKey) && event.key === "y")
+      ) {
         // Redo not implemented yet
         return;
       }
@@ -116,7 +122,7 @@ export function useKeyboardShortcuts() {
         setSelectedNode(`device-${devices[nextIndex].id}`);
       }
     },
-    [toggleSidePanel, selectedNodeId, removeDevice, removeChip, removeNetwork, setSelectedNode, environment],
+    [toggleSidePanel, selectedNodeId, removeDevice, removeNetwork, setSelectedNode, environment],
   );
 
   useEffect(() => {

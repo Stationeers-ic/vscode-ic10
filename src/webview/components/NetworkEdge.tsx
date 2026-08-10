@@ -1,5 +1,5 @@
+import { BaseEdge, type EdgeProps, getBezierPath } from "@xyflow/react";
 import { memo, useMemo } from "react";
-import { BaseEdge, getBezierPath, type EdgeProps } from "@xyflow/react";
 import { useEditorStore } from "../store";
 
 const NETWORK_COLORS: Record<string, string> = {

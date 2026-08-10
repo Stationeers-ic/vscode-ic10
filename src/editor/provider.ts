@@ -1,6 +1,6 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import * as vscode from "vscode";
-import * as path from "path";
-import * as fs from "fs";
 
 export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
   public static readonly viewType = "ic10EnvironmentEditor";
@@ -18,9 +18,9 @@ export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
     return disposable;
   }
 
-  public async deserializeWebviewPanel(webviewPanel: vscode.WebviewPanel, state: unknown): Promise<void> {
+  public async deserializeWebviewPanel(webviewPanel: vscode.WebviewPanel, _state: unknown): Promise<void> {
     const document = vscode.window.activeTextEditor?.document;
-    if (document && document.fileName.endsWith(".ic.json")) {
+    if (document?.fileName.endsWith(".ic.json")) {
       await IC10EditorPanel.createOrShow(IC10EditorProvider.extensionUri, webviewPanel, document.uri);
     }
   }
@@ -34,16 +34,11 @@ export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
       return;
     }
 
-    const panel = vscode.window.createWebviewPanel(
-      IC10EditorProvider.viewType,
-      "IC10 Environment Editor",
-      column,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-        localResourceRoots: [vscode.Uri.joinPath(vscode.Uri.file(path.resolve(__dirname, "../..")), "out", "webview")],
-      },
-    );
+    const panel = vscode.window.createWebviewPanel(IC10EditorProvider.viewType, "IC10 Environment Editor", column, {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [vscode.Uri.joinPath(vscode.Uri.file(path.resolve(__dirname, "../..")), "out", "webview")],
+    });
 
     await IC10EditorPanel.createOrShow(IC10EditorProvider.extensionUri, panel, uri);
   }
@@ -53,7 +48,6 @@ class IC10EditorPanel {
   public static currentPanel: IC10EditorPanel | undefined;
 
   public readonly panel: vscode.WebviewPanel;
-  private readonly extensionUri: vscode.Uri;
   private disposables: vscode.Disposable[] = [];
   private currentFile: vscode.Uri | undefined;
 
@@ -155,12 +149,8 @@ class IC10EditorPanel {
   }
 
   private static getHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
-    const scriptUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(extensionUri, "out", "webview", "webview.js"),
-    );
-    const styleUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(extensionUri, "out", "webview", "assets", "index.css"),
-    );
+    const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "out", "webview", "webview.js"));
+    const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "out", "webview", "assets", "index.css"));
 
     return `<!DOCTYPE html>
 <html lang="en">

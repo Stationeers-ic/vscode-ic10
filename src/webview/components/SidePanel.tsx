@@ -273,7 +273,14 @@ function NetworkDetails({ networkId }: { networkId: string }) {
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       {/* Network ID */}
       <div>
-        <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", display: "block", marginBottom: "4px" }}>
+        <label
+          style={{
+            fontSize: "11px",
+            color: "var(--vscode-descriptionForeground)",
+            display: "block",
+            marginBottom: "4px",
+          }}
+        >
           Network ID:
         </label>
         <input
@@ -294,7 +301,14 @@ function NetworkDetails({ networkId }: { networkId: string }) {
 
       {/* Network Type */}
       <div>
-        <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", display: "block", marginBottom: "4px" }}>
+        <label
+          style={{
+            fontSize: "11px",
+            color: "var(--vscode-descriptionForeground)",
+            display: "block",
+            marginBottom: "4px",
+          }}
+        >
           Type:
         </label>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -308,7 +322,9 @@ function NetworkDetails({ networkId }: { networkId: string }) {
           />
           <select
             value={network.type}
-            onChange={(e) => updateNetwork(network.id, { type: e.target.value as "data" | "power" | "pipe" | "pipeLiquid" | "chute" })}
+            onChange={(e) =>
+              updateNetwork(network.id, { type: e.target.value as "data" | "power" | "pipe" | "pipeLiquid" | "chute" })
+            }
             style={{
               flex: 1,
               padding: "6px 8px",
@@ -330,7 +346,14 @@ function NetworkDetails({ networkId }: { networkId: string }) {
 
       {/* Connected devices */}
       <div>
-        <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", display: "block", marginBottom: "4px" }}>
+        <label
+          style={{
+            fontSize: "11px",
+            color: "var(--vscode-descriptionForeground)",
+            display: "block",
+            marginBottom: "4px",
+          }}
+        >
           Connected Devices ({connectedDevices.length}):
         </label>
         {connectedDevices.length === 0 ? (

@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { Builer } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
 
 export class IC10EditorProvider implements vscode.WebviewPanelSerializer {
@@ -51,6 +52,7 @@ class IC10EditorPanel {
   private readonly extensionUri: vscode.Uri;
   private disposables: vscode.Disposable[] = [];
   private currentFile: vscode.Uri | undefined;
+  private currentBuilder: Builer | undefined;
 
   public static async createOrShow(
     extensionUri: vscode.Uri,
@@ -105,8 +107,22 @@ class IC10EditorPanel {
 
     try {
       const content = fs.readFileSync(this.currentFile.fsPath, "utf-8");
-      const environment = JSON.parse(content);
-      this.panel.webview.postMessage({ type: "loadEnvironment", environment });
+      const rawEnv = JSON.parse(content);
+
+      // Transform .ic.json format to Builder format
+      // Replace 'file' field with 'code' field in chips
+      const envForBuilder = this.transformFileToCode(rawEnv);
+
+      // Create Builder instance
+      this.currentBuilder = Builer.from(JSON.stringify(envForBuilder));
+
+      // Get data from Builder
+      const environment = this.currentBuilder.toData();
+
+      // Transform back to .ic.json format for webview (code → file)
+      const environmentForWebview = this.transformCodeToFile(environment, rawEnv);
+
+      this.panel.webview.postMessage({ type: "loadEnvironment", environment: environmentForWebview });
     } catch (error) {
       console.error("Failed to load environment:", error);
       this.panel.webview.postMessage({
@@ -120,12 +136,95 @@ class IC10EditorPanel {
     if (!this.currentFile) return;
 
     try {
-      const content = JSON.stringify(environment, null, 2);
+      const envData = environment as {
+        version: number;
+        chips: Array<{ id: number; file?: string; code?: string }>;
+        devices: unknown[];
+        networks: unknown[];
+      };
+
+      // Transform .ic.json format to Builder format
+      const envForBuilder = this.transformFileToCode(envData);
+
+      // Create Builder from modified data
+      const builder = Builer.from(JSON.stringify(envForBuilder));
+
+      // Get JSON from Builder
+      const jsonStr = builder.toJson();
+      const savedEnv = JSON.parse(jsonStr);
+
+      // Transform back to .ic.json format (code → file)
+      const envToSave = this.transformCodeToFile(savedEnv, envData);
+
+      // Write to file
+      const content = JSON.stringify(envToSave, null, 2);
       fs.writeFileSync(this.currentFile.fsPath, content, "utf-8");
+
+      this.panel.webview.postMessage({ type: "saveComplete", success: true });
     } catch (error) {
       console.error("Failed to save environment:", error);
       vscode.window.showErrorMessage("Failed to save environment file");
+      this.panel.webview.postMessage({ type: "saveComplete", success: false, error: String(error) });
     }
+  }
+
+  /**
+   * Transform .ic.json format (with 'file' field) to Builder format (with 'code' field)
+   */
+  private transformFileToCode(env: Record<string, unknown>): Record<string, unknown> {
+    const chips = (env.chips as Array<Record<string, unknown>> || []).map((chip) => {
+      const chipData = { ...chip };
+      if (chipData.file && typeof chipData.file === "string") {
+        // Read the .ic10 file content
+        const filePath = path.resolve(path.dirname(this.currentFile?.fsPath || ""), chipData.file as string);
+        if (fs.existsSync(filePath)) {
+          chipData.code = fs.readFileSync(filePath, "utf-8");
+        } else {
+          chipData.code = "";
+        }
+        delete chipData.file;
+      }
+      return chipData;
+    });
+
+    return {
+      version: env.version,
+      chips,
+      devices: env.devices || [],
+      networks: env.networks || [],
+    };
+  }
+
+  /**
+   * Transform Builder format (with 'code' field) back to .ic.json format (with 'file' field)
+   */
+  private transformCodeToFile(
+    env: Record<string, unknown>,
+    originalEnv: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const originalChips = (originalEnv.chips as Array<Record<string, unknown>> || []);
+    const chips = (env.chips as Array<Record<string, unknown>> || []).map((chip, index) => {
+      const chipData = { ...chip };
+      if (chipData.code && typeof chipData.code === "string") {
+        // Get original file path or generate one
+        const originalChip = originalChips[index];
+        if (originalChip?.file) {
+          chipData.file = originalChip.file;
+        } else {
+          // Generate a default file name
+          chipData.file = `chip${chipData.id || index + 1}.ic10`;
+        }
+        delete chipData.code;
+      }
+      return chipData;
+    });
+
+    return {
+      version: env.version,
+      chips,
+      devices: env.devices || [],
+      networks: env.networks || [],
+    };
   }
 
   private async sendDeviceCatalog(): Promise<void> {

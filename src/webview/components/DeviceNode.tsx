@@ -3,8 +3,6 @@ import { memo, useEffect, useState } from "react";
 import { useEditorStore } from "../store";
 import type { Device } from "../types";
 
-const IMAGE_BASE_URL = "https://assets.ic10.dev";
-
 // Port type colors
 const PORT_COLORS: Record<string, string> = {
   "Power Input": "#f97316",
@@ -48,14 +46,14 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const getDeviceByPrefabName = useEditorStore((s) => s.getDeviceByPrefabName);
   const deviceData = getDeviceByPrefabName(device.PrefabName);
   const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
-    const url = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
+    const url = deviceData?.image || null;
     if (url && imageCache.has(url)) {
       return imageCache.get(url) ?? { loaded: false, error: false };
     }
     return { loaded: false, error: false };
   });
 
-  const imageUrl = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
+  const imageUrl = deviceData?.image || null;
   const title = deviceData?.Title || device.PrefabName;
   const hasChip = deviceData?.hasChip || device.chip !== undefined;
 

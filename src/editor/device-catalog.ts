@@ -1,5 +1,5 @@
-import { DEVICES, DevicePorts } from "@stationeers-ic/ic10";
 import type { PortType } from "@stationeers-ic/ic10";
+import { DEVICES, DevicePorts } from "@stationeers-ic/ic10";
 
 const IMAGE_BASE_URL = "https://assets.ic10.dev";
 

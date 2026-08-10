@@ -38,9 +38,7 @@ export function DevicesTab() {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
-        (d) =>
-          d.title.toLowerCase().includes(query) ||
-          d.prefabName.toLowerCase().includes(query),
+        (d) => d.title.toLowerCase().includes(query) || d.prefabName.toLowerCase().includes(query),
       );
     }
 

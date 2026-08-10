@@ -100,7 +100,7 @@ const translations: Record<Lang, GuideStrings> = {
     quickStartStep2desc: "The extension automatically highlights syntax and shows errors.",
     quickStartStep3: "Generate environment",
     quickStartStep3desc:
-      "Click the <code>$(file-add)</code> icon in the editor title or use <code>IC10: Generate Environment</code> command. This creates a <code>.ic.json</code> file with device configuration.",
+      "Use the <strong>IC10: Generate Environment</strong> command from the context menu or command palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>). This creates a <code>.ic.json</code> file with device configuration.",
     quickStartStep4: "Debug",
     quickStartStep4desc: 'Press <span class="kbd">F5</span> and select <strong>IC10: Launch</strong>.',
     features: "Features",
@@ -185,7 +185,7 @@ const translations: Record<Lang, GuideStrings> = {
     quickStartStep2desc: "Расширение автоматически подсветит синтаксис и покажет ошибки.",
     quickStartStep3: "Создайте окружение",
     quickStartStep3desc:
-      "Нажмите иконку <code>$(file-add)</code> в заголовке редактора или используйте команду <code>IC10: Generate Environment</code>. Это создаст файл <code>.ic.json</code> с конфигурацией устройств.",
+      "Используйте команду <strong>IC10: Generate Environment</strong> из контекстного меню или палитры команд (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>). Это создаст файл <code>.ic.json</code> с конфигурацией устройств.",
     quickStartStep4: "Отладка",
     quickStartStep4desc: 'Нажмите <span class="kbd">F5</span> и выберите <strong>IC10: Launch</strong>.',
     features: "Возможности",

@@ -1,27 +1,22 @@
-// Hover provider - shows instruction documentation on hover
-import { INSTRUCTIONS } from "@stationeers-ic/ic10";
-import type { Hover, MarkupContent, TextDocumentPositionParams } from "vscode-languageserver";
+// Enhanced hover provider - shows documentation for instructions, aliases, constants, properties, registers
+import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
+import type { Hover, TextDocumentPositionParams } from "vscode-languageserver";
 import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import type { AnalyzeResult } from "./ic10-analyzer";
 
-// Cast INSTRUCTIONS to allow string indexing
 const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
 
-// Parse example string to extract argument info
-// Example: "add r? a(r?|num) b(r?|num)" → [{ name: "a", types: ["register", "number"] }]
 function parseExampleArgs(example: string): { name: string; types: string[] }[] {
   const parts = example.split(/\s+/);
   if (parts.length < 2) return [];
 
   const args: { name: string; types: string[] }[] = [];
-
-  // Skip instruction name (first part)
   for (let i = 1; i < parts.length; i++) {
     const part = parts[i];
     const match = part.match(/^([a-zA-Z_]\w*)?\((.+)\)$/);
 
     if (match) {
-      // Named argument with types: "a(r?|num)"
       const name = match[1] || `arg${i}`;
       const types = match[2].split("|").map((t) => {
         switch (t) {
@@ -41,47 +36,33 @@ function parseExampleArgs(example: string): { name: string; types: string[] }[] 
       });
       args.push({ name, types });
     } else if (part === "r?") {
-      // Plain register
       args.push({ name: `arg${i}`, types: ["register"] });
     } else if (part === "device" || part.startsWith("device")) {
-      // Device reference
       args.push({ name: "device", types: ["device"] });
     } else if (part === "logicType") {
-      // Logic type
       args.push({ name: "logic", types: ["logic type"] });
     } else {
-      // Unknown argument
       args.push({ name: part, types: ["value"] });
     }
   }
-
   return args;
 }
 
-// Build hover content for an instruction
 function buildInstructionHover(name: string): Hover | null {
   const instr = INSTRUCTIONS_MAP[name.toLowerCase()];
   if (!instr) return null;
 
   const args = parseExampleArgs(instr.example);
-
-  // Build markdown content
   const lines: string[] = [];
 
-  // Instruction name as header
   lines.push(`**${instr.name}**`);
-
-  // Description
   lines.push("");
   lines.push(instr.description);
-
-  // Syntax
   lines.push("");
   lines.push("```ic10");
   lines.push(instr.example);
   lines.push("```");
 
-  // Arguments
   if (args.length > 0) {
     lines.push("");
     lines.push("**Arguments:**");
@@ -90,53 +71,184 @@ function buildInstructionHover(name: string): Hover | null {
     }
   }
 
-  const content: MarkupContent = {
-    kind: "markdown",
-    value: lines.join("\n"),
-  };
+  return { contents: { kind: "markdown", value: lines.join("\n") } };
+}
 
+function buildAliasHover(name: string, analysis: AnalyzeResult): Hover | null {
+  const aliasName = Object.keys(analysis.aliases).find((k) => k.toLowerCase() === name.toLowerCase());
+  if (!aliasName) return null;
+
+  const value = analysis.aliases[aliasName];
+  const lines: string[] = [];
+  lines.push(`**alias** \`${aliasName}\``);
+  lines.push("");
+  lines.push(`→ \`${value}\``);
+
+  if (/^d\d+$/.test(value) || value === "db") {
+    lines.push("");
+    lines.push("*Device pin*");
+  } else if (/^r\d+$/.test(value) || value === "sp" || value === "ra") {
+    lines.push("");
+    lines.push("*Register*");
+  }
+
+  return { contents: { kind: "markdown", value: lines.join("\n") } };
+}
+
+function buildDefineHover(name: string, analysis: AnalyzeResult): Hover | null {
+  const defineName = Object.keys(analysis.defines).find((k) => k.toLowerCase() === name.toLowerCase());
+  if (!defineName) return null;
+
+  const value = analysis.defines[defineName];
   return {
-    contents: content,
+    contents: {
+      kind: "markdown",
+      value: `**define** \`${defineName}\`\n\n→ \`${value}\``,
+    },
   };
 }
 
-// Create hover handler function
-export function createHoverHandler(documents: TextDocuments<TextDocument>) {
+function buildLabelHover(name: string, analysis: AnalyzeResult): Hover | null {
+  const labelName = Object.keys(analysis.labels).find((k) => k.toLowerCase() === name.toLowerCase());
+  if (!labelName) return null;
+
+  const lineNum = analysis.labels[labelName];
+  return {
+    contents: {
+      kind: "markdown",
+      value: `**label** \`${labelName}\`\n\n→ line ${lineNum + 1}`,
+    },
+  };
+}
+
+function buildConstantHover(name: string): Hover | null {
+  const constName = Object.keys(CONSTS).find((k) => k.toLowerCase() === name.toLowerCase());
+  if (!constName) return null;
+
+  const value = (CONSTS as Record<string, number>)[constName];
+  const lines: string[] = [];
+  lines.push(`**constant** \`${constName}\``);
+  lines.push("");
+  lines.push(`Value: \`${value}\``);
+  lines.push("");
+  lines.push(`Hex: \`0x${value.toString(16).toUpperCase()}\``);
+
+  return { contents: { kind: "markdown", value: lines.join("\n") } };
+}
+
+function buildPropertyHover(name: string): Hover | null {
+  const propNameLower = name.toLowerCase();
+  let foundLogic: any = null;
+
+  for (const device of Object.values(DEVICES)) {
+    if (device.logics) {
+      for (const logic of device.logics) {
+        if (logic.name.toLowerCase() === propNameLower) {
+          foundLogic = logic;
+          break;
+        }
+      }
+    }
+    if (foundLogic) break;
+  }
+
+  if (!foundLogic) return null;
+
+  const lines: string[] = [];
+  lines.push(`**property** \`${foundLogic.name}\``);
+  lines.push("");
+
+  if (foundLogic.access) lines.push(`Access: \`${foundLogic.access}\``);
+  if (foundLogic.type) lines.push(`Type: \`${foundLogic.type}\``);
+  if (foundLogic.min !== undefined && foundLogic.max !== undefined) {
+    lines.push(`Range: \`${foundLogic.min}\` — \`${foundLogic.max}\``);
+  }
+
+  return { contents: { kind: "markdown", value: lines.join("\n") } };
+}
+
+function buildRegisterHover(name: string, analysis: AnalyzeResult | null): Hover | null {
+  const regLower = name.toLowerCase();
+  if (!/^r\d+$/.test(regLower) && regLower !== "sp" && regLower !== "ra") return null;
+
+  const lines: string[] = [];
+
+  if (analysis) {
+    const aliasName = Object.keys(analysis.aliases).find((k) => {
+      return analysis.aliases[k].toLowerCase() === regLower;
+    });
+    if (aliasName) {
+      lines.push(`**register** \`${name}\``);
+      lines.push("");
+      lines.push(`Alias: \`${aliasName}\``);
+    } else {
+      lines.push(`**register** \`${name}\``);
+    }
+  } else {
+    lines.push(`**register** \`${name}\``);
+  }
+
+  return { contents: { kind: "markdown", value: lines.join("\n") } };
+}
+
+// Create hover handler with analysis cache access
+export function createHoverHandler(
+  documents: TextDocuments<TextDocument>,
+  getAnalysis?: (uri: string) => AnalyzeResult | undefined,
+) {
   return (params: TextDocumentPositionParams): Hover | null => {
     const document = documents.get(params.textDocument.uri);
     if (!document) return null;
 
-    const line = document.getText().split("\n")[params.position.line];
+    const text = document.getText();
+    const lines = text.split("\n");
+    const line = lines[params.position.line];
     if (!line) return null;
 
-    // Get the word at cursor position
     const wordRange = getWordAtPosition(line, params.position.character);
     if (!wordRange) return null;
 
-    const word = line.substring(wordRange.start, wordRange.end).toLowerCase();
+    const word = line.substring(wordRange.start, wordRange.end);
+    const wordLower = word.toLowerCase();
+    const analysis = getAnalysis ? getAnalysis(params.textDocument.uri) : null;
 
-    // Check if it's an instruction
-    return buildInstructionHover(word);
+    // Try each hover type
+    const instrHover = buildInstructionHover(wordLower);
+    if (instrHover) return instrHover;
+
+    const constHover = buildConstantHover(word);
+    if (constHover) return constHover;
+
+    const propHover = buildPropertyHover(word);
+    if (propHover) return propHover;
+
+    if (analysis) {
+      const aliasHover = buildAliasHover(word, analysis);
+      if (aliasHover) return aliasHover;
+
+      const defineHover = buildDefineHover(word, analysis);
+      if (defineHover) return defineHover;
+
+      const labelHover = buildLabelHover(word, analysis);
+      if (labelHover) return labelHover;
+    }
+
+    const regHover = buildRegisterHover(word, analysis ?? null);
+    if (regHover) return regHover;
+
+    return null;
   };
 }
 
-// Get word boundaries at position
 function getWordAtPosition(line: string, character: number): { start: number; end: number } | null {
   if (character < 0 || character >= line.length) return null;
 
-  // Find word boundaries
   let start = character;
   let end = character;
 
-  while (start > 0 && /[a-zA-Z0-9_]/.test(line[start - 1])) {
-    start--;
-  }
-
-  while (end < line.length && /[a-zA-Z0-9_]/.test(line[end])) {
-    end++;
-  }
+  while (start > 0 && /[a-zA-Z0-9_]/.test(line[start - 1])) start--;
+  while (end < line.length && /[a-zA-Z0-9_]/.test(line[end])) end++;
 
   if (start === end) return null;
-
   return { start, end };
 }

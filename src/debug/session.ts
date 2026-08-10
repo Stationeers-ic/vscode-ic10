@@ -11,6 +11,7 @@ export class IC10DebugSession {
   private execToSource: number[] = [];
   private sourceToExec: number[] = [];
   private breakpoints = new Set<number>();
+  private conditionalBreakpoints = new Map<number, string>();
   private finished = false;
   private seenErrorIds = new Set<number>();
   private lastEnv: EnvSchema | null = null;
@@ -123,7 +124,10 @@ export class IC10DebugSession {
 
       // Check breakpoints
       if (this.breakpoints.has(result.line)) {
-        return { line: result.line, stopped: true, env: result.env, errors: result.errors };
+        const condition = this.conditionalBreakpoints.get(result.line);
+        if (!condition || this.evaluateCondition(condition)) {
+          return { line: result.line, stopped: true, env: result.env, errors: result.errors };
+        }
       }
     }
 
@@ -245,16 +249,88 @@ export class IC10DebugSession {
   }
 
   // Breakpoint management
-  setBreakpoint(line: number): void {
+  setBreakpoint(line: number, condition?: string): void {
     this.breakpoints.add(line);
+    if (condition) {
+      this.conditionalBreakpoints.set(line, condition);
+    }
   }
 
   removeBreakpoint(line: number): void {
     this.breakpoints.delete(line);
+    this.conditionalBreakpoints.delete(line);
   }
 
   removeAllBreakpoints(): void {
     this.breakpoints.clear();
+    this.conditionalBreakpoints.clear();
+  }
+
+  // Evaluate a conditional breakpoint expression
+  // Supports: "r0 > 5", "Temperature > 100", "d0.Temperature > 100"
+  private evaluateCondition(condition: string): boolean {
+    try {
+      const match = condition.match(/^\s*(.+?)\s*(==|!=|>=|<=|>|<)\s*(.+?)\s*$/);
+      if (!match) return true; // Unparseable → stop
+
+      const left = this.resolveOperand(match[1]);
+      const op = match[2];
+      const right = this.resolveOperand(match[3]);
+
+      switch (op) {
+        case "==":
+          return left === right;
+        case "!=":
+          return left !== right;
+        case ">":
+          return left > right;
+        case "<":
+          return left < right;
+        case ">=":
+          return left >= right;
+        case "<=":
+          return left <= right;
+        default:
+          return true;
+      }
+    } catch {
+      return true; // Error evaluating → stop
+    }
+  }
+
+  // Resolve an operand to a number value
+  // Supports: registers (r0-r17, sp, ra), numbers, aliases, device properties (d0.PropName or db.PropName)
+  private resolveOperand(token: string): number {
+    const t = token.trim();
+
+    // Register lookup
+    const regs = this.getRegisters();
+    if (t in regs) return regs[t];
+
+    // Device property: d0.Temperature or db:Temperature
+    const devMatch = t.match(/^([a-z]\w*)[.:](.+)$/i);
+    if (devMatch) {
+      const devName = devMatch[1].toLowerCase();
+      const propName = devMatch[2];
+      const devices = this.getDevices();
+      const device = devices[devName] ?? devices[devMatch[1]];
+      if (device && propName in device) {
+        const val = device[propName];
+        if (typeof val === "number") return val;
+        const parsed = Number(val);
+        if (!Number.isNaN(parsed)) return parsed;
+      }
+    }
+
+    // Alias lookup
+    const aliases = this.getAliases();
+    if (t in aliases) return Number(aliases[t]) || 0;
+
+    // Numeric literal (decimal, hex, binary)
+    const parsed = Number(t);
+    if (!Number.isNaN(parsed)) return parsed;
+
+    return 0;
   }
 
   isFinished(): boolean {

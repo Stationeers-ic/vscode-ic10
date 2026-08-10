@@ -1,92 +1,20 @@
 // Context-aware completion provider for IC10 code
 // Uses instruction argumentList() definitions from @stationeers-ic/ic10
-import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
+import { CONSTS } from "@stationeers-ic/ic10";
 import type { CompletionItem, CompletionParams } from "vscode-languageserver";
 import { CompletionItemKind } from "vscode-languageserver";
 import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import {
+  ALL_LOGIC_TYPES,
+  type ArgCalc,
+  DEVICE_PINS,
+  INSTRUCTION_ARG_CALCS,
+  INSTRUCTIONS_MAP,
+  parseLineContext,
+  REGISTERS,
+} from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
-
-// Pre-defined registers (r0-r17, sp, ra)
-const REGISTERS = Array.from({ length: 18 }, (_, i) => `r${i}`).concat(["sp", "ra"]);
-
-// Pre-defined devices (d0-d5, db)
-const DEVICE_PINS = ["d0", "d1", "d2", "d3", "d4", "d5", "db"];
-
-// All LogicType property names from DEVICES
-const ALL_LOGIC_TYPES: string[] = (() => {
-  const props = new Set<string>();
-  for (const device of Object.values(DEVICES)) {
-    if (device.logics) {
-      for (const logic of device.logics) {
-        props.add(logic.name);
-      }
-    }
-  }
-  return Array.from(props).sort();
-})();
-
-// Argument calculator types from @stationeers-ic/ic10
-type ArgCalc =
-  | "registerLink"
-  | "devicePin"
-  | "deviceId"
-  | "devicePinOrId"
-  | "deviceHash"
-  | "logic"
-  | "logicSlot"
-  | "logicBatchMethod"
-  | "logicReagentMode"
-  | "reagentHash"
-  | "anyNumber"
-  | "jumpTarget"
-  | "custom";
-
-// Extract argument calculator types from instruction class source
-function extractArgTypes(cls: { prototype: { argumentList: { toString(): string } } }): ArgCalc[] {
-  const src = cls.prototype.argumentList.toString();
-  const args: ArgCalc[] = [];
-
-  const kMatches = [...src.matchAll(/K\.(\w+)\(/g)];
-  if (kMatches.length > 0) {
-    for (const m of kMatches) {
-      args.push(m[1] as ArgCalc);
-    }
-  } else if (src.includes("canBeAlias") || src.includes("canBeLabel")) {
-    args.push("custom");
-  }
-
-  return args;
-}
-
-// Pre-compute argument types for all instructions
-const INSTRUCTION_ARG_CALCS = new Map<string, ArgCalc[]>();
-const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
-
-// Access the raw instruction classes via the instructions export
-// We use a require-time trick: parse the example strings from INSTRUCTIONS
-// as fallback, and try to extract from the classes at runtime
-function buildArgCalcMap(): void {
-  try {
-    // The 'instructions' export maps name → class constructor
-    const mod = require("@stationeers-ic/ic10");
-    const instrClasses = mod.instructions;
-    if (instrClasses && typeof instrClasses === "object") {
-      for (const [name, cls] of Object.entries(instrClasses)) {
-        if (cls && typeof cls === "function" && cls.prototype?.argumentList) {
-          INSTRUCTION_ARG_CALCS.set(
-            name,
-            extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
-          );
-        }
-      }
-    }
-  } catch {
-    // Fallback: will use example-based parsing
-  }
-}
-
-buildArgCalcMap();
 
 // Get completions for a specific argument calculator type
 function getCompletionsForCalc(calc: ArgCalc, analysis: AnalyzeResult | undefined): CompletionItem[] {
@@ -215,46 +143,6 @@ function getInstructionItems(): CompletionItem[] {
     documentation: instr.description,
   }));
   return instructionItems;
-}
-
-// Parse line context to determine instruction and argument position
-function parseLineContext(
-  lineText: string,
-  character: number,
-): {
-  instruction: string | null;
-  argIndex: number;
-  partialWord: string;
-} {
-  const beforeCursor = lineText.substring(0, character);
-  const trimmed = beforeCursor.trimStart();
-
-  // Skip label definitions (name: ...)
-  if (/^\w+\s*:/.test(trimmed)) {
-    const afterLabel = trimmed.replace(/^\w+\s*:\s*/, "");
-    if (afterLabel.length === 0) {
-      return { instruction: null, argIndex: 0, partialWord: "" };
-    }
-    return parseLineContext(afterLabel, afterLabel.length);
-  }
-
-  const parts = trimmed.split(/\s+/);
-
-  if (parts.length === 0 || (parts.length === 1 && !beforeCursor.endsWith(" ") && !trimmed.endsWith(" "))) {
-    return {
-      instruction: null,
-      argIndex: 0,
-      partialWord: parts[0] || "",
-    };
-  }
-
-  const instruction = parts[0].toLowerCase();
-  const argIndex = beforeCursor.endsWith(" ") || trimmed.endsWith(" ") ? parts.length - 1 : parts.length - 2;
-  const normalizedArgIndex = Math.max(1, argIndex);
-
-  const partialWord = beforeCursor.endsWith(" ") || trimmed.endsWith(" ") ? "" : parts[parts.length - 1] || "";
-
-  return { instruction, argIndex: normalizedArgIndex, partialWord };
 }
 
 // Create context-aware completion handler

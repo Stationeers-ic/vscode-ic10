@@ -1,101 +1,10 @@
 // Enhanced hover provider - shows documentation for instructions, aliases, constants, properties, registers
-import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
+import { CONSTS, DEVICES } from "@stationeers-ic/ic10";
 import type { Hover, TextDocumentPositionParams } from "vscode-languageserver";
 import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import { getWordAtPosition, INSTRUCTION_ARG_CALCS, INSTRUCTIONS_MAP, parseLineContext } from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
-
-const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
-
-// Argument calculator types from @stationeers-ic/ic10
-type ArgCalc =
-  | "registerLink"
-  | "devicePin"
-  | "deviceId"
-  | "devicePinOrId"
-  | "deviceHash"
-  | "logic"
-  | "logicSlot"
-  | "logicBatchMethod"
-  | "logicReagentMode"
-  | "reagentHash"
-  | "anyNumber"
-  | "jumpTarget"
-  | "custom";
-
-// Extract argument calculator types from instruction class source
-function extractArgTypes(cls: { prototype: { argumentList: { toString(): string } } }): ArgCalc[] {
-  const src = cls.prototype.argumentList.toString();
-  const args: ArgCalc[] = [];
-
-  const kMatches = [...src.matchAll(/K\.(\w+)\(/g)];
-  if (kMatches.length > 0) {
-    for (const m of kMatches) {
-      args.push(m[1] as ArgCalc);
-    }
-  } else if (src.includes("canBeAlias") || src.includes("canBeLabel")) {
-    args.push("custom");
-  }
-
-  return args;
-}
-
-// Pre-compute argument types for all instructions
-const INSTRUCTION_ARG_CALCS = new Map<string, ArgCalc[]>();
-
-function buildArgCalcMap(): void {
-  try {
-    const mod = require("@stationeers-ic/ic10");
-    const instrClasses = mod.instructions;
-    if (instrClasses && typeof instrClasses === "object") {
-      for (const [name, cls] of Object.entries(instrClasses)) {
-        if (cls && typeof cls === "function" && cls.prototype?.argumentList) {
-          INSTRUCTION_ARG_CALCS.set(
-            name,
-            extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
-          );
-        }
-      }
-    }
-  } catch {
-    // Fallback: will use example-based parsing
-  }
-}
-
-buildArgCalcMap();
-
-// Parse line context to determine instruction and argument position
-function parseLineContext(
-  lineText: string,
-  character: number,
-): {
-  instruction: string | null;
-  argIndex: number;
-} {
-  const beforeCursor = lineText.substring(0, character);
-  const trimmed = beforeCursor.trimStart();
-
-  // Skip label definitions (name: ...)
-  if (/^\w+\s*:/.test(trimmed)) {
-    const afterLabel = trimmed.replace(/^\w+\s*:\s*/, "");
-    if (afterLabel.length === 0) {
-      return { instruction: null, argIndex: 0 };
-    }
-    return parseLineContext(afterLabel, afterLabel.length);
-  }
-
-  const parts = trimmed.split(/\s+/);
-
-  if (parts.length === 0 || (parts.length === 1 && !beforeCursor.endsWith(" ") && !trimmed.endsWith(" "))) {
-    return { instruction: null, argIndex: 0 };
-  }
-
-  const instruction = parts[0].toLowerCase();
-  const argIndex = beforeCursor.endsWith(" ") || trimmed.endsWith(" ") ? parts.length - 1 : parts.length - 2;
-  const normalizedArgIndex = Math.max(1, argIndex);
-
-  return { instruction, argIndex: normalizedArgIndex };
-}
 
 // Check if the current position is in a property argument context
 function isPropertyContext(lineText: string, character: number): boolean {
@@ -383,17 +292,4 @@ export function createHoverHandler(
 
     return null;
   };
-}
-
-function getWordAtPosition(line: string, character: number): { start: number; end: number } | null {
-  if (character < 0 || character >= line.length) return null;
-
-  let start = character;
-  let end = character;
-
-  while (start > 0 && /[a-zA-Z0-9_.]/.test(line[start - 1])) start--;
-  while (end < line.length && /[a-zA-Z0-9_.]/.test(line[end])) end++;
-
-  if (start === end) return null;
-  return { start, end };
 }

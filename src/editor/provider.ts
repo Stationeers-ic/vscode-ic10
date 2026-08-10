@@ -59,7 +59,6 @@ export class IC10EditorPanel {
   }
 
   public readonly panel: vscode.WebviewPanel;
-  private readonly extensionUri: vscode.Uri;
   private disposables: vscode.Disposable[] = [];
   private currentFile: vscode.Uri | undefined;
   private currentBuilder: Builer | undefined;

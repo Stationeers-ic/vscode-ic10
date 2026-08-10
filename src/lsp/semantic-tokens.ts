@@ -1,22 +1,8 @@
-import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 // Semantic tokens provider - converts analysis results to LSP semantic tokens
 // Used for syntax highlighting in VS Code
 import { SemanticTokensBuilder } from "vscode-languageserver/node";
+import { INSTRUCTION_SET, isDevicePin, isNumber, isRegister, isStringFunction, PROPERTIES_SET } from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
-
-// Pre-computed lookup sets for fast token classification
-const INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
-
-const PROPERTIES_SET = new Set<string>();
-for (const device of Object.values(DEVICES)) {
-  if (device.logics) {
-    for (const logic of device.logics) {
-      PROPERTIES_SET.add(logic.name.toLowerCase());
-    }
-  }
-}
-
-const _CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
 // Token type indices matching the legend in server.ts
 const TOKEN = {
@@ -114,24 +100,19 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
       if (aliases.has(argLower)) {
         // Alias reference (from analysis)
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.ALIAS, MODIFIER.DECLARATION);
-      } else if (/^r\d+$/.test(argLower) || argLower === "sp" || argLower === "ra") {
+      } else if (isRegister(argLower)) {
         // Register (r0-r17, sp, ra)
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.REGISTER, 0);
-      } else if (
-        /^d\d+$/.test(argLower) ||
-        argLower === "db" ||
-        /^dr\d+$/.test(argLower) ||
-        /^drr\d+$/.test(argLower)
-      ) {
+      } else if (isDevicePin(argLower)) {
         // Device (d0-d5, db, drN, drrN)
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.DEVICE, 0);
       } else if (PROPERTIES_SET.has(argLower)) {
         // Device property
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.PROPERTY, 0);
-      } else if (/^\d+(\.\d+)?$/.test(arg) || /^\$[0-9a-fA-F]+$/i.test(arg) || /^%[01]+$/.test(arg)) {
+      } else if (isNumber(arg)) {
         // Number (decimal, hex $FF, binary %1010)
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.NUMBER, 0);
-      } else if (/^HASH\(/i.test(arg) || /^STR\(/i.test(arg)) {
+      } else if (isStringFunction(arg)) {
         // String function call
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.STRING, 0);
       }

@@ -1,3 +1,4 @@
+import { escapeRegex, getWordAtTextPosition } from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
 
 export interface SymbolLocation {
@@ -12,55 +13,8 @@ export interface ResolvedSymbol {
   definitionLine: number;
 }
 
-// Find the word at a given position in text
-export function getWordAtPosition(text: string, line: number, character: number): string | null {
-  const lines = text.split("\n");
-  if (line < 0 || line >= lines.length) return null;
-
-  const lineText = lines[line];
-  if (character < 0 || character >= lineText.length) return null;
-
-  let start = character;
-  let end = character;
-
-  while (start > 0 && /[a-zA-Z0-9_]/.test(lineText[start - 1])) {
-    start--;
-  }
-
-  while (end < lineText.length && /[a-zA-Z0-9_]/.test(lineText[end])) {
-    end++;
-  }
-
-  if (start === end) return null;
-  return lineText.substring(start, end);
-}
-
-// Get word range at position
-export function getWordRangeAtPosition(
-  text: string,
-  line: number,
-  character: number,
-): { start: number; end: number } | null {
-  const lines = text.split("\n");
-  if (line < 0 || line >= lines.length) return null;
-
-  const lineText = lines[line];
-  if (character < 0 || character >= lineText.length) return null;
-
-  let start = character;
-  let end = character;
-
-  while (start > 0 && /[a-zA-Z0-9_]/.test(lineText[start - 1])) {
-    start--;
-  }
-
-  while (end < lineText.length && /[a-zA-Z0-9_]/.test(lineText[end])) {
-    end++;
-  }
-
-  if (start === end) return null;
-  return { start, end };
-}
+// Re-export for backward compatibility
+export const getWordAtPosition = getWordAtTextPosition;
 
 // Resolve what symbol is at the cursor position
 export function resolveSymbolAtPosition(
@@ -200,11 +154,6 @@ export function findAllReferencesWithDefinition(
   }
 
   return locations;
-}
-
-// Escape string for use in regex
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 // Levenshtein distance for "Did you mean?" suggestions

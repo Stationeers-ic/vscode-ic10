@@ -1,16 +1,12 @@
 // Code Actions provider - quick fixes and refactoring suggestions
-import { CONSTS, INSTRUCTIONS } from "@stationeers-ic/ic10";
+import { INSTRUCTIONS } from "@stationeers-ic/ic10";
 import type { Diagnostic } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import { DEVICE_PINS, REGISTERS } from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
 import { findCloseMatches } from "./symbols";
 
 const INSTRUCTION_NAMES = Object.keys(INSTRUCTIONS);
-const _CONSTANT_NAMES = Object.keys(CONSTS);
-
-// Pre-defined registers and devices
-const REGISTERS = Array.from({ length: 18 }, (_, i) => `r${i}`).concat(["sp", "ra"]);
-const DEVICES = ["d0", "d1", "d2", "d3", "d4", "d5", "db"];
 
 export interface CodeAction {
   title: string;
@@ -101,7 +97,7 @@ export function getCodeActions(
         // "Create alias" action
         if (aliasSuggestions.length === 0 && labelSuggestions.length === 0) {
           const registerOptions = REGISTERS.filter((r) => !Object.values(analysis.aliases).includes(r));
-          const deviceOptions = DEVICES.filter((d) => !Object.values(analysis.aliases).includes(d));
+          const deviceOptions = DEVICE_PINS.filter((d) => !Object.values(analysis.aliases).includes(d));
 
           if (registerOptions.length > 0) {
             actions.push({

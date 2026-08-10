@@ -2,7 +2,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
-import { Builer, ErrorSeverity, i18n, Languages, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import { ensureI18nInitialized } from "../lsp/helpers";
 import { getNetworksForChip } from "./network";
 
 export class IC10DebugSession {
@@ -456,10 +457,6 @@ export class IC10DebugSession {
   }
 
   private async ensureI18nReady(): Promise<void> {
-    try {
-      await i18n.init({ lng: "en", fallbackLng: "en", debug: false, resources: Languages });
-    } catch (e) {
-      console.error("[SESSION] i18n init failed:", e);
-    }
+    await ensureI18nInitialized("en");
   }
 }

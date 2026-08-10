@@ -1,40 +1,7 @@
 // IC10 Analyzer - analyzes IC10 code using @stationeers-ic/ic10
 // Provides code validation, alias/label extraction, and error detection
-import {
-  Chip,
-  Housing,
-  type Ic10Error,
-  Ic10Runner,
-  i18n,
-  Languages,
-  Network,
-  ValidateIc10Runner,
-} from "@stationeers-ic/ic10";
-
-// i18n initialization state
-let i18nInitialized = false;
-let currentLocale = "en";
-
-// Ensure i18n is initialized with the correct locale
-async function ensureI18nInitialized(locale = "en"): Promise<void> {
-  // Skip if already initialized with same locale
-  if (i18nInitialized && currentLocale === locale) {
-    return;
-  }
-
-  try {
-    await i18n.init({
-      lng: locale,
-      fallbackLng: "en",
-      debug: false,
-      resources: Languages,
-    });
-    i18nInitialized = true;
-    currentLocale = locale;
-  } catch (e) {
-    console.error("Failed to initialize i18n:", e);
-  }
-}
+import { Chip, Housing, type Ic10Error, Ic10Runner, Network, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import { ensureI18nInitialized } from "./helpers";
 
 // Analysis result interface
 export interface AnalyzeResult {

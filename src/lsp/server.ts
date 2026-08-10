@@ -1,6 +1,5 @@
 // IC10 Language Server - provides diagnostics, semantic highlighting, completions, hover,
 // go-to-definition, references, symbols, rename, formatting, and code actions
-import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 import {
   type CodeAction,
   CodeActionKind,
@@ -47,19 +46,6 @@ const semanticTokensLegend = {
 
 const analysisCache = new Map<string, AnalyzeResult>();
 const documentAnalysisCache = new Map<string, AnalyzeResult>();
-
-const _INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
-
-const PROPERTIES_SET = new Set<string>();
-for (const device of Object.values(DEVICES)) {
-  if (device.logics) {
-    for (const logic of device.logics) {
-      PROPERTIES_SET.add(logic.name.toLowerCase());
-    }
-  }
-}
-
-const _CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
   if (params.locale) {

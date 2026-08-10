@@ -57,7 +57,12 @@ function getDevicesCache(): Map<string, DeviceInfo> {
       image: deviceData.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null,
       ports,
       logics: (deviceData.logics || []) as Array<{ name: string; permissions: string[] }>,
-      slots: (deviceData.slots || []) as Array<{ SlotName: string; SlotType: string; SlotIndex: number; logic: string[] }>,
+      slots: (deviceData.slots || []) as Array<{
+        SlotName: string;
+        SlotType: string;
+        SlotIndex: number;
+        logic: string[];
+      }>,
       hasChip: deviceData.hasChip || false,
       hasMemory: deviceData.hasMemory || false,
       memoryAccess: deviceData.memoryAccess || null,

@@ -11,7 +11,7 @@ import {
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
-import { IC10EditorProvider, IC10EditorPanel } from "./editor/provider";
+import { IC10EditorPanel, IC10EditorProvider } from "./editor/provider";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
 
 // Language client instance

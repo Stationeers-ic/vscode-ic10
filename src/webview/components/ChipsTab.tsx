@@ -148,26 +148,24 @@ export function ChipsTab() {
                     {devices
                       .filter((d) => d.chip === chip.id)
                       .map((d) => (
-                        <div
+                        <button
                           key={d.id}
-                          role="button"
-                          tabIndex={0}
+                          type="button"
                           style={{
                             padding: "2px 4px",
                             marginTop: "2px",
                             backgroundColor: "var(--vscode-editorWidget-background)",
                             borderRadius: "2px",
                             cursor: "pointer",
+                            border: "none",
+                            color: "var(--vscode-foreground)",
+                            fontSize: "10px",
+                            textAlign: "left",
                           }}
                           onClick={() => useEditorStore.getState().setSelectedNode(`device-${d.id}`)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              useEditorStore.getState().setSelectedNode(`device-${d.id}`);
-                            }
-                          }}
                         >
                           {d.PrefabName} (ID: {d.id})
-                        </div>
+                        </button>
                       ))}
                   </div>
                 )}

@@ -81,14 +81,14 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   }, [imageUrl, imageState.loaded, imageState.error]);
 
   // Determine which handle to show based on port types
-  const hasInput = fixedPorts.some((p) => p.name.includes("Input") || p.name === "default");
-  const hasOutput = fixedPorts.some((p) => p.name.includes("Output"));
-  const hasConnection = fixedPorts.some((p) => p.name === "Connection");
+  const _hasInput = fixedPorts.some((p) => p.name.includes("Input") || p.name === "default");
+  const _hasOutput = fixedPorts.some((p) => p.name.includes("Output"));
+  const _hasConnection = fixedPorts.some((p) => p.name === "Connection");
 
   // Get primary port name for handle ID
-  const inputPort = fixedPorts.find((p) => p.name.includes("Input") || p.name === "default");
-  const outputPort = fixedPorts.find((p) => p.name.includes("Output"));
-  const connectionPort = fixedPorts.find((p) => p.name === "Connection");
+  const _inputPort = fixedPorts.find((p) => p.name.includes("Input") || p.name === "default");
+  const _outputPort = fixedPorts.find((p) => p.name.includes("Output"));
+  const _connectionPort = fixedPorts.find((p) => p.name === "Connection");
 
   return (
     <div
@@ -224,9 +224,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
         }}
       >
         <span>ID:{device.id}</span>
-        {hasChip && (
-          <span style={{ color: "var(--vscode-terminal-ansiGreen)" }}>CHIP</span>
-        )}
+        {hasChip && <span style={{ color: "var(--vscode-terminal-ansiGreen)" }}>CHIP</span>}
       </div>
 
       {/* Port info tooltip (visible text) */}

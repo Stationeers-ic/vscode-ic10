@@ -1,6 +1,5 @@
 import { useCallback, useEffect } from "react";
 import { useEditorStore } from "../store";
-import { getVsCodeApi } from "../vscode";
 
 export function useKeyboardShortcuts() {
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);

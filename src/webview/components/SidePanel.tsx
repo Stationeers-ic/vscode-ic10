@@ -49,6 +49,7 @@ export function SidePanel() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button
+              type="button"
               onClick={() => useEditorStore.getState().setSelectedNode(null)}
               style={{
                 background: "none",
@@ -65,6 +66,7 @@ export function SidePanel() {
             <span style={{ fontWeight: 600 }}>Device Properties</span>
           </div>
           <button
+            type="button"
             onClick={toggleSidePanel}
             style={{
               background: "none",
@@ -114,6 +116,7 @@ export function SidePanel() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <button
+              type="button"
               onClick={() => useEditorStore.getState().setSelectedNode(null)}
               style={{
                 background: "none",
@@ -130,6 +133,7 @@ export function SidePanel() {
             <span style={{ fontWeight: 600 }}>Network Properties</span>
           </div>
           <button
+            type="button"
             onClick={toggleSidePanel}
             style={{
               background: "none",
@@ -178,6 +182,7 @@ export function SidePanel() {
       >
         <span style={{ fontWeight: 600 }}>Properties</span>
         <button
+          type="button"
           onClick={toggleSidePanel}
           style={{
             background: "none",
@@ -207,6 +212,7 @@ export function SidePanel() {
         ].map((tab) => (
           <button
             key={tab.id}
+            type="button"
             onClick={() => setActiveTab(tab.id)}
             style={{
               flex: 1,
@@ -274,6 +280,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
       {/* Network ID */}
       <div>
         <label
+          htmlFor="network-id"
           style={{
             fontSize: "11px",
             color: "var(--vscode-descriptionForeground)",
@@ -284,6 +291,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
           Network ID:
         </label>
         <input
+          id="network-id"
           type="text"
           value={network.id}
           onChange={(e) => updateNetwork(network.id, { id: e.target.value })}
@@ -302,6 +310,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
       {/* Network Type */}
       <div>
         <label
+          htmlFor="network-type"
           style={{
             fontSize: "11px",
             color: "var(--vscode-descriptionForeground)",
@@ -321,6 +330,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
             }}
           />
           <select
+            id="network-type"
             value={network.type}
             onChange={(e) =>
               updateNetwork(network.id, { type: e.target.value as "data" | "power" | "pipe" | "pipeLiquid" | "chute" })
@@ -346,7 +356,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
 
       {/* Connected devices */}
       <div>
-        <label
+        <span
           style={{
             fontSize: "11px",
             color: "var(--vscode-descriptionForeground)",
@@ -355,7 +365,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
           }}
         >
           Connected Devices ({connectedDevices.length}):
-        </label>
+        </span>
         {connectedDevices.length === 0 ? (
           <div style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", padding: "8px" }}>
             No devices connected
@@ -363,20 +373,26 @@ function NetworkDetails({ networkId }: { networkId: string }) {
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {connectedDevices.map((device) => (
-              <div
+              <button
                 key={device.id}
+                type="button"
                 style={{
+                  display: "block",
+                  width: "100%",
                   padding: "6px 8px",
                   backgroundColor: "var(--vscode-editor-background)",
                   borderRadius: "4px",
                   fontSize: "11px",
                   cursor: "pointer",
+                  border: "none",
+                  textAlign: "left",
+                  color: "var(--vscode-foreground)",
                 }}
                 onClick={() => useEditorStore.getState().setSelectedNode(`device-${device.id}`)}
               >
                 <div style={{ fontWeight: 600 }}>{device.PrefabName}</div>
                 <div style={{ color: "var(--vscode-descriptionForeground)" }}>ID: {device.id}</div>
-              </div>
+              </button>
             ))}
           </div>
         )}
@@ -384,6 +400,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
 
       {/* Delete button */}
       <button
+        type="button"
         onClick={() => {
           removeNetwork(network.id);
           useEditorStore.getState().setSelectedNode(null);

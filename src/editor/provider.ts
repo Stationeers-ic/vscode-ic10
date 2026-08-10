@@ -59,7 +59,6 @@ export class IC10EditorPanel {
   }
 
   public readonly panel: vscode.WebviewPanel;
-  private readonly extensionUri: vscode.Uri;
   private disposables: vscode.Disposable[] = [];
   private currentFile: vscode.Uri | undefined;
   private currentBuilder: Builer | undefined;
@@ -113,9 +112,13 @@ export class IC10EditorPanel {
     vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", true);
 
     // Listen for visibility changes
-    this.panel.onDidChangeViewState((e) => {
-      vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", e.webviewPanel.visible);
-    }, null, this.disposables);
+    this.panel.onDidChangeViewState(
+      (e) => {
+        vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", e.webviewPanel.visible);
+      },
+      null,
+      this.disposables,
+    );
 
     await this.sendEnvironment();
   }
@@ -191,7 +194,7 @@ export class IC10EditorPanel {
       this.panel.webview.postMessage({ type: "saveComplete", success: true });
     } catch (error) {
       console.error("[Provider] Failed to save environment:", error);
-      vscode.window.showErrorMessage("Failed to save environment file: " + String(error));
+      vscode.window.showErrorMessage(`Failed to save environment file: ${String(error)}`);
       this.panel.webview.postMessage({ type: "saveComplete", success: false, error: String(error) });
     }
   }

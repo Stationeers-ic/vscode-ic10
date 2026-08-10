@@ -273,15 +273,13 @@ export function DevicesTab() {
           {devices.map((device) => {
             const isSelected = selectedNodeId === `device-${device.id}`;
             return (
-              <div
+              <button
                 key={device.id}
-                role="button"
-                tabIndex={0}
+                type="button"
                 onClick={() => handleDeviceClick(device.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") handleDeviceClick(device.id);
-                }}
                 style={{
+                  display: "block",
+                  width: "100%",
                   padding: "8px",
                   border: `1px solid ${isSelected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,
                   borderRadius: "4px",
@@ -290,6 +288,9 @@ export function DevicesTab() {
                     : "var(--vscode-editor-background)",
                   cursor: "pointer",
                   transition: "background-color 0.15s",
+                  textAlign: "left",
+                  color: "var(--vscode-foreground)",
+                  fontSize: "inherit",
                 }}
                 onMouseEnter={(e) => {
                   if (!isSelected) {
@@ -351,7 +352,7 @@ export function DevicesTab() {
                     ✕
                   </button>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

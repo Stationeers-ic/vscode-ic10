@@ -340,6 +340,7 @@ export function Editor() {
           {contextMenu.type === "node" && (
             <>
               <button
+                type="button"
                 onClick={handleSelectNode}
                 style={{
                   width: "100%",
@@ -357,6 +358,7 @@ export function Editor() {
                 Edit Properties
               </button>
               <button
+                type="button"
                 onClick={handleDeleteNode}
                 style={{
                   width: "100%",
@@ -378,6 +380,7 @@ export function Editor() {
           {contextMenu.type === "edge" && (
             <>
               <button
+                type="button"
                 onClick={handleSelectNode}
                 style={{
                   width: "100%",
@@ -395,6 +398,7 @@ export function Editor() {
                 Edit Network
               </button>
               <button
+                type="button"
                 onClick={handleDeleteEdge}
                 style={{
                   width: "100%",

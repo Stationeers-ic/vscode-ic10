@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
-import type { DeviceProp, DeviceSlot, NetworkType } from "../types";
+import type { NetworkType } from "../types";
 
 interface PropertyEditorProps {
   deviceId: number;
@@ -10,7 +10,7 @@ interface PropertyEditorProps {
 export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const devices = useEditorStore((s) => s.environment.devices);
   const networks = useEditorStore((s) => s.environment.networks);
-  const chips = useEditorStore((s) => s.environment.chips);
+  const _chips = useEditorStore((s) => s.environment.chips);
   const updateDevice = useEditorStore((s) => s.updateDevice);
 
   const { getDevice, getDevicePortNetworkTypes } = useDeviceData();
@@ -19,6 +19,44 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const deviceData = useMemo(() => (device ? getDevice(device.PrefabName) : undefined), [device, getDevice]);
 
   const [activeTab, setActiveTab] = useState<"ports" | "props" | "slots">("ports");
+
+  const getCompatibleNetworkTypes = useCallback(
+    (portName: string): NetworkType[] => {
+      return getDevicePortNetworkTypes(device?.PrefabName ?? "", portName) as NetworkType[];
+    },
+    [device?.PrefabName, getDevicePortNetworkTypes],
+  );
+
+  const _syncProps = useCallback(() => {
+    if (!deviceData || !device) return;
+    const currentPropsNow = device.props || [];
+    const fixedPropNames: string[] = [];
+    const validProps = currentPropsNow.filter((p) => fixedPropNames.length === 0 || fixedPropNames.includes(p.name));
+    if (fixedPropNames.length > 0) {
+      const existingNames = validProps.map((p) => p.name);
+      const missingProps = fixedPropNames
+        .filter((name) => !existingNames.includes(name))
+        .map((name) => ({ name, value: 0 }));
+      if (missingProps.length > 0 || validProps.length !== currentPropsNow.length) {
+        updateDevice(deviceId, { props: [...validProps, ...missingProps] });
+      }
+    }
+  }, [deviceData, device, deviceId, updateDevice]);
+
+  const _syncSlots = useCallback(() => {
+    if (!deviceData || !device) return;
+    const currentSlotsNow = device.slots || [];
+    const fixedSlotDefs: { SlotIndex: number; SlotType: string }[] = [];
+    if (fixedSlotDefs.length > 0) {
+      const newSlots = fixedSlotDefs.map((slot) => ({
+        index: slot.SlotIndex,
+        item: slot.SlotType,
+      }));
+      if (newSlots.length !== currentSlotsNow.length) {
+        updateDevice(deviceId, { slots: newSlots });
+      }
+    }
+  }, [deviceData, device, deviceId, updateDevice]);
 
   if (!device) {
     return <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>Device not found</div>;
@@ -33,62 +71,6 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   // Current device props
   const currentProps = device.props || [];
   const currentSlots = device.slots || [];
-
-  // Get compatible network types for a specific port
-  const getCompatibleNetworkTypes = useCallback(
-    (portName: string): NetworkType[] => {
-      return getDevicePortNetworkTypes(device.PrefabName, portName) as NetworkType[];
-    },
-    [device.PrefabName, getDevicePortNetworkTypes],
-  );
-
-  // Sync props with device definition - add missing props with default value 0
-  const syncProps = useCallback(() => {
-    if (!deviceData) return;
-
-    // Get all fixed prop names from logics
-    const fixedPropNames = deviceData.ports.length > 0
-      ? []
-      : []; // logics are not in our DeviceInfo yet
-
-    // Current props that are valid
-    const validProps = currentProps.filter((p) =>
-      fixedPropNames.length === 0 || fixedPropNames.includes(p.name),
-    );
-
-    // Add missing props
-    if (fixedPropNames.length > 0) {
-      const existingNames = validProps.map((p) => p.name);
-      const missingProps = fixedPropNames
-        .filter((name) => !existingNames.includes(name))
-        .map((name) => ({ name, value: 0 }));
-
-      if (missingProps.length > 0 || validProps.length !== currentProps.length) {
-        updateDevice(deviceId, { props: [...validProps, ...missingProps] });
-      }
-    }
-  }, [deviceData, currentProps, deviceId, updateDevice]);
-
-  // Sync slots with device definition
-  const syncSlots = useCallback(() => {
-    if (!deviceData) return;
-
-    // Get all fixed slot definitions
-    const fixedSlotDefs = deviceData.ports.length > 0
-      ? []
-      : []; // slots are not in our DeviceInfo yet
-
-    if (fixedSlotDefs.length > 0) {
-      const newSlots = fixedSlotDefs.map((slot) => ({
-        index: slot.SlotIndex,
-        item: slot.SlotType,
-      }));
-
-      if (newSlots.length !== currentSlots.length) {
-        updateDevice(deviceId, { slots: newSlots });
-      }
-    }
-  }, [deviceData, currentSlots, deviceId, updateDevice]);
 
   const tabs = [
     { id: "ports" as const, label: `Ports (${fixedPorts.length})` },
@@ -145,6 +127,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         {tabs.map((tab) => (
           <button
             key={tab.id}
+            type="button"
             onClick={() => setActiveTab(tab.id)}
             style={{
               flex: 1,
@@ -172,7 +155,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
               Ports are fixed for this device type. Connect them to networks.
             </div>
 
-            {fixedPorts.map((portDef, index) => {
+            {fixedPorts.map((portDef, _index) => {
               const compatibleTypes = getCompatibleNetworkTypes(portDef.name);
               const compatibleNetworks = networks.filter((net) => compatibleTypes.includes(net.type));
 
@@ -182,7 +165,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
 
               return (
                 <div
-                  key={`${portDef.name}-${index}`}
+                  key={portDef.name}
                   style={{
                     padding: "8px",
                     border: "1px solid var(--vscode-widget-border)",
@@ -190,10 +173,19 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                     backgroundColor: "var(--vscode-editor-background)",
                   }}
                 >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "4px",
+                    }}
+                  >
                     <div>
                       <span style={{ fontWeight: 600, fontSize: "12px" }}>{portDef.name}</span>
-                      <span style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)", marginLeft: "6px" }}>
+                      <span
+                        style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)", marginLeft: "6px" }}
+                      >
                         [{portDef.networkTypes.join(", ")}]
                       </span>
                     </div>
@@ -256,7 +248,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
             })}
 
             {fixedPorts.length === 0 && (
-              <div style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", textAlign: "center", padding: "20px" }}>
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "var(--vscode-descriptionForeground)",
+                  textAlign: "center",
+                  padding: "20px",
+                }}
+              >
                 No ports for this device type
               </div>
             )}
@@ -270,8 +269,15 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
               Device properties are fixed. Set initial values for writable properties.
             </div>
 
-            {(!deviceData || deviceData.logics.length === 0) ? (
-              <div style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", textAlign: "center", padding: "20px" }}>
+            {!deviceData || deviceData.logics.length === 0 ? (
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "var(--vscode-descriptionForeground)",
+                  textAlign: "center",
+                  padding: "20px",
+                }}
+              >
                 No properties available for this device
               </div>
             ) : (
@@ -290,7 +296,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                       opacity: canWrite ? 1 : 0.6,
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "4px",
+                      }}
+                    >
                       <span style={{ fontWeight: 600, fontSize: "12px" }}>{logic.name}</span>
                       <span style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)" }}>
                         {logic.permissions.join(", ")}
@@ -334,7 +347,14 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
             </div>
 
             {currentSlots.length === 0 ? (
-              <div style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)", textAlign: "center", padding: "20px" }}>
+              <div
+                style={{
+                  fontSize: "11px",
+                  color: "var(--vscode-descriptionForeground)",
+                  textAlign: "center",
+                  padding: "20px",
+                }}
+              >
                 No slots available for this device
               </div>
             ) : (
@@ -351,10 +371,19 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                       backgroundColor: "var(--vscode-editor-background)",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "4px",
+                      }}
+                    >
                       <div>
                         <span style={{ fontWeight: 600, fontSize: "12px" }}>{slotDef.SlotName}</span>
-                        <span style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)", marginLeft: "6px" }}>
+                        <span
+                          style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)", marginLeft: "6px" }}
+                        >
                           Index: {slotDef.SlotIndex}
                         </span>
                       </div>

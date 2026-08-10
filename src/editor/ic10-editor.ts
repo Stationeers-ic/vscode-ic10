@@ -35,9 +35,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     // Set webview options
     webviewPanel.webview.options = {
       enableScripts: true,
-      localResourceRoots: [
-        vscode.Uri.joinPath(vscode.Uri.file(path.resolve(__dirname, "../..")), "out", "webview"),
-      ],
+      localResourceRoots: [vscode.Uri.joinPath(vscode.Uri.file(path.resolve(__dirname, "../..")), "out", "webview")],
     };
 
     // Set webview HTML
@@ -135,10 +133,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
 
       // Write to document using WorkspaceEdit
       const edit = new vscode.WorkspaceEdit();
-      const fullRange = new vscode.Range(
-        document.positionAt(0),
-        document.positionAt(document.getText().length),
-      );
+      const fullRange = new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length));
       edit.replace(document.uri, fullRange, JSON.stringify(envToSave, null, 2));
 
       // Apply edit - VS Code handles the actual file write
@@ -151,7 +146,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       }
     } catch (error) {
       console.error("Failed to save environment:", error);
-      vscode.window.showErrorMessage("Failed to save environment: " + String(error));
+      vscode.window.showErrorMessage(`Failed to save environment: ${String(error)}`);
     }
   }
 
@@ -169,7 +164,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
    * Transform .ic.json format (file) to Builder format (code)
    */
   private transformFileToCode(env: Record<string, unknown>, document: vscode.TextDocument): Record<string, unknown> {
-    const chips = (env.chips as Array<Record<string, unknown>> || []).map((chip) => {
+    const chips = ((env.chips as Array<Record<string, unknown>>) || []).map((chip) => {
       const chipData = { ...chip };
       if (chipData.file && typeof chipData.file === "string") {
         // Read the .ic10 file content
@@ -185,7 +180,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     });
 
     // Convert "default" port names to actual port names
-    const devices = (env.devices as Array<Record<string, unknown>> || []).map((device) => {
+    const devices = ((env.devices as Array<Record<string, unknown>>) || []).map((device) => {
       const deviceData = { ...device };
       const ports = deviceData.ports as Array<{ port: string; network: string }> | undefined;
       if (ports) {
@@ -220,8 +215,8 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     env: Record<string, unknown>,
     originalEnv: Record<string, unknown>,
   ): Record<string, unknown> {
-    const originalChips = (originalEnv.chips as Array<Record<string, unknown>> || []);
-    const chips = (env.chips as Array<Record<string, unknown>> || []).map((chip, index) => {
+    const originalChips = (originalEnv.chips as Array<Record<string, unknown>>) || [];
+    const chips = ((env.chips as Array<Record<string, unknown>>) || []).map((chip, index) => {
       const chipData = { ...chip };
       if (chipData.code && typeof chipData.code === "string") {
         const originalChip = originalChips[index];
@@ -236,7 +231,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     });
 
     // Convert default port names back to "default"
-    const devices = (env.devices as Array<Record<string, unknown>> || []).map((device) => {
+    const devices = ((env.devices as Array<Record<string, unknown>>) || []).map((device) => {
       const deviceData = { ...device };
       const ports = deviceData.ports as Array<{ port: string; network: string }> | undefined;
       if (ports) {

@@ -18,11 +18,12 @@ interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
   stopOnEntry?: boolean;
 }
 
-const SCOPE_REFERENCES = {
-  REGISTERS: 1,
-  DEVICES: 2,
-  ALIASES: 3,
-} as const;
+// Per-thread scope references: each chip gets its own scope range
+// Chip 1: 1000-1999, Chip 2: 2000-2999, etc. Main chip uses offset 0.
+const SCOPE_REGISTERS = 1;
+const SCOPE_DEVICES = 2;
+const SCOPE_ALIASES = 3;
+const SCOPE_NETWORK = 4;
 
 export class IC10DebugAdapter extends DebugSession {
   private session: IC10DebugSession = new IC10DebugSession();
@@ -30,6 +31,10 @@ export class IC10DebugAdapter extends DebugSession {
   private programPath = "";
   private variableObjects = new Map<number, Record<string, any>>();
   private nextVarRef = 100;
+
+  private getScopeOffset(threadId: number): number {
+    return threadId * 1000;
+  }
 
   constructor() {
     super();
@@ -180,7 +185,9 @@ export class IC10DebugAdapter extends DebugSession {
     const mainId = this.session.getMainChipId();
     const isMain = this.activeThreadId === mainId;
     const prefab = this.session.getChipPrefab(this.activeThreadId);
-    const frameName = isMain ? `Chip ${this.activeThreadId} (${prefab}) [Main]` : `Chip ${this.activeThreadId} (${prefab})`;
+    const frameName = isMain
+      ? `Chip ${this.activeThreadId} (${prefab}) [Main]`
+      : `Chip ${this.activeThreadId} (${prefab})`;
 
     const frame: StackFrame = {
       id: this.activeThreadId,
@@ -195,11 +202,15 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected scopesRequest(response: DebugProtocol.ScopesResponse, _args?: DebugProtocol.ScopesArguments): void {
+    const threadId = this.activeThreadId;
+    const offset = this.getScopeOffset(threadId);
+
     response.body = {
       scopes: [
-        { name: "Registers", variablesReference: SCOPE_REFERENCES.REGISTERS, expensive: false },
-        { name: "Devices", variablesReference: SCOPE_REFERENCES.DEVICES, expensive: false },
-        { name: "Aliases", variablesReference: SCOPE_REFERENCES.ALIASES, expensive: false },
+        { name: "Registers", variablesReference: offset + SCOPE_REGISTERS, expensive: false },
+        { name: "Devices", variablesReference: offset + SCOPE_DEVICES, expensive: false },
+        { name: "Aliases", variablesReference: offset + SCOPE_ALIASES, expensive: false },
+        { name: "Network", variablesReference: offset + SCOPE_NETWORK, expensive: false },
       ],
     };
     this.sendResponse(response);
@@ -211,8 +222,13 @@ export class IC10DebugAdapter extends DebugSession {
   ): Promise<void> {
     const { variablesReference } = args;
 
-    if (variablesReference === SCOPE_REFERENCES.REGISTERS) {
-      const registers = this.session.getRegisters();
+    // Determine which chip this scope belongs to
+    const threadId = Math.floor(variablesReference / 1000);
+    const scopeId = variablesReference % 1000;
+    const chipId = threadId || this.session.getMainChipId();
+
+    if (scopeId === SCOPE_REGISTERS) {
+      const registers = this.session.getRegisters(chipId);
       response.body = {
         variables: Object.entries(registers).map(([name, value]) => ({
           name,
@@ -221,10 +237,9 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: 0,
         })),
       };
-    } else if (variablesReference === SCOPE_REFERENCES.DEVICES) {
-      const devices = this.session.getDevices();
+    } else if (scopeId === SCOPE_DEVICES) {
+      const devices = this.session.getDevices(chipId);
       const variables: DebugProtocol.Variable[] = [];
-
       for (const [name, props] of Object.entries(devices)) {
         const ref = this.nextVarRef++;
         this.variableObjects.set(ref, props);
@@ -235,10 +250,9 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: ref,
         });
       }
-
       response.body = { variables };
-    } else if (variablesReference === SCOPE_REFERENCES.ALIASES) {
-      const aliases = this.session.getAliases();
+    } else if (scopeId === SCOPE_ALIASES) {
+      const aliases = this.session.getAliases(chipId);
       response.body = {
         variables: Object.entries(aliases).map(([name, value]) => ({
           name,
@@ -247,6 +261,20 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: 0,
         })),
       };
+    } else if (scopeId === SCOPE_NETWORK) {
+      const networks = this.session.getNetworkProps(chipId);
+      const variables: DebugProtocol.Variable[] = [];
+      for (const [netId, props] of Object.entries(networks)) {
+        const ref = this.nextVarRef++;
+        this.variableObjects.set(ref, props);
+        variables.push({
+          name: netId,
+          value: `{${Object.keys(props).length} properties}`,
+          type: "object",
+          variablesReference: ref,
+        });
+      }
+      response.body = { variables };
     } else if (this.variableObjects.has(variablesReference)) {
       const obj = this.variableObjects.get(variablesReference);
       if (obj) {

@@ -169,7 +169,7 @@ describe("Formatting", () => {
 });
 
 describe("Completion", () => {
-  test("getCompletions returns items", () => {
+  test("getCompletions returns instruction items", () => {
     if (!completion?.getCompletions) return;
     const items = completion.getCompletions();
     expect(items.length).toBeGreaterThan(0);
@@ -184,22 +184,13 @@ describe("Completion", () => {
     expect(labels).toContain("j");
   });
 
-  test("getCompletions includes registers", () => {
+  test("getCompletions items have kind Keyword", () => {
     if (!completion?.getCompletions) return;
     const items = completion.getCompletions();
-    const labels = items.map((i: any) => i.label);
-    expect(labels).toContain("r0");
-    expect(labels).toContain("r17");
-    expect(labels).toContain("sp");
-    expect(labels).toContain("ra");
-  });
-
-  test("getCompletions includes devices", () => {
-    if (!completion?.getCompletions) return;
-    const items = completion.getCompletions();
-    const labels = items.map((i: any) => i.label);
-    expect(labels).toContain("d0");
-    expect(labels).toContain("db");
+    // All items from getCompletions are instructions
+    for (const item of items) {
+      expect(item.kind).toBe(14); // CompletionItemKind.Keyword
+    }
   });
 });
 

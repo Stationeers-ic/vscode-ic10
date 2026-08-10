@@ -26,7 +26,7 @@ const SCOPE_REFERENCES = {
 
 export class IC10DebugAdapter extends DebugSession {
   private session: IC10DebugSession = new IC10DebugSession();
-  private threadId = 1;
+  private activeThreadId: number = 0;
   private programPath = "";
   private variableObjects = new Map<number, Record<string, any>>();
   private nextVarRef = 100;
@@ -38,7 +38,17 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   protected threadsRequest(response: DebugProtocol.ThreadsResponse): void {
-    response.body = { threads: [new Thread(this.threadId, "IC10")] };
+    const chipIds = this.session.getChipIds();
+    const mainId = this.session.getMainChipId();
+
+    const threads = chipIds.map((id) => {
+      const isMain = id === mainId;
+      const prefab = this.session.getChipPrefab(id);
+      const name = isMain ? `Chip ${id} (${prefab}) [Main]` : `Chip ${id} (${prefab})`;
+      return new Thread(id, name);
+    });
+
+    response.body = { threads };
     this.sendResponse(response);
   }
 
@@ -58,7 +68,7 @@ export class IC10DebugAdapter extends DebugSession {
     _args: DebugProtocol.ConfigurationDoneArguments,
   ): Promise<void> {
     this.sendResponse(response);
-    this.sendEvent(new StoppedEvent("entry", this.threadId));
+    this.sendEvent(new StoppedEvent("entry", this.activeThreadId));
   }
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
@@ -76,6 +86,8 @@ export class IC10DebugAdapter extends DebugSession {
       this.sendResponse(response);
       return;
     }
+
+    this.activeThreadId = this.session.getMainChipId();
 
     this.sendResponse(response);
   }
@@ -97,7 +109,7 @@ export class IC10DebugAdapter extends DebugSession {
       this.sendErrors(result.errors);
 
       if (result.stopped) {
-        this.sendEvent(new StoppedEvent("breakpoint", this.threadId));
+        this.sendEvent(new StoppedEvent("breakpoint", this.activeThreadId));
       } else if (this.session.isFinished()) {
         this.sendEvent(new TerminatedEvent());
       }
@@ -137,7 +149,7 @@ export class IC10DebugAdapter extends DebugSession {
       if (this.session.isFinished()) {
         this.sendEvent(new TerminatedEvent());
       } else {
-        this.sendEvent(new StoppedEvent("step", this.threadId));
+        this.sendEvent(new StoppedEvent("step", this.activeThreadId));
       }
     }
 
@@ -165,9 +177,14 @@ export class IC10DebugAdapter extends DebugSession {
     _args?: DebugProtocol.StackTraceArguments,
   ): Promise<void> {
     const line = this.session.getCurrentLine();
+    const mainId = this.session.getMainChipId();
+    const isMain = this.activeThreadId === mainId;
+    const prefab = this.session.getChipPrefab(this.activeThreadId);
+    const frameName = isMain ? `Chip ${this.activeThreadId} (${prefab}) [Main]` : `Chip ${this.activeThreadId} (${prefab})`;
+
     const frame: StackFrame = {
-      id: this.threadId,
-      name: "IC10",
+      id: this.activeThreadId,
+      name: frameName,
       line,
       column: 0,
       source: new Source("IC10", this.programPath),

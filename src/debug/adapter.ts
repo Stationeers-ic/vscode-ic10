@@ -177,24 +177,21 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
-  protected async stackTraceRequest(
+  protected stackTraceRequest(
     response: DebugProtocol.StackTraceResponse,
-    _args?: DebugProtocol.StackTraceArguments,
-  ): Promise<void> {
-    const line = this.session.getCurrentLine();
-    const mainId = this.session.getMainChipId();
-    const isMain = this.activeThreadId === mainId;
-    const prefab = this.session.getChipPrefab(this.activeThreadId);
-    const frameName = isMain
-      ? `Chip ${this.activeThreadId} (${prefab}) [Main]`
-      : `Chip ${this.activeThreadId} (${prefab})`;
+    args?: DebugProtocol.StackTraceArguments,
+  ): void {
+    const threadId = args?.threadId ?? this.session.getMainChipId();
+    const line = this.session.getCurrentLine(threadId);
+    const chipFile = this.session.getChipFile(threadId);
+    const prefab = this.session.getChipPrefab(threadId);
 
     const frame: StackFrame = {
-      id: this.activeThreadId,
-      name: frameName,
+      id: threadId,
+      name: `Chip ${threadId} (${prefab})`,
       line,
       column: 0,
-      source: new Source("IC10", this.programPath),
+      source: new Source(`IC10 - Chip ${threadId}`, chipFile || this.programPath),
     };
 
     response.body = { stackFrames: [frame], totalFrames: 1 };

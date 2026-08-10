@@ -40,7 +40,7 @@ export class IC10DebugSession {
     this.mainChipId = this.findMainChip(this.chipConfigs, programPath, envDir);
 
     // Read code from ALL chips, validate main chip
-    let mainCode = "";
+    let _mainCode = "";
     for (const chipConfig of this.chipConfigs) {
       if (chipConfig.file) {
         const chipFilePath = path.resolve(envDir, chipConfig.file);
@@ -50,7 +50,7 @@ export class IC10DebugSession {
 
           // Validate main chip code
           if (chipConfig.id === this.mainChipId) {
-            mainCode = code;
+            _mainCode = code;
             this.sourceLines = code.split("\n");
 
             const validationErrors = await ValidateIc10Runner.validate(code);
@@ -231,12 +231,21 @@ export class IC10DebugSession {
   }
 
   // Get current line number (1-based)
-  getCurrentLine(): number {
-    if (this.runners.length === 0) return 1;
-    const runner = this.runners[0];
+  getCurrentLine(chipId?: number): number {
+    const targetId = chipId ?? this.mainChipId;
+    const runner = this.getRunnerForChip(targetId);
+    if (!runner) return 1;
+
     const execIdx = runner.context.getNextLineIndex();
-    const sourceIdx = this.execToSource[execIdx] ?? 0;
-    return sourceIdx + 1;
+
+    // For main chip, use execToSource mapping
+    if (targetId === this.mainChipId) {
+      const sourceIdx = this.execToSource[execIdx] ?? 0;
+      return sourceIdx + 1;
+    }
+
+    // For other chips, return exec index + 1 (they don't have source mapping)
+    return execIdx + 1;
   }
 
   // Get register values for a specific chip (defaults to main chip)

@@ -83,6 +83,9 @@ export function activate(context: vscode.ExtensionContext) {
   // Register IC10 Custom Editor for .ic.json files
   context.subscriptions.push(IC10CustomEditorProvider.register(context));
 
+  // Register IC10 Editor Provider (sets extensionUri and WebviewPanelSerializer)
+  context.subscriptions.push(IC10EditorProvider.register(context));
+
   // Register open editor command
   context.subscriptions.push(
     vscode.commands.registerCommand("ic10.openEditor", async () => {

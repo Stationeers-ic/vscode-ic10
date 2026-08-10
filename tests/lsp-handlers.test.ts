@@ -117,54 +117,149 @@ describe("Symbol Resolution", () => {
 });
 
 describe("Formatting", () => {
-  test("formatDocument normalizes indentation", () => {
+  const opts = { insertSpaces: false, tabSize: 4 };
+
+  test("no default indentation", () => {
     if (!formatting?.formatDocument) return;
-    const text = "    yield\n    l r0 d0 Activate";
-    const result = formatting.formatDocument(text, { insertSpaces: true, tabSize: 4 });
+    const text = "yield\nl r0 d0 Activate";
+    const result = formatting.formatDocument(text, opts);
     const lines = result.split("\n");
-    expect(lines[0]).toBe("    yield");
-    expect(lines[1]).toBe("    l r0 d0 Activate");
+    expect(lines[0]).toBe("yield");
+    expect(lines[1]).toBe("l r0 d0 Activate");
   });
 
-  test("formatDocument uses tabs when configured", () => {
+  test("normalizes multiple spaces between arguments to single space", () => {
     if (!formatting?.formatDocument) return;
-    const text = "    yield\n    l r0 d0 Activate";
-    const result = formatting.formatDocument(text, { insertSpaces: false, tabSize: 4 });
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("\tyield");
-    expect(lines[1]).toBe("\tl r0 d0 Activate");
+    const text = "l   r0   d0   Activate";
+    const result = formatting.formatDocument(text, opts);
+    expect(result).toBe("l r0 d0 Activate");
   });
 
-  test("formatDocument removes trailing whitespace", () => {
+  test("removes trailing whitespace", () => {
     if (!formatting?.formatDocument) return;
     const text = "yield   \nl r0 d0 Activate  ";
-    const result = formatting.formatDocument(text, { insertSpaces: true, tabSize: 4 });
+    const result = formatting.formatDocument(text, opts);
     const lines = result.split("\n");
-    expect(lines[0]).toBe("    yield");
-    expect(lines[1]).toBe("    l r0 d0 Activate");
+    expect(lines[0]).toBe("yield");
+    expect(lines[1]).toBe("l r0 d0 Activate");
   });
 
-  test("formatDocument preserves label lines without indentation", () => {
+  test("preserves label lines without indentation", () => {
     if (!formatting?.formatDocument) return;
-    const text = "main:\n    yield\n    j main";
-    const result = formatting.formatDocument(text, { insertSpaces: true, tabSize: 4 });
+    const text = "main:\nyield\nj main";
+    const result = formatting.formatDocument(text, opts);
     const lines = result.split("\n");
     expect(lines[0]).toBe("main:");
-    expect(lines[1]).toBe("    yield");
+    expect(lines[1]).toBe("\tyield");
+    expect(lines[2]).toBe("j main");
   });
 
-  test("formatDocument handles empty input", () => {
+  test("loop indentation with label", () => {
     if (!formatting?.formatDocument) return;
-    const result = formatting.formatDocument("", { insertSpaces: true, tabSize: 4 });
+    const text = "start:\nyield\nl r0 d0 Activate\nj start";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    expect(lines[0]).toBe("start:");
+    expect(lines[1]).toBe("\tyield");
+    expect(lines[2]).toBe("\tl r0 d0 Activate");
+    expect(lines[3]).toBe("j start");
+  });
+
+  test("loop indentation with line number", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "yield\nl r0 d0 Activate\nj 0";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    // Body is between target (line 0) and jump (line 2), exclusive of both
+    expect(lines[0]).toBe("yield");
+    expect(lines[1]).toBe("\tl r0 d0 Activate");
+    expect(lines[2]).toBe("j 0");
+  });
+
+  test("forward jump is not a loop", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "j end\nyield\nend:";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    expect(lines[0]).toBe("j end");
+    expect(lines[1]).toBe("yield");
+    expect(lines[2]).toBe("end:");
+  });
+
+  test("comment alignment within block", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "yield # comment1\nl r0 d0 Activate # comment2\nadd r1 1 2 # comment3";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    // Longest instruction: "l r0 d0 Activate" (16 chars) + tabSize 4 = 20
+    // All # should align at column 20
+    expect(lines[0]).toBe("yield" + " ".repeat(15) + "# comment1");
+    expect(lines[1]).toBe("l r0 d0 Activate" + " ".repeat(4) + "# comment2");
+    expect(lines[2]).toBe("add r1 1 2" + " ".repeat(10) + "# comment3");
+  });
+
+  test("comment alignment per block (separate blocks)", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "yield # c1\nl r0 d0 Activate # c2\nlabel:\nadd r1 1 2 # c3\nsub r2 3 4 # c4";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    // Block 0: yield + l r0 d0 Activate. Longest = 16, align at 20
+    expect(lines[0]).toBe("yield" + " ".repeat(15) + "# c1");
+    expect(lines[1]).toBe("l r0 d0 Activate" + " ".repeat(4) + "# c2");
+    // Block 1: add + sub. Longest = 10 (add r1 1 2), align at 14
+    expect(lines[3]).toBe("add r1 1 2" + " ".repeat(4) + "# c3");
+    expect(lines[4]).toBe("sub r2 3 4" + " ".repeat(4) + "# c4");
+  });
+
+  test("1 space after # in comment", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "yield #comment";
+    const result = formatting.formatDocument(text, opts);
+    // alignColumn = 5 (yield) + 4 (tabSize) = 9, padding = 4 spaces
+    expect(result).toBe("yield    # comment");
+  });
+
+  test("normalizes double space after #", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "yield #  comment";
+    const result = formatting.formatDocument(text, opts);
+    // Single line block, alignColumn = 5 + 4 = 9
+    expect(result).toBe("yield" + " ".repeat(4) + "# comment");
+  });
+
+  test("handles empty input", () => {
+    if (!formatting?.formatDocument) return;
+    const result = formatting.formatDocument("", opts);
     expect(result).toBe("");
   });
 
-  test("formatDocument preserves comments", () => {
+  test("preserves standalone comments", () => {
     if (!formatting?.formatDocument) return;
     const text = "# Comment\nyield";
-    const result = formatting.formatDocument(text, { insertSpaces: true, tabSize: 4 });
+    const result = formatting.formatDocument(text, opts);
     expect(result).toContain("# Comment");
     expect(result).toContain("yield");
+  });
+
+  test("label with instruction on same line", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "start: yield\nj start";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    expect(lines[0]).toBe("start: yield");
+    expect(lines[1]).toBe("j start");
+  });
+
+  test("nested loops", () => {
+    if (!formatting?.formatDocument) return;
+    const text = "outer:\ninner:\nyield\nj inner\nj outer";
+    const result = formatting.formatDocument(text, opts);
+    const lines = result.split("\n");
+    expect(lines[0]).toBe("outer:");
+    expect(lines[1]).toBe("\tinner:");
+    expect(lines[2]).toBe("\t\tyield");
+    expect(lines[3]).toBe("\tj inner");
+    expect(lines[4]).toBe("j outer");
   });
 });
 

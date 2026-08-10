@@ -1,11 +1,12 @@
-alias t1 r0
-alias test db
+alias t1 r0      # test
+alias test db    # test
 
 add t1 t1 1
 
 
 main:
-s test Setting 1
+	s test Setting t1    # testfsfsdfvcvbcgh
+	add t1 t1 1          # testfdsf
 
 
 j main

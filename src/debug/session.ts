@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, i18n, Languages, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import { getNetworksForChip } from "./network";
 
 export class IC10DebugSession {
   private builder: Builer | null = null;
@@ -317,6 +318,19 @@ export class IC10DebugSession {
       }
     }
     return aliases;
+  }
+
+  // Get network properties visible to a specific chip (defaults to main chip)
+  getNetworkProps(chipId?: number): Record<string, Record<string, number>> {
+    const targetId = chipId ?? this.mainChipId;
+    if (!this.lastEnv) return {};
+
+    const networks = getNetworksForChip(this.lastEnv, targetId);
+    const result: Record<string, Record<string, number>> = {};
+    for (const net of networks) {
+      result[net.networkId] = net.props;
+    }
+    return result;
   }
 
   // Get last environment

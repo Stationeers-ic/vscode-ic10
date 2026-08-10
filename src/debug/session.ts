@@ -28,6 +28,19 @@ export class IC10DebugSession {
     // Initialize i18n
     await this.ensureI18nReady();
 
+    // Check if env file exists
+    if (!fs.existsSync(envPath)) {
+      const programName = path.basename(programPath);
+      return {
+        errors: [
+          `Environment file not found for "${programName}".`,
+          `Expected: ${path.basename(envPath)}`,
+          `Create an environment file using the "IC10: Generate Environment" command.`,
+        ],
+        env: null,
+      };
+    }
+
     // Load environment JSON
     const envRaw = fs.readFileSync(envPath, "utf-8");
     const envData = JSON.parse(envRaw);

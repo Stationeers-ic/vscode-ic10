@@ -1,3 +1,4 @@
+import * as fs from "node:fs";
 import * as path from "node:path";
 import {
   DebugSession,
@@ -79,8 +80,11 @@ export class IC10DebugAdapter extends DebugSession {
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
     this.programPath = args.program;
 
-    // Resolve env path
-    const envPath = args.environment ?? this.getDefaultEnvPath(args.program);
+    // Resolve env path - use provided environment if it exists, otherwise search
+    let envPath = args.environment;
+    if (!envPath || !fs.existsSync(envPath)) {
+      envPath = this.getDefaultEnvPath(args.program);
+    }
 
     // Start session
     const result = await this.session.start(args.program, envPath);
@@ -100,7 +104,67 @@ export class IC10DebugAdapter extends DebugSession {
   private getDefaultEnvPath(programPath: string): string {
     const dir = path.dirname(programPath);
     const base = path.basename(programPath, ".ic10");
-    return path.join(dir, `${base}.ic.json`);
+    const defaultPath = path.join(dir, `${base}.ic.json`);
+
+    // If default path exists, use it
+    if (fs.existsSync(defaultPath)) {
+      return defaultPath;
+    }
+
+    // Search for .ic.json files that contain this chip
+    return this.findEnvForChip(programPath, dir);
+  }
+
+  private findEnvForChip(programPath: string, startDir: string): string {
+    const normalizedProgram = path.normalize(programPath);
+    let currentDir = startDir;
+
+    // Search up to 5 parent directories
+    for (let i = 0; i < 5; i++) {
+      // Find all .ic.json files in current directory
+      const files = fs.readdirSync(currentDir).filter((f) => f.endsWith(".ic.json"));
+
+      for (const file of files) {
+        const envPath = path.join(currentDir, file);
+        try {
+          const content = fs.readFileSync(envPath, "utf-8");
+          const env = JSON.parse(content);
+
+          // Check if any chip references our program file
+          if (env.chips && Array.isArray(env.chips)) {
+            for (const chip of env.chips) {
+              if (chip.file) {
+                const chipFilePath = path.resolve(currentDir, chip.file);
+
+                // Check if the file exists and matches
+                if (fs.existsSync(chipFilePath) && path.normalize(chipFilePath) === normalizedProgram) {
+                  // Check if there's a Housing connected to this chip
+                  if (env.devices && Array.isArray(env.devices)) {
+                    const hasHousing = env.devices.some(
+                      (d: any) => d.chip === chip.id && d.PrefabName?.includes("Housing"),
+                    );
+                    if (hasHousing) {
+                      return envPath;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        } catch {
+          // Skip invalid JSON files
+        }
+      }
+
+      // Move to parent directory
+      const parentDir = path.dirname(currentDir);
+      if (parentDir === currentDir) break;
+      currentDir = parentDir;
+    }
+
+    // Fallback to default path (will show error)
+    const base = path.basename(programPath, ".ic10");
+    return path.join(startDir, `${base}.ic.json`);
   }
 
   protected async continueRequest(

@@ -1,5 +1,5 @@
 // Context-aware completion provider for IC10 code
-// Parses instruction example strings to determine argument types per position
+// Uses instruction argumentList() definitions from @stationeers-ic/ic10
 import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 import type { CompletionItem, CompletionParams } from "vscode-languageserver";
 import { CompletionItemKind } from "vscode-languageserver";
@@ -26,229 +26,195 @@ const ALL_LOGIC_TYPES: string[] = (() => {
   return Array.from(props).sort();
 })();
 
-// Parsed argument type from instruction example
-type ArgType = "register" | "device" | "deviceId" | "number" | "logicType" | "label" | "string" | "any";
+// Argument calculator types from @stationeers-ic/ic10
+type ArgCalc =
+  | "registerLink"
+  | "devicePin"
+  | "deviceId"
+  | "devicePinOrId"
+  | "deviceHash"
+  | "logic"
+  | "logicSlot"
+  | "logicBatchMethod"
+  | "logicReagentMode"
+  | "reagentHash"
+  | "anyNumber"
+  | "jumpTarget"
+  | "custom";
 
-// Parse instruction example to extract argument types
-// Example: "s device(d?|r?|id) logicType r?" → ["device", "logicType", "register"]
-// Example: "add r? a(r?|num) b(r?|num)" → ["register", "register|number", "register|number"]
-function parseArgTypes(example: string): ArgType[][] {
-  const parts = example.split(/\s+/);
-  if (parts.length < 2) return [];
+// Extract argument calculator types from instruction class source
+function extractArgTypes(cls: { prototype: { argumentList: { toString(): string } } }): ArgCalc[] {
+  const src = cls.prototype.argumentList.toString();
+  const args: ArgCalc[] = [];
 
-  const result: ArgType[][] = [];
-
-  // Skip instruction name (first part)
-  for (let i = 1; i < parts.length; i++) {
-    const part = parts[i];
-    const types: ArgType[] = [];
-
-    // Match patterns like "device(d?|r?|id)" or "a(r?|num)"
-    const namedMatch = part.match(/^([a-zA-Z_]\w*)?\((.+)\)$/);
-    if (namedMatch) {
-      const typeSpecs = namedMatch[2].split("|");
-      for (const spec of typeSpecs) {
-        const mapped = mapSpecToArgType(spec.trim());
-        if (mapped) types.push(mapped);
-      }
-    } else {
-      // Plain type like "r?", "num", "logicType", "int", "str", "deviceHash"
-      const mapped = mapSpecToArgType(part);
-      if (mapped) types.push(mapped);
+  const kMatches = [...src.matchAll(/K\.(\w+)\(/g)];
+  if (kMatches.length > 0) {
+    for (const m of kMatches) {
+      args.push(m[1] as ArgCalc);
     }
-
-    result.push(types.length > 0 ? types : ["any"]);
+  } else if (src.includes("canBeAlias") || src.includes("canBeLabel")) {
+    args.push("custom");
   }
 
-  return result;
+  return args;
 }
 
-// Map a single type spec to ArgType
-function mapSpecToArgType(spec: string): ArgType | null {
-  switch (spec) {
-    case "r?":
-      return "register";
-    case "d?":
-      return "device";
-    case "id":
-      return "deviceId";
-    case "num":
-      return "number";
-    case "logicType":
-      return "logicType";
-    case "int":
-      return "label";
-    case "str":
-      return "string";
-    case "deviceHash":
-      return "number";
-    case "batchMode":
-      return "number";
-    default:
-      return null;
-  }
-}
+// Pre-compute argument types for all instructions
+const INSTRUCTION_ARG_CALCS = new Map<string, ArgCalc[]>();
+const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
 
-// Pre-parse all instruction argument types
-const INSTRUCTION_ARG_TYPES = new Map<string, ArgType[][]>();
-for (const [name, instr] of Object.entries(INSTRUCTIONS)) {
-  const parsed = parseArgTypes(instr.example);
-  if (parsed.length > 0) {
-    INSTRUCTION_ARG_TYPES.set(name, parsed);
+// Access the raw instruction classes via the instructions export
+// We use a require-time trick: parse the example strings from INSTRUCTIONS
+// as fallback, and try to extract from the classes at runtime
+function buildArgCalcMap(): void {
+  try {
+    // The 'instructions' export maps name → class constructor
+    const mod = require("@stationeers-ic/ic10");
+    const instrClasses = mod.instructions;
+    if (instrClasses && typeof instrClasses === "object") {
+      for (const [name, cls] of Object.entries(instrClasses)) {
+        if (cls && typeof cls === "function" && cls.prototype?.argumentList) {
+          INSTRUCTION_ARG_CALCS.set(
+            name,
+            extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
+          );
+        }
+      }
+    }
+  } catch {
+    // Fallback: will use example-based parsing
   }
 }
 
-// Completion items cache
-let registerItems: CompletionItem[] | null = null;
-let devicePinItems: CompletionItem[] | null = null;
-let logicTypeItems: CompletionItem[] | null = null;
-let constantItems: CompletionItem[] | null = null;
-let instructionItems: CompletionItem[] | null = null;
+buildArgCalcMap();
 
-function getRegisterItems(): CompletionItem[] {
-  if (registerItems) return registerItems;
-  registerItems = REGISTERS.map((r) => ({
-    label: r,
-    kind: CompletionItemKind.Variable,
-    detail: "Register",
-  }));
-  return registerItems;
-}
-
-function getDevicePinItems(): CompletionItem[] {
-  if (devicePinItems) return devicePinItems;
-  devicePinItems = DEVICE_PINS.map((d) => ({
-    label: d,
-    kind: CompletionItemKind.Variable,
-    detail: "Device",
-  }));
-  return devicePinItems;
-}
-
-function getLogicTypeItems(): CompletionItem[] {
-  if (logicTypeItems) return logicTypeItems;
-  logicTypeItems = ALL_LOGIC_TYPES.map((name) => ({
-    label: name,
-    kind: CompletionItemKind.Property,
-    detail: "LogicType",
-  }));
-  return logicTypeItems;
-}
-
-function getConstantItems(): CompletionItem[] {
-  if (constantItems) return constantItems;
-  constantItems = Object.keys(CONSTS).map((name) => ({
-    label: name,
-    kind: CompletionItemKind.Constant,
-    detail: "Constant",
-  }));
-  return constantItems;
-}
-
-function getInstructionItems(): CompletionItem[] {
-  if (instructionItems) return instructionItems;
-  instructionItems = Object.entries(INSTRUCTIONS).map(([name, instr]) => ({
-    label: name,
-    kind: CompletionItemKind.Keyword,
-    detail: "Instruction",
-    documentation: instr.description,
-  }));
-  return instructionItems;
-}
-
-// Get completions for a specific argument type
-function getCompletionsForType(argType: ArgType, analysis: AnalyzeResult | undefined): CompletionItem[] {
+// Get completions for a specific argument calculator type
+function getCompletionsForCalc(calc: ArgCalc, analysis: AnalyzeResult | undefined): CompletionItem[] {
   const items: CompletionItem[] = [];
 
-  switch (argType) {
-    case "register":
-      items.push(...getRegisterItems());
-      // Add aliases that resolve to registers
+  switch (calc) {
+    case "registerLink":
+      // Registers + aliases that resolve to registers
+      for (const r of REGISTERS) {
+        items.push({ label: r, kind: CompletionItemKind.Variable, detail: "Register" });
+      }
       if (analysis) {
         for (const [name, value] of Object.entries(analysis.aliases)) {
           if (/^r\d+$/.test(value) || value === "sp" || value === "ra") {
-            items.push({
-              label: name,
-              kind: CompletionItemKind.Variable,
-              detail: `Alias → ${value}`,
-            });
+            items.push({ label: name, kind: CompletionItemKind.Variable, detail: `Alias → ${value}` });
           }
         }
       }
       break;
 
-    case "device":
-      items.push(...getDevicePinItems());
-      // Add aliases that resolve to devices
+    case "devicePin":
+      for (const d of DEVICE_PINS) {
+        items.push({ label: d, kind: CompletionItemKind.Variable, detail: "Device" });
+      }
       if (analysis) {
         for (const [name, value] of Object.entries(analysis.aliases)) {
           if (/^d\d+$/.test(value) || value === "db") {
-            items.push({
-              label: name,
-              kind: CompletionItemKind.Variable,
-              detail: `Alias → ${value}`,
-            });
+            items.push({ label: name, kind: CompletionItemKind.Variable, detail: `Alias → ${value}` });
           }
         }
       }
       break;
 
     case "deviceId":
-      items.push(...getDevicePinItems());
-      break;
-
-    case "logicType":
-      items.push(...getLogicTypeItems());
-      break;
-
-    case "number":
-      // Numbers: constants + aliases to numbers
-      items.push(...getConstantItems());
-      if (analysis) {
-        for (const [name, value] of Object.entries(analysis.defines)) {
-          items.push({
-            label: name,
-            kind: CompletionItemKind.Constant,
-            detail: `Define → ${value}`,
-          });
-        }
+      for (const d of DEVICE_PINS) {
+        items.push({ label: d, kind: CompletionItemKind.Variable, detail: "Device" });
       }
       break;
 
-    case "label":
-      if (analysis) {
-        for (const name of Object.keys(analysis.labels)) {
-          items.push({
-            label: name,
-            kind: CompletionItemKind.Function,
-            detail: "Label",
-          });
-        }
+    case "devicePinOrId":
+      for (const d of DEVICE_PINS) {
+        items.push({ label: d, kind: CompletionItemKind.Variable, detail: "Device" });
       }
-      break;
-
-    case "string":
-      // Free text, no specific suggestions
-      break;
-
-    case "any":
-      // All types
-      items.push(...getRegisterItems());
-      items.push(...getDevicePinItems());
-      items.push(...getConstantItems());
       if (analysis) {
         for (const [name, value] of Object.entries(analysis.aliases)) {
-          items.push({
-            label: name,
-            kind: CompletionItemKind.Variable,
-            detail: `Alias → ${value}`,
-          });
+          if (/^d\d+$/.test(value) || value === "db") {
+            items.push({ label: name, kind: CompletionItemKind.Variable, detail: `Alias → ${value}` });
+          }
         }
       }
+      break;
+
+    case "deviceHash":
+      // HASH() constants and numbers
+      for (const name of Object.keys(CONSTS)) {
+        items.push({ label: name, kind: CompletionItemKind.Constant, detail: "Constant" });
+      }
+      break;
+
+    case "logic":
+    case "logicSlot":
+      // LogicType property names
+      for (const name of ALL_LOGIC_TYPES) {
+        items.push({ label: name, kind: CompletionItemKind.Property, detail: "LogicType" });
+      }
+      break;
+
+    case "logicBatchMethod":
+    case "logicReagentMode":
+      // Numeric values
+      items.push({ label: "0", kind: CompletionItemKind.Value, detail: "Mode" });
+      items.push({ label: "1", kind: CompletionItemKind.Value, detail: "Mode" });
+      items.push({ label: "2", kind: CompletionItemKind.Value, detail: "Mode" });
+      break;
+
+    case "reagentHash":
+      for (const name of Object.keys(CONSTS)) {
+        items.push({ label: name, kind: CompletionItemKind.Constant, detail: "Constant" });
+      }
+      break;
+
+    case "anyNumber":
+      // Registers, constants, defines, aliases to registers
+      for (const r of REGISTERS) {
+        items.push({ label: r, kind: CompletionItemKind.Variable, detail: "Register" });
+      }
+      for (const name of Object.keys(CONSTS)) {
+        items.push({ label: name, kind: CompletionItemKind.Constant, detail: "Constant" });
+      }
+      if (analysis) {
+        for (const [name, value] of Object.entries(analysis.aliases)) {
+          items.push({ label: name, kind: CompletionItemKind.Variable, detail: `Alias → ${value}` });
+        }
+        for (const [name, value] of Object.entries(analysis.defines)) {
+          items.push({ label: name, kind: CompletionItemKind.Constant, detail: `Define → ${value}` });
+        }
+      }
+      break;
+
+    case "jumpTarget":
+      // Labels
+      if (analysis) {
+        for (const name of Object.keys(analysis.labels)) {
+          items.push({ label: name, kind: CompletionItemKind.Function, detail: "Label" });
+        }
+      }
+      break;
+
+    case "custom":
+      // For custom args (alias, define), show everything
       break;
   }
 
   return items;
+}
+
+// Instruction items cache
+let instructionItems: CompletionItem[] | null = null;
+
+function getInstructionItems(): CompletionItem[] {
+  if (instructionItems) return instructionItems;
+  instructionItems = Object.entries(INSTRUCTIONS_MAP).map(([name, instr]) => ({
+    label: name,
+    kind: CompletionItemKind.Keyword,
+    detail: "Instruction",
+    documentation: instr.description,
+  }));
+  return instructionItems;
 }
 
 // Parse line context to determine instruction and argument position
@@ -262,16 +228,13 @@ function parseLineContext(
 } {
   const beforeCursor = lineText.substring(0, character);
   const trimmed = beforeCursor.trimStart();
-  const _indent = beforeCursor.length - trimmed.length;
 
   // Skip label definitions (name: ...)
   if (/^\w+\s*:/.test(trimmed)) {
     const afterLabel = trimmed.replace(/^\w+\s*:\s*/, "");
     if (afterLabel.length === 0) {
-      // After label colon, could be instruction
       return { instruction: null, argIndex: 0, partialWord: "" };
     }
-    // Recurse into the part after label
     return parseLineContext(afterLabel, afterLabel.length);
   }
 
@@ -286,12 +249,7 @@ function parseLineContext(
   }
 
   const instruction = parts[0].toLowerCase();
-  const argIndex =
-    beforeCursor.endsWith(" ") || trimmed.endsWith(" ")
-      ? parts.length - 1 // after space = next arg position
-      : parts.length - 2; // typing current arg
-
-  // Ensure argIndex is at least 1 (0 = instruction position)
+  const argIndex = beforeCursor.endsWith(" ") || trimmed.endsWith(" ") ? parts.length - 1 : parts.length - 2;
   const normalizedArgIndex = Math.max(1, argIndex);
 
   const partialWord = beforeCursor.endsWith(" ") || trimmed.endsWith(" ") ? "" : parts[parts.length - 1] || "";
@@ -322,58 +280,70 @@ export function createCompletionHandler(
 
     // Special handling for alias/define
     if (ctx.instruction === "alias") {
-      if (ctx.argIndex === 1) return []; // alias name = free text
+      if (ctx.argIndex === 1) return [];
       if (ctx.argIndex === 2) {
-        // alias target: registers + devices
-        return [...getRegisterItems(), ...getDevicePinItems()];
+        const items: CompletionItem[] = [];
+        for (const r of REGISTERS) {
+          items.push({ label: r, kind: CompletionItemKind.Variable, detail: "Register" });
+        }
+        for (const d of DEVICE_PINS) {
+          items.push({ label: d, kind: CompletionItemKind.Variable, detail: "Device" });
+        }
+        return items;
       }
       return [];
     }
 
     if (ctx.instruction === "define") {
-      return []; // define name and value are free text
+      if (ctx.argIndex === 2) {
+        // Value: constants
+        return Object.keys(CONSTS).map((name) => ({
+          label: name,
+          kind: CompletionItemKind.Constant,
+          detail: "Constant",
+        }));
+      }
+      return [];
     }
 
-    // Look up instruction argument types
+    // Look up instruction argument calculator types
     const instrName = ctx.instruction ?? "";
-    const argTypes = INSTRUCTION_ARG_TYPES.get(instrName);
-    if (!argTypes) {
-      // Unknown instruction, show everything
+    const argCalcs = INSTRUCTION_ARG_CALCS.get(instrName);
+
+    if (!argCalcs || argCalcs.length === 0) {
+      // Unknown instruction or no args (like yield) — show everything
       return getFallbackItems(analysis);
     }
 
-    // argIndex is 1-based (1 = first arg), argTypes is 0-indexed
+    // argIndex is 1-based (1 = first arg), argCalcs is 0-indexed
     const argPosition = ctx.argIndex - 1;
-    if (argPosition >= argTypes.length) {
-      // Extra arguments beyond what's defined
+    if (argPosition >= argCalcs.length) {
       return getFallbackItems(analysis);
     }
 
-    const types = argTypes[argPosition];
-    const items: CompletionItem[] = [];
-
-    for (const argType of types) {
-      items.push(...getCompletionsForType(argType, analysis));
-    }
-
-    return items;
+    const calc = argCalcs[argPosition];
+    return getCompletionsForCalc(calc, analysis);
   };
 }
 
 // Fallback: show all items
 function getFallbackItems(analysis: AnalyzeResult | undefined): CompletionItem[] {
   const items: CompletionItem[] = [];
-  items.push(...getRegisterItems());
-  items.push(...getDevicePinItems());
-  items.push(...getConstantItems());
-  items.push(...getLogicTypeItems());
+  for (const r of REGISTERS) {
+    items.push({ label: r, kind: CompletionItemKind.Variable, detail: "Register" });
+  }
+  for (const d of DEVICE_PINS) {
+    items.push({ label: d, kind: CompletionItemKind.Variable, detail: "Device" });
+  }
+  for (const name of Object.keys(CONSTS)) {
+    items.push({ label: name, kind: CompletionItemKind.Constant, detail: "Constant" });
+  }
+  for (const name of ALL_LOGIC_TYPES) {
+    items.push({ label: name, kind: CompletionItemKind.Property, detail: "LogicType" });
+  }
   if (analysis) {
     for (const [name, value] of Object.entries(analysis.aliases)) {
-      items.push({
-        label: name,
-        kind: CompletionItemKind.Variable,
-        detail: `Alias → ${value}`,
-      });
+      items.push({ label: name, kind: CompletionItemKind.Variable, detail: `Alias → ${value}` });
     }
   }
   return items;

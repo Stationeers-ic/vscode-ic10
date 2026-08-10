@@ -2,32 +2,73 @@ import { useCallback, useMemo, useState } from "react";
 import { useEditorStore } from "../store";
 import type { DeviceProp, DeviceSlot, NetworkType } from "../types";
 
-const IMAGE_BASE_URL = "https://assets.ic10.dev";
-
 // Port type to network type mapping
+// Based on DevicePorts.getPortTypes() from @stationeers-ic/ic10
 const PORT_TO_NETWORK: Record<string, NetworkType[]> = {
+  // Power ports
   "Power Input": ["power"],
   "Power Output": ["power"],
+  // Power and Data ports
   "Power and Data Input": ["power", "data"],
   "Power and Data Output": ["power", "data"],
+  // Data ports
   "Data Input": ["data"],
   "Data Output": ["data"],
-  "Landing Pad Input": ["data"],
-  "Pipe Input": ["pipe"],
-  "Pipe Output": ["pipe"],
-  "Pipe Input 2": ["pipe"],
-  "Pipe Output 2": ["pipe"],
-  "Pipe Liquid Input": ["pipeLiquid"],
-  "Pipe Liquid Output": ["pipeLiquid"],
-  "Pipe Liquid Input 2": ["pipeLiquid"],
-  "Pipe Liquid Output 2": ["pipeLiquid"],
-  "Pipe Waste": ["pipe", "pipeLiquid"],
+  // Connection - generic landing pad connection
+  Connection: ["power", "data"],
+  // Chute ports
   "Chute Input": ["chute"],
+  "Chute Input 2": ["chute"],
   "Chute Output": ["chute"],
   "Chute Output 2": ["chute"],
-  Connection: ["data", "power", "pipe", "pipeLiquid", "chute"],
-  default: ["data"],
+  // Pipe ports (gas)
+  "Pipe Input": ["pipe"],
+  "Pipe Input 2": ["pipe"],
+  "Pipe Output": ["pipe"],
+  "Pipe Output 2": ["pipe"],
+  "Pipe Waste": ["pipe"],
+  // Pipe Liquid ports
+  "Pipe Liquid Input": ["pipe"],
+  "Pipe Liquid Input 2": ["pipe"],
+  "Pipe Liquid Output": ["pipe"],
+  "Pipe Liquid Output 2": ["pipe"],
+  // Landing Pad
+  "Landing Pad Input": ["landing"],
+  default: [],
 };
+
+// Which port types can connect to each other on the same network
+const PORT_COMPATIBILITY: Record<string, string[]> = {
+  "Power Input": ["Power Output", "Power and Data Output"],
+  "Power Output": ["Power Input", "Power and Data Input"],
+  "Power and Data Input": ["Power and Data Output", "Power Output", "Data Output"],
+  "Power and Data Output": ["Power and Data Input", "Power Input", "Data Input"],
+  "Data Input": ["Data Output", "Power and Data Output"],
+  "Data Output": ["Data Input", "Power and Data Input"],
+  "Landing Pad Input": ["Landing Pad Input"],
+  "Pipe Input": ["Pipe Output", "Pipe Output 2"],
+  "Pipe Output": ["Pipe Input", "Pipe Input 2"],
+  "Pipe Input 2": ["Pipe Output", "Pipe Output 2"],
+  "Pipe Output 2": ["Pipe Input", "Pipe Input 2"],
+  "Pipe Waste": ["Pipe Waste"],
+  "Pipe Liquid Input": ["Pipe Liquid Output", "Pipe Liquid Output 2"],
+  "Pipe Liquid Output": ["Pipe Liquid Input", "Pipe Liquid Input 2"],
+  "Pipe Liquid Input 2": ["Pipe Liquid Output", "Pipe Liquid Output 2"],
+  "Pipe Liquid Output 2": ["Pipe Liquid Input", "Pipe Liquid Input 2"],
+  "Pipe Liquid Waste": ["Pipe Liquid Waste"],
+  "Chute Input": ["Chute Output", "Chute Output 2"],
+  "Chute Input 2": ["Chute Output", "Chute Output 2"],
+  "Chute Output": ["Chute Input", "Chute Input 2"],
+  "Chute Output 2": ["Chute Input", "Chute Input 2"],
+  Connection: ["Connection"],
+};
+
+// Check if two port types are compatible
+function _arePortsCompatible(port1: string, port2: string): boolean {
+  const compatible = PORT_COMPATIBILITY[port1];
+  if (!compatible) return false;
+  return compatible.includes(port2);
+}
 
 // Get compatible network types for a port
 function getCompatibleNetworkTypes(portType: string): NetworkType[] {
@@ -57,12 +98,12 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
     return <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>Device not found</div>;
   }
 
-  const imageUrl = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
-  const title = deviceData?.Title || device.PrefabName;
+  const imageUrl = deviceData?.image || null;
+  const title = deviceData?.title || device.PrefabName;
 
-  // Available logics from device data
-  const availableLogics = deviceData?.logics || [];
-  const availableSlots = deviceData?.slots || [];
+  // Logics and slots are not in the new catalog format
+  const availableLogics: Array<{ name: string; permissions: string[] }> = [];
+  const availableSlots: Array<{ SlotName: string; SlotType: string; SlotIndex: number; logic: string[] }> = [];
 
   // Current device props
   const currentProps = device.props || [];
@@ -315,6 +356,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                   <select
                     value={port.network}
                     onChange={(e) => {
+                      console.log("[PropertyEditor] Assigning network:", { deviceId, port: port.port, network: e.target.value });
                       const newPorts = [...device.ports];
                       newPorts[index] = { ...newPorts[index], network: e.target.value };
                       updateDevice(deviceId, { ports: newPorts });

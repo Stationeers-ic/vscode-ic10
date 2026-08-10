@@ -16,7 +16,6 @@ export function ChipsTab() {
     });
   }, [chips, addChip]);
 
-  // Count devices using each chip
   const getChipDeviceCount = useCallback(
     (chipId: number) => {
       return devices.filter((d) => d.chip === chipId).length;
@@ -36,6 +35,7 @@ export function ChipsTab() {
       >
         <span style={{ fontWeight: 600 }}>Chips ({chips.length})</span>
         <button
+          type="button"
           onClick={handleAddChip}
           style={{
             padding: "4px 8px",
@@ -101,6 +101,7 @@ export function ChipsTab() {
                     )}
                   </div>
                   <button
+                    type="button"
                     onClick={() => removeChip(chip.id)}
                     style={{
                       background: "none",
@@ -118,8 +119,14 @@ export function ChipsTab() {
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                  <label style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)" }}>File path:</label>
+                  <label
+                    htmlFor={`chip-file-${chip.id}`}
+                    style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)" }}
+                  >
+                    File path:
+                  </label>
                   <input
+                    id={`chip-file-${chip.id}`}
                     type="text"
                     value={chip.file || ""}
                     onChange={(e) => updateChip(chip.id, { file: e.target.value })}
@@ -135,7 +142,6 @@ export function ChipsTab() {
                   />
                 </div>
 
-                {/* Show assigned devices */}
                 {deviceCount > 0 && (
                   <div style={{ marginTop: "8px", fontSize: "10px", color: "var(--vscode-descriptionForeground)" }}>
                     Assigned to:
@@ -144,6 +150,8 @@ export function ChipsTab() {
                       .map((d) => (
                         <div
                           key={d.id}
+                          role="button"
+                          tabIndex={0}
                           style={{
                             padding: "2px 4px",
                             marginTop: "2px",
@@ -152,6 +160,11 @@ export function ChipsTab() {
                             cursor: "pointer",
                           }}
                           onClick={() => useEditorStore.getState().setSelectedNode(`device-${d.id}`)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              useEditorStore.getState().setSelectedNode(`device-${d.id}`);
+                            }
+                          }}
                         >
                           {d.PrefabName} (ID: {d.id})
                         </div>

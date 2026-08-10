@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Chip, Device, DeviceData, IC10Environment, Network } from "./types";
+import type { Chip, Device, DeviceCatalogEntry, IC10Environment, Network } from "./types";
 
 export interface NodePosition {
   x: number;
@@ -9,7 +9,7 @@ export interface NodePosition {
 interface EditorState {
   // Environment data
   environment: IC10Environment;
-  deviceCatalog: DeviceData[];
+  deviceCatalog: DeviceCatalogEntry[];
 
   // UI state
   activeTab: "chips" | "devices" | "networks";
@@ -41,10 +41,10 @@ interface EditorState {
   setNodePositions: (positions: Record<number, NodePosition>) => void;
 
   // Actions - Device Catalog
-  setDeviceCatalog: (catalog: DeviceData[]) => void;
+  setDeviceCatalog: (catalog: DeviceCatalogEntry[]) => void;
 
   // Computed
-  getDeviceByPrefabName: (prefabName: string) => DeviceData | undefined;
+  getDeviceByPrefabName: (prefabName: string) => DeviceCatalogEntry | undefined;
   getNetworkById: (id: string) => Network | undefined;
 }
 

@@ -48,6 +48,7 @@ class IC10EditorPanel {
   public static currentPanel: IC10EditorPanel | undefined;
 
   public readonly panel: vscode.WebviewPanel;
+  private readonly extensionUri: vscode.Uri;
   private disposables: vscode.Disposable[] = [];
   private currentFile: vscode.Uri | undefined;
 
@@ -129,19 +130,9 @@ class IC10EditorPanel {
 
   private async sendDeviceCatalog(): Promise<void> {
     try {
-      // Try bundled data first
-      const bundledDataPath = path.join(__dirname, "..", "..", "data", "devices.json");
-      if (fs.existsSync(bundledDataPath)) {
-        const content = fs.readFileSync(bundledDataPath, "utf-8");
-        const data = JSON.parse(content) as { data: unknown[] };
-        this.panel.webview.postMessage({ type: "loadDeviceCatalog", devices: data.data });
-        return;
-      }
-
-      // Fallback to CDN if bundled data not available
-      const response = await fetch("https://assets.ic10.dev/languages/EN/devices.json");
-      const data = (await response.json()) as { data: unknown[] };
-      this.panel.webview.postMessage({ type: "loadDeviceCatalog", devices: data.data });
+      const { getDeviceCatalog } = await import("./device-catalog");
+      const catalog = getDeviceCatalog();
+      this.panel.webview.postMessage({ type: "loadDeviceCatalog", devices: catalog });
     } catch (error) {
       console.error("Failed to load device catalog:", error);
       this.panel.webview.postMessage({ type: "loadDeviceCatalog", devices: [] });

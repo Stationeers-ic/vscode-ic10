@@ -18,12 +18,14 @@ const PORT_COLORS: Record<string, string> = {
   "Pipe Output": "#22c55e",
   "Pipe Input 2": "#22c55e",
   "Pipe Output 2": "#22c55e",
+  "Pipe Waste": "#22c55e",
   "Pipe Liquid Input": "#06b6d4",
   "Pipe Liquid Output": "#06b6d4",
   "Pipe Liquid Input 2": "#06b6d4",
   "Pipe Liquid Output 2": "#06b6d4",
-  "Pipe Waste": "#a855f7",
+  "Pipe Liquid Waste": "#06b6d4",
   "Chute Input": "#a855f7",
+  "Chute Input 2": "#a855f7",
   "Chute Output": "#a855f7",
   "Chute Output 2": "#a855f7",
   Connection: "#6b7280",
@@ -48,7 +50,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
     const url = deviceData?.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null;
     if (url && imageCache.has(url)) {
-      return imageCache.get(url)!;
+      return imageCache.get(url) ?? { loaded: false, error: false };
     }
     return { loaded: false, error: false };
   });

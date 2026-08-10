@@ -91,6 +91,7 @@ export function Editor() {
     const edges: Edge[] = [];
     const processedPairs = new Set<string>();
 
+    console.log("[Editor] Calculating edges, devices:", environment.devices.length);
     environment.devices.forEach((device) => {
       device.ports.forEach((port) => {
         if (!port.network) return;
@@ -107,6 +108,7 @@ export function Editor() {
 
           if (!processedPairs.has(pairKey)) {
             processedPairs.add(pairKey);
+            console.log("[Editor] Edge found:", { source: device.id, target: otherDevice.id, network: port.network });
             edges.push({
               id: `edge-${pairKey}`,
               source: `device-${device.id}`,
@@ -119,6 +121,7 @@ export function Editor() {
       });
     });
 
+    console.log("[Editor] Total edges:", edges.length);
     return edges;
   }, [environment.devices]);
 
@@ -208,11 +211,7 @@ export function Editor() {
 
   const handlePaneContextMenu = useCallback((event: React.MouseEvent) => {
     event.preventDefault();
-    setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
-      type: "pane",
-    });
+    // Don't show context menu on empty pane
   }, []);
 
   // Close context menu on click outside

@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useEditorStore } from "../store";
-import type { DeviceData } from "../types";
-
-const IMAGE_BASE_URL = "https://assets.ic10.dev";
+import type { DeviceCatalogEntry } from "../types";
 
 export function DevicesTab() {
   const devices = useEditorStore((s) => s.environment.devices);
@@ -19,7 +17,11 @@ export function DevicesTab() {
   // Get all unique tags from catalog
   const allTags = useMemo(() => {
     const tags = new Set<string>();
-    deviceCatalog.forEach((d) => d.tags.forEach((t) => tags.add(t)));
+    for (const d of deviceCatalog) {
+      for (const t of d.tags) {
+        tags.add(t);
+      }
+    }
     return Array.from(tags).sort();
   }, [deviceCatalog]);
 
@@ -37,9 +39,8 @@ export function DevicesTab() {
       const query = searchQuery.toLowerCase();
       result = result.filter(
         (d) =>
-          d.Title.toLowerCase().includes(query) ||
-          d.PrefabName.toLowerCase().includes(query) ||
-          d.Key.toLowerCase().includes(query),
+          d.title.toLowerCase().includes(query) ||
+          d.prefabName.toLowerCase().includes(query),
       );
     }
 
@@ -47,13 +48,13 @@ export function DevicesTab() {
   }, [deviceCatalog, searchQuery, filterTag]);
 
   const handleAddDevice = useCallback(
-    (catalogItem: DeviceData) => {
+    (catalogItem: DeviceCatalogEntry) => {
       const maxId = devices.reduce((max, d) => Math.max(max, d.id), 0);
       addDevice({
         id: maxId + 1,
-        PrefabName: catalogItem.PrefabName,
-        ports: catalogItem.connections.map((conn) => ({
-          port: conn,
+        PrefabName: catalogItem.prefabName,
+        ports: catalogItem.ports.map((p) => ({
+          port: p.name,
           network: "",
         })),
       });
@@ -212,22 +213,24 @@ export function DevicesTab() {
                     (e.target as HTMLElement).style.backgroundColor = "transparent";
                   }}
                 >
-                  <img
-                    src={`${IMAGE_BASE_URL}${item.image}`}
-                    alt={item.Title}
-                    style={{ width: "28px", height: "28px", objectFit: "contain" }}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
-                  />
+                  {item.image && (
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      style={{ width: "28px", height: "28px", objectFit: "contain" }}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                  )}
                   <div style={{ flex: 1, overflow: "hidden" }}>
                     <div
                       style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
                     >
-                      {item.Title}
+                      {item.title}
                     </div>
                     <div style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)" }}>
-                      {item.PrefabName}
+                      {item.prefabName}
                     </div>
                   </div>
                   {item.hasChip && (
@@ -269,7 +272,12 @@ export function DevicesTab() {
             return (
               <div
                 key={device.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleDeviceClick(device.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") handleDeviceClick(device.id);
+                }}
                 style={{
                   padding: "8px",
                   border: `1px solid ${isSelected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,

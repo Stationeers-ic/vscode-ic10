@@ -37,7 +37,7 @@ export interface Device {
 
 export interface Network {
   id: string;
-  type: "data" | "power" | "pipe" | "pipeLiquid" | "chute";
+  type: "data" | "power" | "pipe" | "pipeLiquid" | "chute" | "landing";
 }
 
 export interface Project {
@@ -56,36 +56,18 @@ export interface IC10Environment {
   networks: Network[];
 }
 
-export interface DeviceData {
-  id: number;
-  Title: string;
-  Key: string;
-  PrefabName: string;
-  PrefabHash: number;
-  hasChip: boolean;
-  deviceConnectCount: number;
-  image: string;
-  mods: string[];
-  connections: string[];
-  hasMemory: boolean;
-  memoryAccess: string | null;
-  memorySize: number | null;
-  logicInstructions: Array<{
-    Index: number;
-    Info: string;
-    Text: string;
-  }>;
-  slots: Array<{
-    SlotName: string;
-    SlotType: string;
-    SlotIndex: number;
-    logic: string[];
-  }>;
-  tags: string[];
-  logics: Array<{
+export interface DeviceCatalogEntry {
+  prefabName: string;
+  title: string;
+  hash: number;
+  image: string | null;
+  ports: Array<{
     name: string;
-    permissions: string[];
+    networkTypes: string[];
   }>;
+  hasChip: boolean;
+  hasMemory: boolean;
+  tags: string[];
 }
 
 export type NetworkType = Network["type"];

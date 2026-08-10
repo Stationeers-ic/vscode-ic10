@@ -91,6 +91,7 @@ export function App() {
 
         {/* Toggle panel button - always visible */}
         <button
+          type="button"
           onClick={toggleSidePanel}
           style={{
             position: "absolute",

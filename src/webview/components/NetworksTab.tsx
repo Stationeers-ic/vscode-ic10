@@ -61,6 +61,7 @@ export function NetworksTab() {
       >
         <span style={{ fontWeight: 600 }}>Networks ({networks.length})</span>
         <button
+          type="button"
           onClick={handleAddNetwork}
           style={{
             padding: "4px 8px",
@@ -97,7 +98,12 @@ export function NetworksTab() {
             return (
               <div
                 key={network.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleNetworkClick(network.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") handleNetworkClick(network.id);
+                }}
                 style={{
                   padding: "8px",
                   border: `1px solid ${isSelected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,
@@ -155,6 +161,7 @@ export function NetworksTab() {
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       removeNetwork(network.id);

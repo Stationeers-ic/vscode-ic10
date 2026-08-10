@@ -44,7 +44,13 @@ async function downloadDevices() {
     const hasChipCount = devices.filter((d) => d.hasChip).length;
     const hasMemoryCount = devices.filter((d) => d.hasMemory).length;
 
-    devices.forEach((d) => d.tags?.forEach((t) => tags.add(t)));
+    for (const d of devices) {
+      if (d.tags) {
+        for (const t of d.tags) {
+          tags.add(t);
+        }
+      }
+    }
 
     console.log("\nSummary:");
     console.log(`  Total devices: ${devices.length}`);

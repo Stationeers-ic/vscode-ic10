@@ -1,14 +1,24 @@
 ---
 feature: top-tier-ic10
-status: in-progress
+status: delivered
 updated: 2026-08-10
 branch: feature/top-tier-ic10
-commits: 331e8ec..HEAD
+commits: 331e8ec..db96647
 ---
 
 # Top-Tier IC10 Extension
 
 ## Report
+
+**What was built** — Implemented 8 major feature groups transforming the IC10 extension from basic to top-tier: (1) Code Intelligence with Go to Definition, Find All References, Document Symbols, Rename, Formatting, and Code Actions — all registered as new LSP handlers in server.ts with shared symbol resolution in symbols.ts; (2) Context-aware completion that filters suggestions by instruction argument position (labels for jumps, properties for device instructions, registers/devices for alias definitions); (3) Enhanced hover showing definitions for aliases, numeric values for constants, type/range for device properties, and associated aliases for registers; (4) Debug enhancements with conditional breakpoints (expression parser supporting register/alias/device property comparisons) and a full debug console (evaluateRequest with REPL context for register/device/alias dumps and device property dot-notation); (5) Extension settings for linting, formatting, completion, and debug; (6) Status bar with error/warning count; (7) CI/CD via GitHub Actions; (8) 63 passing tests including LSP handler tests and edge cases.
+
+**Verification** — `npm run compile` (0 errors), `npm run lint` (0 errors), `npm run format:check` (0 errors), `bun test` (63 pass, 0 fail, 132 expect calls).
+
+**Journey log**:
+- Subagent conflict: debug subagent and settings subagent both modified adapter.ts/session.ts concurrently, causing duplicate evaluateRequest and stale setBreakpoint signatures. Resolved by removing duplicates and verifying compilation.
+- File overwrite: completion.ts, hover.ts, server.ts were overwritten by a subagent that read the original versions. Rewrote all three after subagents completed.
+- Lint compliance: Biome's `noAssignInExpressions` required converting `while ((match = exec()) !== null)` to `for` loops in symbols.ts.
+- The `MarkupContent` type on Diagnostic.message required a helper function `getMessageText()` in code-actions.ts to safely call `.includes()`.
 
 ## [S1] Problem
 The VS Code IC10 extension has a solid foundation (syntax highlighting, linting, debug, completions) but lacks code intelligence features (navigation, refactoring), context-aware completions, formatting, enhanced hover, CI/CD, comprehensive tests, and configuration options needed to be a top-tier extension.
@@ -105,38 +115,38 @@ All new LSP handlers are registered in `server.ts` and use the existing `analyze
 ## Tasks
 
 ### Tier 1: Code Intelligence
-- [ ] T1: Document Symbols — `connection.onDocumentSymbol` in server.ts returning alias/define/label symbols. Acceptance: Outline panel shows all symbols grouped by type. (covers: S2)
-- [ ] T2: Go to Definition — `connection.onDefinition` in server.ts for alias and label navigation. Acceptance: Ctrl+click on alias/label jumps to definition. (covers: S2)
-- [ ] T3: Find All References — `connection.onReferences` in server.ts. Acceptance: Shift+F12 shows all usages of alias/label. (covers: S2; depends: T2)
-- [ ] T4: Rename Symbol — `connection.onRenameRequest` in server.ts. Acceptance: F2 on alias/label renames all occurrences. (covers: S2; depends: T3)
-- [ ] T5: Formatting — `connection.onDocumentFormatting` in server.ts. Acceptance: Shift+Alt+F normalizes indentation and removes trailing whitespace. (covers: S2)
-- [ ] T6: Code Actions — `connection.onCodeAction` for "Did you mean?" and "Create alias" quick fixes. Acceptance: Light bulb shows suggestions on errors. (covers: S2)
+- [x] T1: Document Symbols — `connection.onDocumentSymbol` in server.ts returning alias/define/label symbols. Acceptance: Outline panel shows all symbols grouped by type. (covers: S2)
+- [x] T2: Go to Definition — `connection.onDefinition` in server.ts for alias and label navigation. Acceptance: Ctrl+click on alias/label jumps to definition. (covers: S2)
+- [x] T3: Find All References — `connection.onReferences` in server.ts. Acceptance: Shift+F12 shows all usages of alias/label. (covers: S2; depends: T2)
+- [x] T4: Rename Symbol — `connection.onRenameRequest` in server.ts. Acceptance: F2 on alias/label renames all occurrences. (covers: S2; depends: T3)
+- [x] T5: Formatting — `connection.onDocumentFormatting` in server.ts. Acceptance: Shift+Alt+F normalizes indentation and removes trailing whitespace. (covers: S2)
+- [x] T6: Code Actions — `connection.onCodeAction` for "Did you mean?" and "Create alias" quick fixes. Acceptance: Light bulb shows suggestions on errors. (covers: S2)
 
 ### Tier 2: Enhanced Completion
-- [ ] T7: Context-aware Completion — rewrite completion.ts with line-context parsing. Acceptance: after `j` only labels shown, after `alias` only registers/devices. (covers: S2)
-- [ ] T8: Device Property Completion — resolve device type from alias and show matching properties. Acceptance: after `s Sensor ` properties of Sensor's device type shown. (covers: S2; depends: T7)
+- [x] T7: Context-aware Completion — rewrite completion.ts with line-context parsing. Acceptance: after `j` only labels shown, after `alias` only registers/devices. (covers: S2)
+- [x] T8: Device Property Completion — resolve device type from alias and show matching properties. Acceptance: after `s Sensor ` properties of Sensor's device type shown. (covers: S2; depends: T7)
 
 ### Tier 3: Enhanced Hover
-- [ ] T9: Hover for aliases/constants/properties/registers — extend hover.ts. Acceptance: hover on alias shows definition, on constant shows value, on property shows type/description. (covers: S2)
+- [x] T9: Hover for aliases/constants/properties/registers — extend hover.ts. Acceptance: hover on alias shows definition, on constant shows value, on property shows type/description. (covers: S2)
 
 ### Tier 4: Configuration
-- [ ] T10: Extension Settings — add contributes.configuration to package.json and wire to server.ts. Acceptance: settings visible in VS Code preferences. (covers: S2)
+- [x] T10: Extension Settings — add contributes.configuration to package.json and wire to server.ts. Acceptance: settings visible in VS Code preferences. (covers: S2)
 
 ### Tier 5: CI/CD
-- [ ] T11: GitHub Actions CI — create .github/workflows/ci.yml. Acceptance: lint, format, compile, test, package all run. (covers: S2)
+- [x] T11: GitHub Actions CI — create .github/workflows/ci.yml. Acceptance: lint, format, compile, test, package all run. (covers: S2)
 
 ### Tier 6: Tests
-- [ ] T12: LSP Handler Tests — tests for completion, hover, definition, symbols, formatting. Acceptance: all tests pass. (covers: S2)
-- [ ] T13: Edge Case Tests — empty file, comments-only, unicode, long files. Acceptance: all edge cases handled without crashes. (covers: S2)
+- [x] T12: LSP Handler Tests — tests for completion, hover, definition, symbols, formatting. Acceptance: all tests pass. (covers: S2)
+- [x] T13: Edge Case Tests — empty file, comments-only, unicode, long files. Acceptance: all edge cases handled without crashes. (covers: S2)
 
 ### Tier 7: Debug
-- [ ] T14: Conditional Breakpoints — enable in adapter.ts, evaluate conditions. Acceptance: breakpoint only fires when condition is true. (covers: S2)
-- [ ] T15: Debug Console — implement evaluateRequest in adapter.ts. Acceptance: typing `r0` in debug console shows register value. (covers: S2)
+- [x] T14: Conditional Breakpoints — enable in adapter.ts, evaluate conditions. Acceptance: breakpoint only fires when condition is true. (covers: S2)
+- [x] T15: Debug Console — implement evaluateRequest in adapter.ts. Acceptance: typing `r0` in debug console shows register value. (covers: S2)
 
 ### Tier 8: Status Bar & Commands
-- [ ] T16: Status Bar — show IC10 + error count in status bar. Acceptance: status bar shows info when .ic10 file is open. (covers: S2)
-- [ ] T17: Additional Commands — Validate All Files, Toggle Linting. Acceptance: commands available in command palette. (covers: S2)
+- [x] T16: Status Bar — show IC10 + error count in status bar. Acceptance: status bar shows info when .ic10 file is open. (covers: S2)
+- [x] T17: Additional Commands — Validate All Files, Toggle Linting. Acceptance: commands available in command palette. (covers: S2)
 
 ### Tier 9: Documentation
-- [ ] T18: Enhanced README — features, installation, badges. Acceptance: README covers all major features. (covers: S2)
-- [ ] T19: CHANGELOG.md — initial changelog. Acceptance: CHANGELOG exists with current version entry. (covers: S2)
+- [x] T18: Enhanced README — features, installation, badges. Acceptance: README covers all major features. (covers: S2)
+- [x] T19: CHANGELOG.md — initial changelog. Acceptance: CHANGELOG exists with current version entry. (covers: S2)

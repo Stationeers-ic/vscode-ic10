@@ -10,6 +10,7 @@ import {
   TransportKind,
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
+import { maybeShowGuideOnInstall, showGuide } from "./guide";
 
 // Language client instance
 let client: LanguageClient;
@@ -146,6 +147,12 @@ export function activate(context: vscode.ExtensionContext) {
       vscode.window.showInformationMessage(`IC10 linting ${!current ? "enabled" : "disabled"}`);
     }),
   );
+
+  // Register show guide command
+  context.subscriptions.push(vscode.commands.registerCommand("ic10.showGuide", () => showGuide(context)));
+
+  // Show guide on first install
+  maybeShowGuideOnInstall(context);
 
   // Register generate environment command
   context.subscriptions.push(

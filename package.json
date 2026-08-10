@@ -168,6 +168,10 @@
       {
         "command": "ic10.toggleLinting",
         "title": "IC10: Toggle Linting"
+      },
+      {
+        "command": "ic10.showGuide",
+        "title": "IC10: Show Guide"
       }
     ],
     "menus": {

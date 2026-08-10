@@ -1,11 +1,11 @@
 alias t1 r0
-alias test d0
+alias test db
 
 add t1 t1 1
 
 
 main:
-    l t1 d0 Activate
-j main
+s test Setting 1
 
-j 0
+
+j main

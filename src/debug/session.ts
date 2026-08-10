@@ -148,14 +148,19 @@ export class IC10DebugSession {
     return this.chipFiles.get(chipId) ?? "";
   }
 
-  // Execute one step
+  // Execute one step across ALL chips
   async step(): Promise<{ line: number; env: EnvSchema; errors: string[] } | null> {
     if (this.finished || this.runners.length === 0) return null;
 
-    const runner = this.runners[0];
     try {
-      const hasMore = await runner.step();
-      if (!hasMore) {
+      // Step ALL runners
+      let anyHasMore = false;
+      for (const runner of this.runners) {
+        const hasMore = await runner.step();
+        if (hasMore) anyHasMore = true;
+      }
+
+      if (!anyHasMore) {
         this.finished = true;
         return null;
       }
@@ -166,7 +171,7 @@ export class IC10DebugSession {
       // Update environment
       this.lastEnv = this.builder?.toData(true) ?? null;
 
-      // Get current line
+      // Get current line (main chip)
       const line = this.getCurrentLine();
 
       return { line, env: this.lastEnv ?? ({} as EnvSchema), errors };
@@ -177,7 +182,7 @@ export class IC10DebugSession {
     }
   }
 
-  // Continue until breakpoint or end
+  // Continue until breakpoint or end — checks ALL chips
   async continue(): Promise<{ line: number; stopped: boolean; env: EnvSchema; errors: string[] } | null> {
     if (this.finished || this.runners.length === 0) return null;
 
@@ -185,11 +190,15 @@ export class IC10DebugSession {
       const result = await this.step();
       if (!result) break;
 
-      // Check breakpoints
-      if (this.breakpoints.has(result.line)) {
-        const condition = this.conditionalBreakpoints.get(result.line);
-        if (!condition || this.evaluateCondition(condition)) {
-          return { line: result.line, stopped: true, env: result.env, errors: result.errors };
+      // Check if ANY chip hit a breakpoint
+      for (const runner of this.runners) {
+        const execIdx = runner.context.getNextLineIndex();
+        const sourceIdx = this.execToSource[execIdx] ?? -1;
+        if (sourceIdx >= 0 && this.breakpoints.has(sourceIdx + 1)) {
+          const condition = this.conditionalBreakpoints.get(sourceIdx + 1);
+          if (!condition || this.evaluateCondition(condition)) {
+            return { line: result.line, stopped: true, env: result.env, errors: result.errors };
+          }
         }
       }
     }

@@ -16,42 +16,65 @@ export class IC10DebugSession {
   private seenErrorIds = new Set<number>();
   private lastEnv: EnvSchema | null = null;
 
+  // Chip metadata tracking
+  private chipFiles = new Map<number, string>(); // chipId → source file path
+  private mainChipId: number = 0;
+  private chipPrefabs = new Map<number, string>(); // chipId → PrefabName
+  private chipConfigs: any[] = [];
+
   // Start debug session
-  async start(_programPath: string, envPath: string): Promise<{ errors: string[]; env: EnvSchema | null }> {
+  async start(programPath: string, envPath: string): Promise<{ errors: string[]; env: EnvSchema | null }> {
     // Initialize i18n
     await this.ensureI18nReady();
 
     // Load environment JSON
     const envRaw = fs.readFileSync(envPath, "utf-8");
     const envData = JSON.parse(envRaw);
+    const envDir = path.dirname(envPath);
 
-    // Read code from file specified in chips[0].file
-    const chipConfig = envData.chips?.[0];
-    if (!chipConfig?.file) {
-      return { errors: ["No chip file specified in environment"], env: null };
+    // Store chip configs
+    this.chipConfigs = envData.chips ?? [];
+
+    // Find main chip by matching open file path
+    this.mainChipId = this.findMainChip(this.chipConfigs, programPath, envDir);
+
+    // Read code from ALL chips, validate main chip
+    let mainCode = "";
+    for (const chipConfig of this.chipConfigs) {
+      if (chipConfig.file) {
+        const chipFilePath = path.resolve(envDir, chipConfig.file);
+        if (fs.existsSync(chipFilePath)) {
+          const code = fs.readFileSync(chipFilePath, "utf-8");
+          this.chipFiles.set(chipConfig.id, chipFilePath);
+
+          // Validate main chip code
+          if (chipConfig.id === this.mainChipId) {
+            mainCode = code;
+            this.sourceLines = code.split("\n");
+
+            const validationErrors = await ValidateIc10Runner.validate(code);
+            const criticalErrors = validationErrors.filter(
+              (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
+            );
+            if (criticalErrors.length > 0) {
+              return { errors: criticalErrors.map((e) => e.message), env: null };
+            }
+          }
+
+          // Remove "file" field and inject "code" field for builder
+          chipConfig.file = undefined;
+          chipConfig.code = code;
+        } else {
+          console.warn(`[SESSION] Chip file not found: ${chipFilePath} (chip ${chipConfig.id})`);
+        }
+      }
+
+      // Track prefab name from devices that reference this chip
+      const housing = envData.devices?.find((d: any) => d.chip === chipConfig.id);
+      if (housing?.PrefabName) {
+        this.chipPrefabs.set(chipConfig.id, housing.PrefabName);
+      }
     }
-
-    // Resolve chip file path relative to env file
-    const chipFilePath = path.resolve(path.dirname(envPath), chipConfig.file);
-    if (!fs.existsSync(chipFilePath)) {
-      return { errors: [`Chip file not found: ${chipFilePath}`], env: null };
-    }
-
-    const code = fs.readFileSync(chipFilePath, "utf-8");
-    this.sourceLines = code.split("\n");
-
-    // Validate code
-    const validationErrors = await ValidateIc10Runner.validate(code);
-    const criticalErrors = validationErrors.filter(
-      (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
-    );
-    if (criticalErrors.length > 0) {
-      return { errors: criticalErrors.map((e) => e.message), env: null };
-    }
-
-    // Remove "file" field and inject "code" field for builder
-    chipConfig.file = undefined;
-    chipConfig.code = code;
 
     // Create builder and initialize
     this.builder = Builer.from(JSON.stringify(envData));
@@ -69,8 +92,8 @@ export class IC10DebugSession {
       runner.switchContext("real");
     }
 
-    // Build line mappings
-    const mainRunner = this.runners[0];
+    // Build line mappings for main chip
+    const mainRunner = this.getRunnerForChip(this.mainChipId) ?? this.runners[0];
     if (mainRunner) {
       this.execToSource = mainRunner.lines.map((line) => line.position);
       this.sourceToExec = new Array(this.sourceLines.length).fill(-1);
@@ -83,6 +106,46 @@ export class IC10DebugSession {
     this.lastEnv = this.builder.toData(true);
 
     return { errors: [], env: this.lastEnv };
+  }
+
+  // Find main chip by matching open file path
+  private findMainChip(chips: any[], programPath: string, envDir: string): number {
+    const normalizedProgram = path.normalize(programPath);
+    for (const chip of chips) {
+      if (chip.file) {
+        const chipFilePath = path.resolve(envDir, chip.file);
+        if (path.normalize(chipFilePath) === normalizedProgram) {
+          return chip.id;
+        }
+      }
+    }
+    console.warn("[SESSION] No chip matched open file, using chips[0]");
+    return chips[0]?.id ?? 0;
+  }
+
+  // Get runner for specific chip
+  private getRunnerForChip(chipId: number): Ic10Runner | undefined {
+    return this.runners.find((r) => r.realContext.housing?.chip?.id === chipId);
+  }
+
+  // Get all chip IDs
+  getChipIds(): number[] {
+    return this.runners.map((r) => r.realContext.housing?.chip?.id ?? 0).filter((id) => id > 0);
+  }
+
+  // Get main chip ID
+  getMainChipId(): number {
+    return this.mainChipId;
+  }
+
+  // Get chip prefab name
+  getChipPrefab(chipId: number): string {
+    return this.chipPrefabs.get(chipId) ?? `Chip ${chipId}`;
+  }
+
+  // Get chip file path
+  getChipFile(chipId: number): string {
+    return this.chipFiles.get(chipId) ?? "";
   }
 
   // Execute one step

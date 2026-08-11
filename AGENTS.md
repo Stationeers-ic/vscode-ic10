@@ -13,40 +13,81 @@ bun test
 | Command | Purpose |
 |---------|---------|
 | `bun test` | Run all tests |
-| `npm run compile` | Compile TypeScript (main code) |
-| `npm run watch` | Watch mode for TypeScript |
-| `bun run fix` | Fix lint + format issues (Biome) |
-| `npm run generate:grammar` | Regenerate TextMate grammar from @stationeers-ic/ic10 |
-| `npm run generate:schema` | Regenerate JSON schema from GitHub |
+| `npm run compile` | Compile TypeScript (extension only) |
 | `npm run build:webview` | Build React webview (Vite) |
+| `bun run fix` | Fix lint + format issues (Biome) |
+| `npm run watch` | Watch mode for TypeScript |
 | `npm run dev` | Watch mode for webview (Vite) |
-| `npm run open` | Open VS Code with extension loaded |
+| `npm run generate:grammar` | Regenerate TextMate grammar |
+| `npm run generate:schema` | Regenerate JSON schema |
 | `npm run package` | Package extension (.vsix) |
+| `npm run open` | Open VS Code with extension loaded |
 
 **CI order**: `lint` → `format:check` → `compile` → `test` → `package`
 
 ## Architecture
 
-**Entry point**: `src/extension.ts` — activates LSP, debug, custom editor
+```
+src/
+├── extension.ts              ← entry point: activates LSP, debug, custom editor
+├── lsp/
+│   ├── server.ts             ← LSP server (semantic tokens, diagnostics, completion, hover)
+│   ├── ic10-analyzer.ts      ← uses @stationeers-ic/ic10 for validation
+│   ├── semantic-tokens.ts    ← token colorization
+│   ├── completion.ts         ← context-aware autocompletion
+│   ├── hover.ts              ← hover info
+│   └── formatting.ts         ← code formatting
+├── debug/
+│   ├── adapter.ts            ← DAP protocol
+│   ├── session.ts            ← real context execution
+│   ├── provider.ts           ← launch config
+│   └── network.ts            ← debug network
+├── editor/
+│   └── ic10-editor.ts        ← custom editor for .ic.json files
+├── webview/                   ← React webview (built separately with Vite)
+│   ├── App.tsx               ← root component
+│   ├── store.ts              ← zustand store (Builder state management)
+│   ├── constants.ts          ← network types, port colors, port sides
+│   ├── meta.ts               ← meta encoding/decoding for .ic.json
+│   ├── vscode.ts             ← VS Code API bridge
+│   ├── types/index.ts        ← shared types
+│   ├── hooks/
+│   │   ├── useDeviceData.ts  ← device catalog data from @stationeers-ic/ic10
+│   │   └── useKeyboardShortcuts.ts
+│   └── components/           ← UI components (one responsibility each)
+│       ├── Editor.tsx        ← React Flow canvas + connection logic
+│       ├── DeviceNode.tsx    ← React Flow node for devices
+│       ├── NetworkEdge.tsx   ← React Flow edge for networks
+│       ├── SidePanel.tsx     ← tab container + property views
+│       ├── PropertyEditor.tsx ← device property editor (ports/props/slots)
+│       ├── PortsTab.tsx      ← port-to-network mapping
+│       ├── PropsTab.tsx      ← device property values
+│       ├── SlotsTab.tsx      ← equipment slots
+│       ├── ChipsTab.tsx      ← chip list management
+│       ├── DevicesTab.tsx    ← device list + catalog browser
+│       ├── DeviceCatalog.tsx ← searchable device catalog
+│       ├── NetworksTab.tsx   ← network list management
+│       ├── NetworkDetails.tsx← network property editor
+│       ├── ContextMenu.tsx   ← right-click context menu
+│       ├── TabBar.tsx        ← reusable tab bar
+│       └── EmptyState.tsx    ← reusable empty state
+├── guide.ts                   ← user guide (HTML-based)
+└── snippets/                  ← IC10 code snippets
+```
 
-**LSP Server** (`src/lsp/server.ts`):
-- Semantic highlighting, diagnostics, completions, hover, go-to-definition
-- Uses `@stationeers-ic/ic10` for validation (sandbox mode only)
-- i18n must be initialized before using `@stationeers-ic/ic10`
+### Generated Files (DO NOT EDIT)
 
-**Debug Adapter** (`src/debug/`):
-- `adapter.ts` — DAP protocol
-- `session.ts` — real context execution
-- `provider.ts` — launch config
-
-**Custom Editor** (`src/editor/ic10-editor.ts`):
-- Visual editor for `.ic.json` files
-- React webview (`src/webview/`) built with Vite
-
-**Generated Files** (DO NOT EDIT):
 - `syntaxes/ic10.tmLanguage.json` — regenerate with `npm run generate:grammar`
 - `schemas/ic-env.schema.json` — regenerate with `npm run generate:schema`
 - `out/` — compiled JavaScript
+
+### Build Separation
+
+Two independent TypeScript projects:
+- **Extension**: `tsc -p tsconfig.src.json` → `out/` (CommonJS, Node)
+- **Webview**: `vite build --config src/webview/vite.config.ts` → `out/webview/` (ESNext, browser)
+
+`npm run compile` only checks extension code. Webview errors are invisible until `npm run build:webview`.
 
 ## Code Style
 
@@ -55,6 +96,7 @@ Biome enforces:
 - **Quotes**: double
 - **Line width**: 120 chars
 - `noExplicitAny`: disabled
+- `files.includes`: excludes `out/`, `tests/`, `node_modules/`
 
 Run `bun run fix` before committing.
 
@@ -67,17 +109,184 @@ bun test tests/extension.test.ts           # specific file
 
 Tests cover: package.json validation, grammar structure, analyzer functionality.
 
-## Environment Files (.ic.json)
+## @stationeers-ic/ic10 API Reference
 
-Format — chips reference `.ic10` source via `file` field:
+This is the core library for IC10 emulation and game data. Understanding its API is critical.
+
+### Initialization (REQUIRED before use)
+
+```typescript
+import { i18n, Languages } from "@stationeers-ic/ic10";
+await i18n.init({ lng: "en", fallbackLng: "en", resources: Languages });
+```
+
+### Core Classes
+
+**`Builer`** (note: upstream typo, not `Builder`) — environment container
+- `Builer.from(jsonString)` — parse JSON env into Builder
+- `builder.init()` — initialize all runners (call once, do NOT call `runner.init()` after)
+- `builder.toData()` — serialize back to `EnvSchema` JSON
+- `builder.toYaml()` / `builder.toJson()` — export formats
+- `builder.Chips` — `Map<number, Chip>`
+- `builder.Devices` — `Map<number, Device>`
+- `builder.Networks` — `Map<string, Network>`
+- `builder.Runners` — `Map<number, Ic10Runner>`
+
+**`Device`** — abstract base for all devices
+- `device.id` — numeric ID
+- `device.rawData` — static device definition from `DEVICES` (PrefabName, connections, logics, slots, tags, image)
+- `device.ports` — `DevicePorts` (iterable: yields `{ port, index, network, isDefault }`)
+- `device.props` — `DeviceProps | undefined` (iterable: yields `{ logicName, value }`)
+- `device.slots` — `DeviceSlots | undefined`
+- `device.memory` — `StackInterface | undefined`
+- `device.hasMemory` / `device.hasProps` / `device.hasSlots` — capability checks
+
+**`Housing extends Device`** — circuit housing (holds a chip)
+- `housing.chip` — `Chip | undefined`
+- `housing.connectedDevices` — `Map<number, Device>`
+
+**`DevicePorts`** — port management
+- `DevicePorts.getPortTypes(portName)` — returns `NetworkType[]` (e.g. `["data"]`, `["power"]`, `["data", "power"]`)
+- `device.ports.getAllPorts()` — `BiMap<PortType, number>` (port name → index)
+- `device.ports.getPortIndex(type)` — index or -1
+- `device.ports.getDataPortIndex()` — shortcut for data port
+- `device.ports.hasPort(type)` — check existence
+- `device.ports[Symbol.iterator]()` — yields `{ port, index, network, isDefault }`
+
+**`Network`** — network container
+- `network.id` — string ID (e.g. "base", "network1")
+- `network.type` — `NetworkType`: `"data" | "power" | "chute" | "pipe" | "wireless" | "landing"`
+- `network.devices` — `Set<Device>`
+
+**`BiMap<K, V>`** — bidirectional map
+- `getByKey(key)` / `getByValue(value)` — lookup
+- `hasKey(key)` / `hasValue(value)` — existence check
+
+### Device Catalog
+
+```typescript
+import { DeviceClasses, DevicesByPrefabName } from "@stationeers-ic/ic10";
+
+// Iterate all device classes:
+for (const cls of DeviceClasses) {
+  const instance = new cls({});
+  const rawData = instance.rawData; // DeviceType
+}
+
+// Lookup by PrefabName:
+const devInfo = DevicesByPrefabName["StructureCircuitHousingCompact"];
+```
+
+**`DeviceType`** (from `DEVICES`):
+- `PrefabName`, `Title`, `image`, `connections`, `logics`, `slots`, `tags`, `hasChip`, `hasMemory`
+
+### Connection Types
+
+```typescript
+type ConnectionsType = (
+  | "Data Input" | "Data Output"
+  | "Power Input" | "Power Output"
+  | "Power and Data Input" | "Power and Data Output"
+  | "Pipe Input" | "Pipe Output" | "Pipe Input 2" | "Pipe Output 2" | "Pipe Waste"
+  | "Pipe Liquid Input" | "Pipe Liquid Output" | "Pipe Liquid Input 2" | "Pipe Liquid Output 2" | "Pipe Liquid Waste"
+  | "Chute Input" | "Chute Output" | "Chute Input 2" | "Chute Output 2"
+  | "Landing Pad Input"
+  | "Connection"
+)[]
+```
+
+### Environment JSON Format
+
 ```json
 {
   "version": 1,
-  "chips": [{ "id": 1, "file": "test.ic10" }],
+  "chips": [{ "id": 1, "file": "main.ic10" }],
   "devices": [{ "id": 1, "PrefabName": "StructureCircuitHousingCompact", "chip": 1, "ports": [{ "port": "default", "network": "base" }] }],
   "networks": [{ "id": "base", "type": "data" }]
 }
 ```
+
+Before passing to `Builer.from()`, replace `file` with `code`:
+```typescript
+delete chipConfig.file;
+chipConfig.code = fs.readFileSync(path.resolve(envDir, chipConfig.file), "utf-8");
+const builder = Builer.from(JSON.stringify(envData));
+```
+
+## Webview Component Guidelines
+
+### SOLID Principles
+
+- **SRP**: Each component does one thing. `PortsTab` handles port mapping. `PropsTab` handles property values. `DeviceCatalog` handles search/filter. Don't merge responsibilities.
+- **OCP**: Components accept props and render. New device types don't require component changes — they come from `@stationeers-ic/ic10` data.
+- **LSP**: Components render based on data shape, not concrete types. `DeviceNode` renders any `Device` subclass.
+- **ISP**: Components expose narrow interfaces. `EmptyState` takes `icon`, `title`, `description` — nothing else.
+- **DIP**: Components depend on zustand store (abstraction), not on `Builer` directly. Store handles Builder mutations.
+
+### Styling Rules
+
+- **CSS files per component**: `ComponentName.css` imported by `ComponentName.tsx`
+- **BEM naming**: `.block__element--modifier` (e.g. `.device-node__handle--disabled`)
+- **VS Code variables**: All colors via `var(--vscode-...)` — never hardcoded hex in components
+- **Shared utility classes** in `styles.css`: `.text-input`, `.select-input`, `.btn-add`, `.btn-delete`, `.btn-danger`, `.flex-col-gap`, `.badge`
+- **No inline styles** except dynamic values (position, width from props)
+- `styles.ts` was removed — all styles are CSS classes now
+
+### Store Pattern
+
+Every structural change (add/remove device/network, port changes) follows serialize-modify-rebuild:
+```typescript
+const data = builder.toData();       // serialize
+data.devices.push(newDevice);         // modify
+const newBuilder = Builer.from(JSON.stringify(data));  // rebuild
+return { builder: newBuilder, version: state.version + 1 };  // increment version
+```
+Direct mutation of Builder's Maps does NOT trigger React re-renders. The `version` counter is the re-render trigger.
+
+## Critical Gotchas
+
+### Biome breaks useMemo dependency arrays
+
+Biome's `useExhaustiveDependencies` rule removes `version` from `useMemo` dependency arrays, even when `version` is the recalculation trigger. Place `biome-ignore` BEFORE the `useMemo` call:
+
+```typescript
+// CORRECT:
+// biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
+const nodes: Node[] = useMemo(() => { ... }, [version, other]);
+
+// WRONG — biome ignores comment inside the body:
+const nodes: Node[] = useMemo(() => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ...
+  return ...;
+}, [other]); // biome silently rewrites this
+```
+
+### Builer class name typo
+
+The upstream library uses `Builer` (not `Builder`). Use `Builer.from()` and `Builer.toData()` as-is.
+
+### builder.init() — do NOT call runner.init() after
+
+```typescript
+// CORRECT:
+const builder = Builer.from(envJson);
+await builder.init();
+runners[0].switchContext("real");
+
+// WRONG — causes "Label already defined" error:
+await builder.init();
+runner.init();
+```
+
+### Network split on disconnect
+
+When disconnecting an edge, the store checks if the network graph is still connected. If disconnected, it splits into separate networks with the same type but new IDs. See `disconnectEdge` in `store.ts`.
+
+### Port compatibility
+
+A port can support multiple network types (e.g. `"Power and Data Input"` supports both `"data"` and `"power"`). `DevicePorts.getPortTypes(portName)` returns all compatible types. When connecting, types must overlap.
+
+## Environment Files (.ic.json)
 
 Generate from `.ic10` file: run `ic10.generateEnvironment` command or click toolbar icon.
 
@@ -98,98 +307,11 @@ Edit `snippets/ic10.json`.
 3. Open `sampleWorkspace/test.ic10`
 4. Ensure `sampleWorkspace/test.ic.json` exists
 
-## Critical Gotchas
+### Regenerate devices data
 
-### Biome breaks useMemo dependency arrays (CRITICAL)
-
-Biome's `useExhaustiveDependencies` rule aggressively removes `version` from `useMemo` dependency arrays, even when `version` is the recalculation trigger. This causes runtime `ReferenceError: version is not defined`.
-
-**Fix**: Place `biome-ignore` comment BEFORE the `useMemo` call, NOT inside the function body:
-```typescript
-// CORRECT — biome-ignore before the variable declaration:
-// biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
-const initialNodes: Node[] = useMemo(() => {
-  return devices.map(...);
-}, [version, selectedNodeId, nodePositions]);
-
-// WRONG — biome-ignore inside the body has no effect:
-const initialNodes: Node[] = useMemo(() => {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ...  ← IGNORED
-  return devices.map(...);
-}, [selectedNodeId, getDefaultPosition, devices.map]); // biome silently rewrites this
-```
-
-The `version` counter in the store is the primary trigger for re-renders. Without it in dependencies, nodes/edges never update after initial load.
-
-### `npm run compile` does NOT check webview TypeScript
-
-The main compile (`tsc -p tsconfig.src.json`) only checks extension code. Webview errors are invisible until Vite build:
 ```bash
-npm run compile              # extension only
-npx tsc -p src/webview/tsconfig.json --noEmit  # webview only
-npm run build:webview        # both (Vite)
+npm run generate:devices
 ```
-
-### builder.init() — do NOT call runner.init() after
-
-```typescript
-// CORRECT:
-const builder = Builer.from(envJson);
-await builder.init();  // Initializes all runners
-const runners = Array.from(builder.Runners.values());
-runners[0].switchContext("real");
-
-// WRONG — causes "Label already defined" error:
-await builder.init();
-runner.init();  // DON'T DO THIS!
-```
-
-### Environment JSON → Builder format
-
-Before passing to `Builer.from()`, remove `file` field and inject `code`:
-```typescript
-delete chipConfig.file;
-chipConfig.code = fs.readFileSync(path.resolve(envDir, chipConfig.file), "utf-8");
-const builder = Builer.from(JSON.stringify(envData));
-```
-
-### Semantic token position tracking
-
-Track position through the line to locate each argument correctly:
-```typescript
-let searchFrom = instructionStart + parts[0].length;
-for (const arg of parts.slice(1)) {
-  const argStart = line.indexOf(arg, searchFrom);
-  searchFrom = argStart + arg.length;
-}
-```
-
-### i18n initialization required
-
-Before using `@stationeers-ic/ic10`:
-```typescript
-import { i18n, Languages } from "@stationeers-ic/ic10";
-await i18n.init({ lng: vscodeLocale, fallbackLng: "en", resources: Languages });
-```
-
-### Webview build
-
-React webview in `src/webview/` is built separately with Vite. Run `npm run build:webview` or `npm run dev` for watch mode.
-
-### `Builer` class name typo
-
-The upstream `@stationeers-ic/ic10` library uses `Builer` (not `Builder`). This is not a bug — use `Builer.from()` and `Builer.toData()` as-is.
-
-### Store mutation pattern
-
-Every structural change (add/remove device/network, port changes) follows serialize-modify-rebuild:
-```typescript
-const data = builder.toData();       // serialize
-data.devices.push(newDevice);         // modify
-const newBuilder = Builer.from(JSON.stringify(data));  // rebuild
-return { builder: newBuilder, version: state.version + 1 };  // increment version
-```
-Direct mutation of Builder's Maps does NOT trigger React re-renders. The `version` counter is the re-render trigger.
 
 ## Registered Commands
 
@@ -205,42 +327,25 @@ Direct mutation of Builder's Maps does NOT trigger React re-renders. The `versio
 | `ic10.openWithBuiltInEditor` | Switch to JSON editor |
 | `ic10.openWithVisualEditor` | Switch to visual editor |
 
-## Debug Configurations
-
-| Name | Description |
-|------|-------------|
-| `Extension Ic10-vscode` | Launch extension host |
-| `IC10: Launch` | Debug IC10 file with environment |
-
 ## Dependencies
 
-- `@stationeers-ic/ic10` — IC10 emulator and game data
+- `@stationeers-ic/ic10` — IC10 emulator, device catalog, and game data
+- `@xyflow/react` — React Flow for visual node editor
+- `zustand` — state management (webview store)
+- `react` / `react-dom` — UI framework
 - `vscode-languageclient` / `vscode-languageserver` — LSP
 - `vscode-debugadapter` — DAP
-- `react` / `react-dom` / `@xyflow/react` / `zustand` — visual editor webview
 - `@biomejs/biome` — linting/formatting
 - `typescript` — type checking
+- `vite` — webview bundler
 - `@vscode/vsce` — packaging
 
-## визуализация сети в редакторе.
+## Network Visualization Rules
 
-1. Линии, соединяющие ноды, должны быть прямыми.
-2. Точки подключения:
-* Порты, принимающие данные, должны быть сверху.
-* Остальные порты располагаются по бокам: слева — входы, справа — выходы, питание — снизу.
-* Если на одной стороне больше одной точки, располагайте их на равном расстоянии от краев и друг от друга (flex).
-3. Соединения:
-* У одной точки может быть несколько соединительных линий.
-* При начале соединения точки, с которыми невозможно соединиться (не того типа), становятся серыми и отключаются.
-* В конце соединения запускается алгоритм поиска подходящей сети.
-4. Поиск подходящей сети:
-* Сначала проверьте, есть ли сеть у точки, к которой присоединяются.
-* Затем проверьте, есть ли сеть у точки, от которой ведут соединение.
-* Если сеть есть только у одной точки, возьмите её.
-* Если сети есть у обеих точек, выберите сеть с более высоким ID.
-5. Разделение сетей:
-* Каждый отрезок сети можно удалить.
-* Если после удаления отрезка остаются две разные части, создайте новую сеть с тем же типом, но новым ID.
-6. У одного порта устройства может быть одновременно два типа, например data и power.
-* Порт имеет уникальную сеть для каждого типа, то есть 1 сеть power, одна data.
-7. направление порта в данном случае не имеет значения
+1. Connecting lines between nodes must be straight (use `getSmoothStepPath` with `borderRadius: 10`)
+2. Port placement: data ports top, inputs left, outputs right, power bottom. Equal spacing with flex.
+3. One handle can have multiple edges. During connection, incompatible handles become disabled (grey).
+4. Network search on connect: check target network first, then source. If only one has a network, use it. If both, pick higher ID.
+5. Network splitting: every edge segment can be removed. If removal disconnects the graph, create new network with same type, new ID.
+6. A port can have two types simultaneously (e.g. data + power). Each type gets its own unique network.
+7. Port direction does not affect connection logic.

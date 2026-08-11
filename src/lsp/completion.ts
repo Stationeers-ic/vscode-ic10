@@ -236,8 +236,3 @@ function getFallbackItems(analysis: AnalyzeResult | undefined): CompletionItem[]
   }
   return items;
 }
-
-// Legacy export for backward compatibility
-export function getCompletions(): CompletionItem[] {
-  return getInstructionItems();
-}

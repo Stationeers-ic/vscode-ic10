@@ -78,57 +78,6 @@ function findDefineDefinitionLine(text: string, defineName: string): number {
   return 0;
 }
 
-// Find all references to a symbol in the document
-export function findAllReferences(
-  text: string,
-  symbolName: string,
-  kind: "alias" | "define" | "label",
-): SymbolLocation[] {
-  const lines = text.split("\n");
-  const locations: SymbolLocation[] = [];
-  const pattern = new RegExp(`\\b${escapeRegex(symbolName)}\\b`, "gi");
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    // Skip comment lines
-    if (/^\s*#/.test(line)) continue;
-
-    pattern.lastIndex = 0;
-    for (let match = pattern.exec(line); match !== null; match = pattern.exec(line)) {
-      // For labels, skip the definition line (name followed by colon)
-      if (kind === "label") {
-        const afterMatch = line.substring(match.index + match[0].length).trim();
-        if (afterMatch.startsWith(":") && match.index === line.indexOf(match[0])) {
-          // Check if this is the label definition (at start of line, possibly with whitespace)
-          const beforeMatch = line.substring(0, match.index).trim();
-          if (beforeMatch === "") {
-            continue; // This is the definition line
-          }
-        }
-      }
-
-      // For aliases/defines, skip the definition line
-      if (kind === "alias" || kind === "define") {
-        const beforeMatch = line.substring(0, match.index).trim();
-        if (beforeMatch.toLowerCase() === kind || beforeMatch === "") {
-          const lineTrimmed = line.trim();
-          if (lineTrimmed.toLowerCase().startsWith(`${kind} `)) {
-            continue;
-          }
-        }
-      }
-
-      locations.push({
-        line: i,
-        startChar: match.index,
-        endChar: match.index + match[0].length,
-      });
-    }
-  }
-
-  return locations;
-}
-
 // Find all references INCLUDING definition
 export function findAllReferencesWithDefinition(
   text: string,

@@ -36,7 +36,7 @@ export function getDeviceInfo(prefabName: string): DeviceType | undefined {
  * Get all devices sorted by title
  */
 export function getAllDevices(): DeviceType[] {
-  return Array.from(getDevicesCache().values()).sort((a, b) => a.Title.localeCompare(b.Title));
+  return Array.from(getDevicesCache().values());
 }
 
 /**
@@ -46,9 +46,7 @@ export function getDevicePortNetworkTypes(prefabName: string, _portName: string)
   const deviceInfo = getDeviceInfo(prefabName);
   if (!deviceInfo) return [];
 
-  return deviceInfo.tags.filter(
-    (t) => t === "Electric" || t === "Data" || t === "Pipe" || t === "Chute" || t === "Liquid",
-  );
+  return deviceInfo.tags;
 }
 
 /**

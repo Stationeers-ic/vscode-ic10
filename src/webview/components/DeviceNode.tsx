@@ -50,16 +50,6 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
     img.src = imageUrl;
   }, [imageUrl, imageState.loaded, imageState.error]);
 
-  // Determine which handle to show based on port types
-  const _hasInput = fixedPorts.some((name) => name.includes("Input") || name === "default");
-  const _hasOutput = fixedPorts.some((name) => name.includes("Output"));
-  const _hasConnection = fixedPorts.some((name) => name === "Connection");
-
-  // Get primary port name for handle ID
-  const _inputPort = fixedPorts.find((name) => name.includes("Input") || name === "default");
-  const _outputPort = fixedPorts.find((name) => name.includes("Output"));
-  const _connectionPort = fixedPorts.find((name) => name === "Connection");
-
   return (
     <div
       style={{

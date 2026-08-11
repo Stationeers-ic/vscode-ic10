@@ -153,14 +153,3 @@ function formatLine(line: string, alignColumn: number): string {
 
   return formattedCode;
 }
-
-// Format a range within a document
-export function formatDocumentRange(
-  text: string,
-  _startLine: number,
-  _endLine: number,
-  options: FormattingOptions,
-): string {
-  // Format the entire document for consistency (loops/blocks need full context)
-  return formatDocument(text, options);
-}

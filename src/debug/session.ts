@@ -54,7 +54,6 @@ export class IC10DebugSession {
     this.mainChipId = this.findMainChip(this.chipConfigs, programPath, envDir);
 
     // Read code from ALL chips, validate main chip
-    let _mainCode = "";
     for (const chipConfig of this.chipConfigs) {
       if (chipConfig.file) {
         const chipFilePath = path.resolve(envDir, chipConfig.file);
@@ -64,7 +63,6 @@ export class IC10DebugSession {
 
           // Validate main chip code
           if (chipConfig.id === this.mainChipId) {
-            _mainCode = code;
             this.sourceLines = code.split("\n");
 
             const validationErrors = await ValidateIc10Runner.validate(code);
@@ -356,22 +354,12 @@ export class IC10DebugSession {
     return result;
   }
 
-  // Get last environment
-  getLastEnv(): EnvSchema | null {
-    return this.lastEnv;
-  }
-
   // Breakpoint management
   setBreakpoint(line: number, condition?: string): void {
     this.breakpoints.add(line);
     if (condition) {
       this.conditionalBreakpoints.set(line, condition);
     }
-  }
-
-  removeBreakpoint(line: number): void {
-    this.breakpoints.delete(line);
-    this.conditionalBreakpoints.delete(line);
   }
 
   removeAllBreakpoints(): void {
@@ -448,12 +436,6 @@ export class IC10DebugSession {
 
   isFinished(): boolean {
     return this.finished;
-  }
-
-  stop(): void {
-    this.finished = true;
-    this.builder = null;
-    this.runners = [];
   }
 
   private async ensureI18nReady(): Promise<void> {

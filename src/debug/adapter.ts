@@ -114,7 +114,6 @@ export class IC10DebugAdapter extends DebugSession {
     const result = await this.session.continue();
 
     if (result) {
-      this.sendEnv(result.env);
       this.sendErrors(result.errors);
 
       if (result.stopped) {
@@ -152,7 +151,6 @@ export class IC10DebugAdapter extends DebugSession {
     const result = await this.session.step();
 
     if (result) {
-      this.sendEnv(result.env);
       this.sendErrors(result.errors);
 
       if (this.session.isFinished()) {
@@ -379,10 +377,6 @@ export class IC10DebugAdapter extends DebugSession {
     }
 
     return null;
-  }
-
-  private sendEnv(_env: any): void {
-    // Environment is available via getDevices/getRegisters/getAliases
   }
 
   private sendErrors(errors: string[]): void {

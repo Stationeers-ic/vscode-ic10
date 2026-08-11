@@ -40,9 +40,8 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
   const builder = new SemanticTokensBuilder();
   const lines = text.split("\n");
 
-  // Build case-insensitive sets for aliases and labels
+  // Build case-insensitive set for aliases
   const aliases = new Set(Object.keys(analysis.aliases).map((k) => k.toLowerCase()));
-  const _labels = new Set(Object.keys(analysis.labels).map((k) => k.toLowerCase()));
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx];

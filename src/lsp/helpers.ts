@@ -1,5 +1,5 @@
 // Shared helpers for IC10 LSP - eliminates code duplication
-import { CONSTS, DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
+import { DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
 
 // ==================== Constants ====================
 
@@ -8,12 +8,6 @@ export const REGISTERS = Array.from({ length: 18 }, (_, i) => `r${i}`).concat(["
 
 // Pre-defined device pins (d0-d5, db)
 export const DEVICE_PINS = ["d0", "d1", "d2", "d3", "d4", "d5", "db"];
-
-// Set of register names for fast lookup
-export const REGISTER_SET = new Set(REGISTERS);
-
-// Set of device pin names for fast lookup
-export const DEVICE_PIN_SET = new Set(DEVICE_PINS);
 
 // All LogicType property names from DEVICES (lowercase for case-insensitive matching)
 export const ALL_LOGIC_TYPES: string[] = (() => {
@@ -33,9 +27,6 @@ export const PROPERTIES_SET = new Set(ALL_LOGIC_TYPES.map((p) => p.toLowerCase()
 
 // Instruction set for fast lookup
 export const INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
-
-// Constants set (lowercase) for fast lookup
-export const CONSTANTS_SET = new Set(Object.keys(CONSTS).map((k) => k.toLowerCase()));
 
 // INSTRUCTIONS map typed for convenience
 export const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
@@ -179,33 +170,6 @@ export function getWordAtTextPosition(text: string, line: number, character: num
 
   if (start === end) return null;
   return lineText.substring(start, end);
-}
-
-// Get word range at position in multiline text (returns {start, end})
-export function getWordRangeAtTextPosition(
-  text: string,
-  line: number,
-  character: number,
-): { start: number; end: number } | null {
-  const lines = text.split("\n");
-  if (line < 0 || line >= lines.length) return null;
-
-  const lineText = lines[line];
-  if (character < 0 || character >= lineText.length) return null;
-
-  let start = character;
-  let end = character;
-
-  while (start > 0 && /[a-zA-Z0-9_]/.test(lineText[start - 1])) {
-    start--;
-  }
-
-  while (end < lineText.length && /[a-zA-Z0-9_]/.test(lineText[end])) {
-    end++;
-  }
-
-  if (start === end) return null;
-  return { start, end };
 }
 
 // ==================== Token Classification ====================

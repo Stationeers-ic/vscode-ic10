@@ -1,6 +1,7 @@
 import {
   Background,
   BackgroundVariant,
+  ConnectionMode,
   Controls,
   type Edge,
   type EdgeTypes,
@@ -8,6 +9,9 @@ import {
   type Node,
   type NodePositionChange,
   type NodeTypes,
+  type OnConnect,
+  type OnConnectEnd,
+  type OnConnectStart,
   type OnEdgesChange,
   type OnNodesChange,
   ReactFlow,
@@ -15,8 +19,10 @@ import {
   useEdgesState,
   useNodesState,
 } from "@xyflow/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
+import { DevicePorts } from "@stationeers-ic/ic10";
+import { parseDeviceId } from "../constants";
 import { useEditorStore } from "../store";
 import { DeviceNode } from "./DeviceNode";
 import { NetworkEdge } from "./NetworkEdge";
@@ -44,11 +50,16 @@ export function Editor() {
   const nodePositions = useEditorStore((s) => s.nodePositions);
   const setNodePosition = useEditorStore((s) => s.setNodePosition);
   const removeDevice = useEditorStore((s) => s.removeDevice);
-  const removeNetwork = useEditorStore((s) => s.removeNetwork);
+  const connectPorts = useEditorStore((s) => s.connectPorts);
+  const disconnectEdge = useEditorStore((s) => s.disconnectEdge);
 
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [_reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+
+  // Drag state for handle compatibility highlighting
+  const [dragSourcePort, setDragSourcePort] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const devices = Array.from(builder.Devices.values());
 
@@ -73,44 +84,82 @@ export function Editor() {
 
   // Convert devices to React Flow nodes
   const initialNodes: Node[] = useMemo(() => {
-    return devices.map((device, index) => ({
+    const nodes = devices.map((device, index) => ({
       id: `device-${device.id}`,
       type: "device",
       position: getDefaultPosition(device.id, index),
       data: { device },
       selected: selectedNodeId === `device-${device.id}`,
     }));
+    console.log("[Editor] initialNodes:", nodes.length, "version:", version, "devices:", devices.length);
+    return nodes;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, selectedNodeId, nodePositions]);
+  }, [version, selectedNodeId, devices.length, getDefaultPosition, devices.map]);
 
-  // Convert network connections to edges using Network.devices
+  // Generate edges from port-to-network mappings
   const initialEdges: Edge[] = useMemo(() => {
     const edges: Edge[] = [];
-    const processedPairs = new Set<string>();
+    const seen = new Set<string>();
 
-    for (const [, network] of builder.Networks) {
-      const networkDevices = Array.from(network.devices);
-      for (let i = 0; i < networkDevices.length; i++) {
-        for (let j = i + 1; j < networkDevices.length; j++) {
-          const devA = networkDevices[i];
-          const devB = networkDevices[j];
-          const pairKey = [Math.min(devA.id, devB.id), Math.max(devA.id, devB.id), network.id].join("-");
-          if (!processedPairs.has(pairKey)) {
-            processedPairs.add(pairKey);
-            edges.push({
-              id: `edge-${pairKey}`,
-              source: `device-${devA.id}`,
-              target: `device-${devB.id}`,
-              type: "network",
-              data: { networkId: network.id },
-            });
+    const data = builder.toData();
+
+    for (const deviceData of data.devices) {
+      if (!deviceData.ports) continue;
+
+      for (const portEntry of deviceData.ports) {
+        const networkId = portEntry.network;
+        const sourcePort = portEntry.port === "default" ? getDefaultPortForDevice(deviceData) : portEntry.port;
+
+        // Find all other devices on this network
+        const network = builder.Networks.get(networkId);
+        if (!network) continue;
+
+        for (const otherDevice of network.devices) {
+          if (otherDevice.id === deviceData.id) continue;
+
+          // Find the other device's port on this network
+          const otherDeviceData = data.devices.find((d) => d.id === otherDevice.id);
+          if (!otherDeviceData?.ports) continue;
+
+          for (const otherPortEntry of otherDeviceData.ports) {
+            if (otherPortEntry.network !== networkId) continue;
+            const targetPort =
+              otherPortEntry.port === "default" ? getDefaultPortForDevice(otherDeviceData) : otherPortEntry.port;
+
+            // Create unique key for this edge (order-independent)
+            const minId = Math.min(deviceData.id, otherDevice.id);
+            const maxId = Math.max(deviceData.id, otherDevice.id);
+            const portKey =
+              deviceData.id < otherDevice.id ? `${sourcePort}-${targetPort}` : `${targetPort}-${sourcePort}`;
+            const edgeKey = `${minId}-${maxId}-${networkId}-${portKey}`;
+
+            if (!seen.has(edgeKey)) {
+              seen.add(edgeKey);
+              edges.push({
+                id: `edge-${edgeKey}`,
+                source: `device-${deviceData.id}`,
+                target: `device-${otherDevice.id}`,
+                sourceHandle: sourcePort,
+                targetHandle: targetPort,
+                type: "network",
+                data: {
+                  networkId,
+                  sourcePort,
+                  targetPort,
+                  sourceDeviceId: deviceData.id,
+                  targetDeviceId: otherDevice.id,
+                },
+              });
+            }
           }
         }
       }
     }
+
+    console.log("[Editor] initialEdges:", edges.length, "networks:", builder.Networks.size);
     return edges;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [builder.Networks.size, builder.toData, builder.Networks.get]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -147,6 +196,80 @@ export function Editor() {
     [onEdgesChange],
   );
 
+  // Connection handlers
+  const handleConnectStart: OnConnectStart = useCallback((_event, params) => {
+    const portName = params.handleId;
+    if (portName) {
+      setDragSourcePort(portName);
+      setIsDragging(true);
+    }
+  }, []);
+
+  const handleConnect: OnConnect = useCallback(
+    (connection) => {
+      setIsDragging(false);
+      setDragSourcePort(null);
+
+      const sourceDeviceId = parseDeviceId(connection.source);
+      const targetDeviceId = parseDeviceId(connection.target);
+      const sourcePort = connection.sourceHandle;
+      const targetPort = connection.targetHandle;
+
+      if (sourceDeviceId === null || targetDeviceId === null || !sourcePort || !targetPort) return;
+
+      // Validate compatibility
+      const sourceTypes = DevicePorts.getPortTypes(sourcePort as any);
+      const targetTypes = DevicePorts.getPortTypes(targetPort as any);
+      const isCompatible = sourceTypes.some((t) => targetTypes.includes(t));
+
+      if (!isCompatible) return;
+
+      connectPorts(sourceDeviceId, sourcePort, targetDeviceId, targetPort);
+    },
+    [connectPorts],
+  );
+
+  const handleConnectEnd: OnConnectEnd = useCallback(() => {
+    setIsDragging(false);
+    setDragSourcePort(null);
+  }, []);
+
+  // Check if a handle is compatible with the current drag source
+  const isHandleCompatible = useCallback(
+    (portName: string): boolean => {
+      if (!dragSourcePort) return true;
+      const sourceTypes = DevicePorts.getPortTypes(dragSourcePort as any);
+      const targetTypes = DevicePorts.getPortTypes(portName as any);
+      return sourceTypes.some((t) => targetTypes.includes(t));
+    },
+    [dragSourcePort],
+  );
+
+  // Apply drag state to handles via DOM
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const handles = document.querySelectorAll(".device-node__handle");
+    for (const handle of handles) {
+      const portId = handle.getAttribute("data-handleid") || handle.getAttribute("id");
+      if (!portId) continue;
+
+      if (isHandleCompatible(portId)) {
+        handle.classList.remove("device-node__handle--disabled");
+        handle.classList.add("device-node__handle--compatible");
+      } else {
+        handle.classList.add("device-node__handle--disabled");
+        handle.classList.remove("device-node__handle--compatible");
+      }
+    }
+
+    return () => {
+      for (const handle of handles) {
+        handle.classList.remove("device-node__handle--disabled", "device-node__handle--compatible");
+      }
+    };
+  }, [isDragging, isHandleCompatible]);
+
   const handleNodeClick = useCallback(
     (_: React.MouseEvent, node: Node) => {
       setSelectedNode(node.id);
@@ -181,7 +304,7 @@ export function Editor() {
     setContextMenu({ x: event.clientX, y: event.clientY, type: "edge", id: edge.id });
   }, []);
 
-  const handlePaneContextMenu = useCallback((event: React.MouseEvent) => {
+  const handlePaneContextMenu = useCallback((event: MouseEvent | React.MouseEvent) => {
     event.preventDefault();
   }, []);
 
@@ -206,15 +329,20 @@ export function Editor() {
 
   const handleDeleteEdge = useCallback(() => {
     if (contextMenu?.id?.startsWith("edge-")) {
-      // Extract networkId from edge data
       const edgeData = edges.find((e) => e.id === contextMenu.id);
-      const networkId = (edgeData?.data as { networkId?: string })?.networkId;
-      if (networkId) {
-        removeNetwork(networkId);
+      if (edgeData?.data) {
+        const { networkId, sourcePort, targetPort, sourceDeviceId, targetDeviceId } = edgeData.data as {
+          networkId: string;
+          sourcePort: string;
+          targetPort: string;
+          sourceDeviceId: number;
+          targetDeviceId: number;
+        };
+        disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort);
       }
     }
     setContextMenu(null);
-  }, [contextMenu, edges, removeNetwork]);
+  }, [contextMenu, edges, disconnectEdge]);
 
   const handleSelectNode = useCallback(() => {
     if (contextMenu?.id) {
@@ -224,12 +352,15 @@ export function Editor() {
   }, [contextMenu, setSelectedNode]);
 
   return (
-    <div ref={reactFlowWrapper} style={{ flex: 1, height: "100%", position: "relative" }}>
+    <div ref={reactFlowWrapper as RefObject<HTMLDivElement>} style={{ flex: 1, height: "100%", position: "relative" }}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
+        onConnect={handleConnect}
+        onConnectStart={handleConnectStart}
+        onConnectEnd={handleConnectEnd}
         onNodeClick={handleNodeClick}
         onEdgeClick={handleEdgeClick}
         onPaneClick={handlePaneClick}
@@ -239,6 +370,7 @@ export function Editor() {
         onInit={setReactFlowInstance}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        connectionMode={ConnectionMode.Loose}
         fitView
         snapToGrid
         snapGrid={[15, 15]}
@@ -390,4 +522,16 @@ export function Editor() {
       )}
     </div>
   );
+}
+
+// Helper: get default port name for a device from serialized data
+function getDefaultPortForDevice(device: {
+  PrefabName: string;
+  ports?: Array<{ port: string; network: string }>;
+}): string {
+  // Use the first port entry, or fallback to Connection
+  if (device.ports && device.ports.length > 0) {
+    return device.ports[0].port;
+  }
+  return "Connection";
 }

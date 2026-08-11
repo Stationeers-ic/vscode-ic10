@@ -1,5 +1,5 @@
 // Shared constants for IC10 webview - eliminates duplication
-import type { NetworkType } from "./types";
+import type { NetworkType } from "@stationeers-ic/ic10";
 
 // ==================== Network Types ====================
 
@@ -13,8 +13,8 @@ export const NETWORK_TYPES: NetworkTypeInfo[] = [
   { value: "data", label: "Data", color: "#3b82f6" },
   { value: "power", label: "Power", color: "#f97316" },
   { value: "pipe", label: "Pipe", color: "#22c55e" },
-  { value: "pipeLiquid", label: "Pipe Liquid", color: "#06b6d4" },
   { value: "chute", label: "Chute", color: "#a855f7" },
+  { value: "landing", label: "Landing", color: "#06b6d4" },
 ];
 
 // Lookup maps for fast access
@@ -52,6 +52,41 @@ export const PORT_COLORS: Record<string, string> = {
 
 export function getPortColor(portType: string): string {
   return PORT_COLORS[portType] || PORT_COLORS.default;
+}
+
+// ==================== Port Side Positioning ====================
+
+export type PortSide = "top" | "left" | "right" | "bottom";
+
+export const PORT_SIDE: Record<string, PortSide> = {
+  // Top — data ports
+  "Data Input": "top",
+  "Data Output": "top",
+  "Power and Data Input": "top",
+  "Power and Data Output": "top",
+  "Landing Pad Input": "top",
+  // Left — inputs
+  "Pipe Input": "left",
+  "Pipe Input 2": "left",
+  "Pipe Liquid Input": "left",
+  "Pipe Liquid Input 2": "left",
+  "Chute Input": "left",
+  // Right — outputs
+  "Pipe Output": "right",
+  "Pipe Output 2": "right",
+  "Pipe Liquid Output": "right",
+  "Pipe Liquid Output 2": "right",
+  "Pipe Waste": "right",
+  "Chute Output": "right",
+  "Chute Output 2": "right",
+  // Bottom — power / generic
+  "Power Input": "bottom",
+  "Power Output": "bottom",
+  Connection: "bottom",
+};
+
+export function getPortSide(portName: string): PortSide {
+  return PORT_SIDE[portName] ?? "bottom";
 }
 
 // ==================== Node ID Parsing ====================

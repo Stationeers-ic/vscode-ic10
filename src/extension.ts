@@ -106,7 +106,7 @@ export function activate(context: vscode.ExtensionContext) {
       let uri = IC10CustomEditorProvider.getCurrentUri();
       if (!uri) {
         const activeEditor = vscode.window.activeTextEditor;
-        if (activeEditor && activeEditor.document.fileName.endsWith(".ic.json")) {
+        if (activeEditor?.document.fileName.endsWith(".ic.json")) {
           uri = activeEditor.document.uri;
         }
       }
@@ -122,7 +122,7 @@ export function activate(context: vscode.ExtensionContext) {
       let uri = IC10CustomEditorProvider.getCurrentUri();
       if (!uri) {
         const activeEditor = vscode.window.activeTextEditor;
-        if (activeEditor && activeEditor.document.fileName.endsWith(".ic.json")) {
+        if (activeEditor?.document.fileName.endsWith(".ic.json")) {
           uri = activeEditor.document.uri;
         }
       }

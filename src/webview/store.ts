@@ -1,10 +1,76 @@
-import { Builer } from "@stationeers-ic/ic10";
+import { Builer, DevicePorts, type NetworkType } from "@stationeers-ic/ic10";
 import { create } from "zustand";
 import { decodeMeta, encodeMeta } from "./meta";
 
 export interface NodePosition {
   x: number;
   y: number;
+}
+
+// Get compatible network types for two ports
+function getCompatibleNetworkType(portA: string, portB: string): NetworkType | null {
+  const typesA = DevicePorts.getPortTypes(portA as any);
+  const typesB = DevicePorts.getPortTypes(portB as any);
+  for (const t of typesA) {
+    if (typesB.includes(t)) return t;
+  }
+  return null;
+}
+
+// Get the default port name for a device from its connections
+function getDefaultPortName(device: { PrefabName: string; ports?: Array<{ port: string; network: string }> }): string {
+  // Try to find a data input port, then power and data input, then connection
+  const connections = device.ports?.map((p) => p.port) || [];
+  if (connections.includes("Data Input")) return "Data Input";
+  if (connections.includes("Power and Data Input")) return "Power and Data Input";
+  if (connections.includes("Connection")) return "Connection";
+  return "Connection";
+}
+
+// Find connected components in a network's device graph
+function findConnectedComponents(
+  devices: Array<{ id: number; ports?: Array<{ port: string; network: string }> }>,
+  networkId: string,
+): number[][] {
+  const adjacency = new Map<number, Set<number>>();
+
+  // Build adjacency: two devices are connected if they share this network
+  const devicesOnNetwork = devices.filter((d) => d.ports?.some((p) => p.network === networkId));
+  for (const dev of devicesOnNetwork) {
+    if (!adjacency.has(dev.id)) adjacency.set(dev.id, new Set());
+  }
+
+  // All devices on the same network are considered connected (star topology from network)
+  if (devicesOnNetwork.length > 1) {
+    for (let i = 0; i < devicesOnNetwork.length; i++) {
+      for (let j = i + 1; j < devicesOnNetwork.length; j++) {
+        adjacency.get(devicesOnNetwork[i].id)?.add(devicesOnNetwork[j].id);
+        adjacency.get(devicesOnNetwork[j].id)?.add(devicesOnNetwork[i].id);
+      }
+    }
+  }
+
+  // BFS to find components
+  const visited = new Set<number>();
+  const components: number[][] = [];
+
+  for (const dev of devicesOnNetwork) {
+    if (visited.has(dev.id)) continue;
+    const component: number[] = [];
+    const queue = [dev.id];
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current === undefined || visited.has(current)) continue;
+      visited.add(current);
+      component.push(current);
+      for (const neighbor of adjacency.get(current) || []) {
+        if (!visited.has(neighbor)) queue.push(neighbor);
+      }
+    }
+    components.push(component);
+  }
+
+  return components;
 }
 
 function createDefaultBuilder(): Builer {
@@ -58,6 +124,16 @@ interface EditorState {
   addNetwork: () => void;
   updateNetwork: (id: string, updates: { id?: string; type?: string }) => void;
   removeNetwork: (id: string) => void;
+
+  // Actions - Port Connections
+  connectPorts: (sourceDeviceId: number, sourcePort: string, targetDeviceId: number, targetPort: string) => void;
+  disconnectEdge: (
+    networkId: string,
+    sourceDeviceId: number,
+    sourcePort: string,
+    targetDeviceId: number,
+    targetPort: string,
+  ) => void;
 
   // Actions - UI
   setActiveTab: (tab: "chips" | "devices" | "networks") => void;
@@ -154,7 +230,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const data = builder.toData();
       data.chips = data.chips.filter((c) => c.id !== id);
       // Unlink chip from housing devices
-      data.devices = data.devices.map((d) => (d.chip === id ? { ...d, chip: undefined } : d));
+      data.devices = data.devices.map((d) => ((d as any).chip === id ? { ...d, chip: undefined } : d));
       const newBuilder = Builer.from(JSON.stringify(data));
       const newFileNames = new Map(fileNames);
       newFileNames.delete(id);
@@ -228,6 +304,137 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ...d,
         ports: d.ports?.filter((p) => p.network !== id),
       }));
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
+    }),
+
+  // Connect two ports with automatic network selection
+  connectPorts: (sourceDeviceId, sourcePort, targetDeviceId, targetPort) =>
+    set((state) => {
+      const { builder } = state;
+      const data = builder.toData();
+
+      // Find the devices
+      const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
+      const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
+      if (!sourceDevice || !targetDevice) return {};
+
+      // Determine network type from port compatibility
+      const networkType = getCompatibleNetworkType(sourcePort, targetPort);
+      if (!networkType) return {};
+
+      // Network selection algorithm:
+      // 1. Check target port's network
+      // 2. Check source port's network
+      // 3. If both have networks, pick higher ID
+      // 4. If neither has network, create new one
+      const targetNetworkId = targetDevice.ports?.find(
+        (p) => p.port === targetPort || (p.port === "default" && targetPort === getDefaultPortName(targetDevice)),
+      )?.network;
+      const sourceNetworkId = sourceDevice.ports?.find(
+        (p) => p.port === sourcePort || (p.port === "default" && sourcePort === getDefaultPortName(sourceDevice)),
+      )?.network;
+
+      let selectedNetworkId: string;
+
+      if (targetNetworkId && sourceNetworkId) {
+        // Both have networks — pick higher ID
+        selectedNetworkId = targetNetworkId > sourceNetworkId ? targetNetworkId : sourceNetworkId;
+      } else if (targetNetworkId) {
+        selectedNetworkId = targetNetworkId;
+      } else if (sourceNetworkId) {
+        selectedNetworkId = sourceNetworkId;
+      } else {
+        // Neither has network — create new one
+        const existingIds = data.networks.map((n) => n.id);
+        let counter = 1;
+        selectedNetworkId = `network${counter}`;
+        while (existingIds.includes(selectedNetworkId)) {
+          counter++;
+          selectedNetworkId = `network${counter}`;
+        }
+        data.networks.push({ id: selectedNetworkId, type: networkType });
+      }
+
+      // Ensure the network exists
+      if (!data.networks.some((n) => n.id === selectedNetworkId)) {
+        data.networks.push({ id: selectedNetworkId, type: networkType });
+      }
+
+      // Connect source port
+      if (!sourceDevice.ports) sourceDevice.ports = [];
+      const existingSourcePort = sourceDevice.ports.find((p) => p.port === sourcePort);
+      if (existingSourcePort) {
+        existingSourcePort.network = selectedNetworkId;
+      } else {
+        sourceDevice.ports.push({ port: sourcePort, network: selectedNetworkId });
+      }
+
+      // Connect target port
+      if (!targetDevice.ports) targetDevice.ports = [];
+      const existingTargetPort = targetDevice.ports.find((p) => p.port === targetPort);
+      if (existingTargetPort) {
+        existingTargetPort.network = selectedNetworkId;
+      } else {
+        targetDevice.ports.push({ port: targetPort, network: selectedNetworkId });
+      }
+
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
+    }),
+
+  // Disconnect a specific edge (port-to-port connection)
+  disconnectEdge: (networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort) =>
+    set((state) => {
+      const { builder } = state;
+      const data = builder.toData();
+
+      // Remove the port connection from source device
+      const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
+      if (sourceDevice?.ports) {
+        sourceDevice.ports = sourceDevice.ports.filter((p) => !(p.port === sourcePort && p.network === networkId));
+      }
+
+      // Remove the port connection from target device
+      const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
+      if (targetDevice?.ports) {
+        targetDevice.ports = targetDevice.ports.filter((p) => !(p.port === targetPort && p.network === networkId));
+      }
+
+      // Check if any devices still reference this network
+      const devicesOnNetwork = data.devices.filter((d) => d.ports?.some((p) => p.network === networkId));
+
+      if (devicesOnNetwork.length === 0) {
+        // No devices left — remove the network entirely
+        data.networks = data.networks.filter((n) => n.id !== networkId);
+      } else if (devicesOnNetwork.length > 1) {
+        // Check connectivity — if graph is disconnected, split the network
+        const components = findConnectedComponents(data.devices, networkId);
+        if (components.length > 1) {
+          const networkType = data.networks.find((n) => n.id === networkId)?.type || "data";
+          // First component keeps the original network ID
+          // Additional components get new networks
+          for (let i = 1; i < components.length; i++) {
+            const existingIds = data.networks.map((n) => n.id);
+            let counter = 1;
+            let newNetworkId = `network${counter}`;
+            while (existingIds.includes(newNetworkId)) {
+              counter++;
+              newNetworkId = `network${counter}`;
+            }
+            data.networks.push({ id: newNetworkId, type: networkType });
+
+            // Update ports for devices in this component
+            for (const deviceId of components[i]) {
+              const device = data.devices.find((d) => d.id === deviceId);
+              if (device?.ports) {
+                device.ports = device.ports.map((p) => (p.network === networkId ? { ...p, network: newNetworkId } : p));
+              }
+            }
+          }
+        }
+      }
+
       const newBuilder = Builer.from(JSON.stringify(data));
       return { builder: newBuilder, version: state.version + 1 };
     }),

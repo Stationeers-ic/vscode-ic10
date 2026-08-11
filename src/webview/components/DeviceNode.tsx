@@ -1,7 +1,7 @@
-import { type DevicePorts, Housing, type Device as Ic10Device } from "@stationeers-ic/ic10";
+import { Housing, type Device as Ic10Device } from "@stationeers-ic/ic10";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { memo, useEffect, useState } from "react";
-import { getPortColor } from "../constants";
+import { memo, useEffect, useMemo, useState } from "react";
+import { getPortColor, getPortSide, type PortSide } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";
 import "./DeviceNode.css";
 
@@ -11,28 +11,53 @@ interface DeviceNodeData {
 
 const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
 
-function DevicePortHandles({ ports }: { ports: DevicePorts }) {
-  const allPorts = ports.getAllPorts();
-  if (allPorts.size === 0) return null;
-  const firstPortName = allPorts.keys().next().value;
-  const color = getPortColor(firstPortName);
+const POSITION_MAP: Record<PortSide, Position> = {
+  top: Position.Top,
+  left: Position.Left,
+  right: Position.Right,
+  bottom: Position.Bottom,
+};
+
+const SIDE_ORDER: PortSide[] = ["top", "left", "right", "bottom"];
+
+function getPortsBySide(connections: string[]): Map<PortSide, string[]> {
+  const grouped = new Map<PortSide, string[]>();
+  for (const conn of connections) {
+    const side = getPortSide(conn);
+    if (!grouped.has(side)) grouped.set(side, []);
+    const ports = grouped.get(side) ?? [];
+    if (!grouped.has(side)) grouped.set(side, ports);
+    if (!ports.includes(conn)) ports.push(conn);
+  }
+  return grouped;
+}
+
+function DevicePortHandles({ connections }: { connections: string[] }) {
+  const portsBySide = useMemo(() => getPortsBySide(connections), [connections]);
+
+  if (connections.length === 0) return null;
 
   return (
     <>
-      <Handle
-        type="source"
-        position={Position.Left}
-        id="left"
-        className="device-node__handle"
-        style={{ backgroundColor: color }}
-      />
-      <Handle
-        type="target"
-        position={Position.Right}
-        id="right"
-        className="device-node__handle"
-        style={{ backgroundColor: color }}
-      />
+      {SIDE_ORDER.map((side) => {
+        const ports = portsBySide.get(side);
+        if (!ports || ports.length === 0) return null;
+
+        return (
+          <div key={side} className={`device-node__handle-side device-node__handle-side--${side}`}>
+            {ports.map((portName) => (
+              <Handle
+                key={portName}
+                type="source"
+                position={POSITION_MAP[side]}
+                id={portName}
+                className="device-node__handle"
+                style={{ backgroundColor: getPortColor(portName) }}
+              />
+            ))}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -100,15 +125,6 @@ function DeviceInfo({ id, hasChip }: { id: number; hasChip: boolean }) {
   );
 }
 
-function PortInfoTooltip({ ports }: { ports: DevicePorts }) {
-  const allPorts = ports.getAllPorts();
-  if (allPorts.size === 0) return null;
-
-  const portNames = [...allPorts.keys()].map((name) => name.split(" ")[0]).join("/");
-
-  return <div className="device-node__port-tooltip">{portNames}</div>;
-}
-
 function NetworkIndicator({ networks }: { networks: string[] }) {
   if (networks.length === 0) return null;
 
@@ -120,13 +136,20 @@ function NetworkIndicator({ networks }: { networks: string[] }) {
 function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
   const { device } = data;
   const { getDevice } = useDeviceData();
-  const rawData = getDevice(device.rawData.PrefabName);
+  const prefabName = device.rawData?.PrefabName || "";
+  const rawData = getDevice(prefabName);
 
   const imageUrl = rawData?.image || null;
-  const title = rawData?.Title || device.rawData.PrefabName;
+  const title = rawData?.Title || prefabName || "Unknown";
   const isHousing = device instanceof Housing;
   const hasChip = rawData?.hasChip || (isHousing && device.chip !== undefined);
-  const fixedPorts = device.ports;
+
+  // Get all available port names from device connections
+  const connections = useMemo(() => {
+    return (device.rawData?.connections as string[] | undefined) || [];
+  }, [device.rawData?.connections]);
+
+  console.log("[DeviceNode] rendering:", { id: device.id, prefabName, connections, title });
 
   // Extract connected networks from DevicePorts iterator
   const connectedNetworks: string[] = [];
@@ -136,11 +159,13 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
 
   return (
     <div className={`device-node${selected ? " device-node--selected" : ""}`}>
-      <DevicePortHandles ports={fixedPorts} />
-      <DeviceImage imageUrl={imageUrl} title={title} fallbackName={device.rawData.PrefabName} />
+      <div style={{ position: "absolute", top: -20, left: 0, fontSize: 8, color: "red", zIndex: 999 }}>
+        NODE-{device.id}
+      </div>
+      <DevicePortHandles connections={connections} />
+      <DeviceImage imageUrl={imageUrl} title={title} fallbackName={prefabName || "Unknown"} />
       <DeviceName title={title} />
       <DeviceInfo id={device.id} hasChip={hasChip} />
-      <PortInfoTooltip ports={fixedPorts} />
       <NetworkIndicator networks={connectedNetworks} />
     </div>
   );

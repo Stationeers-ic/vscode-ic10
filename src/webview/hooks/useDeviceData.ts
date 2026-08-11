@@ -1,5 +1,4 @@
-import { DEVICES, type Device, type DeviceClasses, DevicesByPrefabName, type DeviceType } from "@stationeers-ic/ic10";
-import { useMemo } from "react";
+import { type Device as Ic10Device, DeviceClasses, DevicesByPrefabName, type DeviceType, i18n, Languages } from "@stationeers-ic/ic10";
 
 export type { DeviceType };
 
@@ -7,7 +6,15 @@ type DeviceClass = (typeof DeviceClasses)[number];
 
 const IMAGE_BASE_URL = "https://assets.ic10.dev";
 
-// Cache for computed device info
+// Initialize i18n once at module load time
+i18n.init({
+  lng: "en",
+  fallbackLng: "en",
+  debug: false,
+  resources: Languages,
+});
+
+// Cache for computed device info (built from DeviceClasses)
 let devicesCache: Map<string, DeviceType> | null = null;
 
 function getDevicesCache(): Map<string, DeviceType> {
@@ -15,13 +22,19 @@ function getDevicesCache(): Map<string, DeviceType> {
 
   devicesCache = new Map();
 
-  for (const rawData of Object.values(DEVICES)) {
-    if (!rawData?.PrefabName) continue;
-    // Prepend base URL to relative image paths
-    if (rawData.image?.startsWith("/")) {
-      (rawData as { image: string }).image = `${IMAGE_BASE_URL}${rawData.image}`;
+  for (const cls of DeviceClasses) {
+    try {
+      const instance = new (cls as new (args: Record<string, unknown>) => InstanceType<typeof cls>)({});
+      const rawData = instance.rawData as unknown as DeviceType;
+      if (!rawData?.PrefabName) continue;
+      // Prepend base URL to relative image paths
+      if (rawData.image?.startsWith("/")) {
+        (rawData as { image: string }).image = `${IMAGE_BASE_URL}${rawData.image}`;
+      }
+      devicesCache.set(rawData.PrefabName, rawData);
+    } catch (e) {
+      // Skip devices that fail to instantiate
     }
-    devicesCache.set(rawData.PrefabName, rawData);
   }
 
   return devicesCache;
@@ -30,7 +43,7 @@ function getDevicesCache(): Map<string, DeviceType> {
 /**
  * Get device class by PrefabName
  */
-export function getDeviceClass(prefabName: string): Device {
+export function getDeviceClass(prefabName: string): Ic10Device {
   const cls = (DevicesByPrefabName as Record<string, DeviceClass | undefined>)[prefabName];
   if (!cls) {
     throw `not found ${prefabName}`;
@@ -66,12 +79,9 @@ export function getDevicePortNetworkTypes(prefabName: string, _portName: string)
  * Hook for accessing device data
  */
 export function useDeviceData() {
-  const allDevices = useMemo(() => getAllDevices(), []);
+  const allDevices = getAllDevices();
 
-  const getDevice = useMemo(() => {
-    const cache = getDevicesCache();
-    return (prefabName: string) => cache.get(prefabName);
-  }, []);
+  const getDevice = (prefabName: string) => getDevicesCache().get(prefabName);
 
   return {
     allDevices,

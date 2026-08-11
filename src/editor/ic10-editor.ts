@@ -100,7 +100,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
             await this.sendEnvironment(document, webviewPanel);
             break;
           case "save":
-            await this.saveEnvironment(document, message.environment);
+            await this.saveEnvironment(document, message.json);
             break;
         }
       },
@@ -122,26 +122,36 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
 
   /**
    * Parse .ic.json file and send to webview
-   * Transforms file→code for Builder, then sends to webview
+   * Transforms file→code for chips, then code→file for webview display
    */
   private async sendEnvironment(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): Promise<void> {
     try {
-      const content = document.getText();
-      const rawEnv = JSON.parse(content);
+      const rawEnv = JSON.parse(document.getText());
+      const originalChips = JSON.parse(document.getText()).chips || [];
 
-      // Transform .ic.json format to Builder format (file → code)
-      const envForBuilder = this.transformFileToCode(rawEnv, document);
+      // file → code для чипов (Builder EnvSchema не принимает "file")
+      for (const chip of rawEnv.chips || []) {
+        if (chip.file && typeof chip.file === "string") {
+          const filePath = path.resolve(path.dirname(document.uri.fsPath), chip.file);
+          chip.code = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf-8") : "";
+          delete chip.file;
+        }
+      }
 
-      // Create Builder instance
-      const builder = Builer.from(JSON.stringify(envForBuilder));
-
-      // Get data from Builder
+      // Builder сам обрабатывает "default" порты через ParserV1
+      const builder = Builer.from(JSON.stringify(rawEnv));
       const environment = builder.toData();
 
-      // Transform back to .ic.json format for webview (code → file)
-      const environmentForWebview = this.transformCodeToFile(environment, rawEnv);
+      // code → file для чипов (webview видит file, не code)
+      for (let i = 0; i < (environment.chips || []).length; i++) {
+        const chip = environment.chips[i];
+        if (chip.code !== undefined) {
+          (chip as Record<string, unknown>).file = originalChips[i]?.file || `chip${chip.id}.ic10`;
+          delete (chip as Record<string, unknown>).code;
+        }
+      }
 
-      webviewPanel.webview.postMessage({ type: "loadEnvironment", environment: environmentForWebview });
+      webviewPanel.webview.postMessage({ type: "loadEnvironment", environment });
     } catch (error) {
       console.error("Failed to load environment:", error);
       webviewPanel.webview.postMessage({
@@ -153,40 +163,58 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
 
   /**
    * Save environment from webview to document
-   * Uses WorkspaceEdit to update TextDocument (VS Code handles file write)
+   * Receives builder.toJson() from webview (with code fields in chips)
+   * Maps chips back to original file paths and writes to disk
    */
-  private async saveEnvironment(document: vscode.TextDocument, environment: unknown): Promise<void> {
+  private async saveEnvironment(document: vscode.TextDocument, json: string): Promise<void> {
     if (IC10CustomEditorProvider.isSaving) return;
     IC10CustomEditorProvider.isSaving = true;
     try {
-      const envData = environment as {
-        version: number;
-        chips: Array<{ id: number; file?: string; code?: string }>;
-        devices: unknown[];
-        networks: unknown[];
-      };
+      const webviewEnv = JSON.parse(json);
 
-      // Parse webview env with Builder → canonical JSON
-      const webviewEnvForBuilder = this.transformFileToCode(envData, document);
-      const webviewBuilder = Builer.from(JSON.stringify(webviewEnvForBuilder));
-      const webviewCanonical = webviewBuilder.toJson();
-
-      // Parse file on disk with Builder → canonical JSON
+      // Читаем файл на диске для получения оригинальных file путей
       const fileContent = document.getText();
       const fileRawEnv = JSON.parse(fileContent);
-      const fileEnvForBuilder = this.transformFileToCode(fileRawEnv, document);
+
+      // Каноникализация webview через Builder
+      const webviewBuilder = Builer.from(json);
+      const webviewCanonical = webviewBuilder.toJson();
+
+      // Каноникализация файла на диске (file → code для каждого чипа)
+      const fileChips = (fileRawEnv.chips || []) as Array<{ id: number; file?: string }>;
+      const fileEnvForBuilder = {
+        ...fileRawEnv,
+        chips: (fileRawEnv.chips || []).map((chip: Record<string, unknown>) => {
+          const c = { ...chip };
+          if (c.file && typeof c.file === "string") {
+            const filePath = path.resolve(path.dirname(document.uri.fsPath), c.file as string);
+            c.code = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf-8") : "";
+            delete c.file;
+          }
+          return c;
+        }),
+      };
       const fileBuilder = Builer.from(JSON.stringify(fileEnvForBuilder));
       const fileCanonical = fileBuilder.toJson();
 
-      // If identical — file is already saved, no dirty state needed
+      // Если идентичны — не сохраняем
       if (webviewCanonical === fileCanonical) {
         return;
       }
 
-      // Different — transform back to .ic.json format and apply WorkspaceEdit
-      const savedEnv = JSON.parse(webviewCanonical);
-      const envToSave = this.transformCodeToFile(savedEnv, envData);
-      const newContent = JSON.stringify(envToSave, null, 2);
+      // Различаются — заменяем code → file для каждого чипа
+      const webviewChips = webviewEnv.chips || [];
+      for (let i = 0; i < webviewChips.length; i++) {
+        const chip = webviewChips[i];
+        if (chip.code !== undefined) {
+          // Используем оригинальный file путь, если есть
+          const originalFile = fileChips[i]?.file;
+          chip.file = originalFile || `chip${chip.id || i + 1}.ic10`;
+          delete chip.code;
+        }
+      }
+
+      const newContent = JSON.stringify(webviewEnv, null, 2);
 
       const edit = new vscode.WorkspaceEdit();
       const fullRange = new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length));
@@ -197,116 +225,6 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     } finally {
       IC10CustomEditorProvider.isSaving = false;
     }
-  }
-
-  /**
-   * Get default port name for a device
-   */
-  private getDefaultPortName(connections: string[]): string {
-    if (connections.includes("Data Input")) return "Data Input";
-    if (connections.includes("Power and Data Input")) return "Power and Data Input";
-    if (connections.includes("Connection")) return "Connection";
-    return connections[0] || "Connection";
-  }
-
-  /**
-   * Transform .ic.json format (file) to Builder format (code)
-   */
-  private transformFileToCode(env: Record<string, unknown>, document: vscode.TextDocument): Record<string, unknown> {
-    const chips = ((env.chips as Array<Record<string, unknown>>) || []).map((chip) => {
-      const chipData = { ...chip };
-      if (chipData.file && typeof chipData.file === "string") {
-        // Read the .ic10 file content
-        const filePath = path.resolve(path.dirname(document.uri.fsPath), chipData.file as string);
-        if (fs.existsSync(filePath)) {
-          chipData.code = fs.readFileSync(filePath, "utf-8");
-        } else {
-          chipData.code = "";
-        }
-        delete chipData.file;
-      }
-      return chipData;
-    });
-
-    // Convert "default" port names to actual port names
-    const devices = ((env.devices as Array<Record<string, unknown>>) || []).map((device) => {
-      const deviceData = { ...device };
-      const ports = deviceData.ports as Array<{ port: string; network: string }> | undefined;
-      if (ports) {
-        deviceData.ports = ports.map((p) => {
-          if (p.port === "default") {
-            const { DEVICES } = require("@stationeers-ic/ic10");
-            const deviceInfo = Object.values(DEVICES).find(
-              (d: unknown) => (d as Record<string, unknown>)?.PrefabName === deviceData.PrefabName,
-            ) as Record<string, unknown> | undefined;
-            if (deviceInfo?.connections && Array.isArray(deviceInfo.connections)) {
-              return { ...p, port: this.getDefaultPortName(deviceInfo.connections as string[]) };
-            }
-          }
-          return p;
-        });
-      }
-      return deviceData;
-    });
-
-    return {
-      version: env.version,
-      chips,
-      devices,
-      networks: env.networks || [],
-    };
-  }
-
-  /**
-   * Transform Builder format (code) to .ic.json format (file)
-   */
-  private transformCodeToFile(
-    env: Record<string, unknown>,
-    originalEnv: Record<string, unknown>,
-  ): Record<string, unknown> {
-    const originalChips = (originalEnv.chips as Array<Record<string, unknown>>) || [];
-    const chips = ((env.chips as Array<Record<string, unknown>>) || []).map((chip, index) => {
-      const chipData = { ...chip };
-      if (chipData.code && typeof chipData.code === "string") {
-        const originalChip = originalChips[index];
-        if (originalChip?.file) {
-          chipData.file = originalChip.file;
-        } else {
-          chipData.file = `chip${chipData.id || index + 1}.ic10`;
-        }
-        delete chipData.code;
-      }
-      return chipData;
-    });
-
-    // Convert default port names back to "default"
-    const devices = ((env.devices as Array<Record<string, unknown>>) || []).map((device) => {
-      const deviceData = { ...device };
-      const ports = deviceData.ports as Array<{ port: string; network: string }> | undefined;
-      if (ports) {
-        deviceData.ports = ports.map((p) => {
-          const { DEVICES } = require("@stationeers-ic/ic10");
-          const deviceInfo = Object.values(DEVICES).find(
-            (d: unknown) => (d as Record<string, unknown>)?.PrefabName === deviceData.PrefabName,
-          ) as Record<string, unknown> | undefined;
-          if (deviceInfo?.connections && Array.isArray(deviceInfo.connections)) {
-            const defaultPort = this.getDefaultPortName(deviceInfo.connections as string[]);
-            if (p.port === defaultPort) {
-              return { ...p, port: "default" };
-            }
-          }
-          return p;
-        });
-      }
-      return deviceData;
-    });
-
-    return {
-      version: env.version,
-      chips,
-      devices,
-      networks: env.networks || [],
-    };
   }
 
   /**

@@ -8,6 +8,7 @@ import type { PersistedState } from "./types";
 import { getVsCodeApi } from "./vscode";
 
 export function App() {
+  const setBuilderFromJson = useEditorStore((s) => s.setBuilderFromJson);
   const setEnvironment = useEditorStore((s) => s.setEnvironment);
   const setNodePositions = useEditorStore((s) => s.setNodePositions);
   const sidePanelOpen = useEditorStore((s) => s.sidePanelOpen);
@@ -23,20 +24,19 @@ export function App() {
     const handler = (event: MessageEvent) => {
       const message = event.data;
       if (message.type === "loadEnvironment") {
-        setEnvironment(message.environment);
+        setBuilderFromJson(JSON.stringify(message.environment));
       } else if (message.type === "reload") {
         window.location.reload();
       } else if (message.type === "requestSave") {
-        // Extension requests save - send current environment
+        // Extension requests save - send current builder JSON
         const vscode = getVsCodeApi();
-        const currentEnv = useEditorStore.getState().environment;
-        console.log("[App] Requested save, sending environment");
-        vscode.postMessage({ type: "save", environment: currentEnv });
+        const builder = useEditorStore.getState().builder;
+        vscode.postMessage({ type: "save", json: builder.toJson() });
       }
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setEnvironment]);
+  }, [setBuilderFromJson]);
 
   // Load initial state from VS Code
   useEffect(() => {
@@ -59,7 +59,7 @@ export function App() {
     vscode.setState({ environment, nodePositions } satisfies PersistedState);
   }, [environment, nodePositions]);
 
-  // Auto-save: send environment to extension whenever it changes (debounced)
+  // Auto-save: send builder JSON to extension whenever environment changes (debounced)
   useEffect(() => {
     // Skip initial state (empty environment)
     if (environment.chips.length === 0 && environment.devices.length === 0 && environment.networks.length === 0) {
@@ -67,7 +67,8 @@ export function App() {
     }
     const timer = setTimeout(() => {
       const vscode = getVsCodeApi();
-      vscode.postMessage({ type: "save", environment });
+      const builder = useEditorStore.getState().builder;
+      vscode.postMessage({ type: "save", json: builder.toJson() });
     }, 300);
     return () => clearTimeout(timer);
   }, [environment]);

@@ -49,20 +49,15 @@ export function DevicesTab() {
 
   const handleAddDevice = useCallback(
     (catalogItem: DeviceType) => {
-      const maxId = devices.reduce((max, d) => Math.max(max, d.id), 0);
       addDevice({
-        id: maxId + 1,
         PrefabName: catalogItem.PrefabName,
-        ports: catalogItem.connections.map((name) => ({
-          port: name,
-          network: "",
-        })),
+        connections: catalogItem.connections,
       });
       setShowCatalog(false);
       setSearchQuery("");
       setFilterTag("");
     },
-    [devices, addDevice],
+    [addDevice],
   );
 
   const handleDeviceClick = useCallback(

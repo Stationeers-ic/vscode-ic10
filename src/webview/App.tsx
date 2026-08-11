@@ -24,6 +24,8 @@ export function App() {
       const message = event.data;
       if (message.type === "loadEnvironment") {
         setEnvironment(message.environment);
+      } else if (message.type === "reload") {
+        window.location.reload();
       } else if (message.type === "requestSave") {
         // Extension requests save - send current environment
         const vscode = getVsCodeApi();

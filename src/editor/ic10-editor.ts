@@ -15,13 +15,32 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
   private static currentPanel: vscode.WebviewPanel | undefined;
   private static currentUri: vscode.Uri | undefined;
   private static isSaving = false;
+  private static webviewWatcher: fs.FSWatcher | undefined;
 
   public static register(context: vscode.ExtensionContext): vscode.Disposable {
     IC10CustomEditorProvider.extensionUri = context.extensionUri;
     const provider = new IC10CustomEditorProvider();
-    return vscode.window.registerCustomEditorProvider(IC10CustomEditorProvider.viewType, provider, {
+    const disposable = vscode.window.registerCustomEditorProvider(IC10CustomEditorProvider.viewType, provider, {
       webviewOptions: {
         retainContextWhenHidden: true,
+      },
+    });
+
+    // Watch for webview rebuilds in dev mode
+    if (process.env.VITE_WATCH === "true") {
+      const webviewDir = path.resolve(context.extensionUri.fsPath, "out", "webview");
+      if (fs.existsSync(webviewDir)) {
+        IC10CustomEditorProvider.webviewWatcher = fs.watch(webviewDir, { recursive: true }, () => {
+          if (IC10CustomEditorProvider.currentPanel) {
+            IC10CustomEditorProvider.currentPanel.webview.postMessage({ type: "reload" });
+          }
+        });
+      }
+    }
+
+    return vscode.Disposable.from(disposable, {
+      dispose() {
+        IC10CustomEditorProvider.webviewWatcher?.close();
       },
     });
   }

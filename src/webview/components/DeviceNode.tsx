@@ -3,38 +3,57 @@ import { memo, useEffect, useState } from "react";
 import { getPortColor } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";
 import type { Device } from "../types";
+import "./DeviceNode.css";
+import type { DevicePorts } from "@stationeers-ic/ic10";
 
 interface DeviceNodeData {
   device: Device;
 }
 
-// Image cache
 const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
 
-function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
-  const { device } = data;
-  const { getDevice } = useDeviceData();
-  const rawData = getDevice(device.PrefabName);
+function DevicePortHandles({ ports }: { ports: DevicePorts }) {
+  const allPorts = ports.getAllPorts();
+  if (allPorts.size === 0) return null;
+  const firstPortName = allPorts.keys().next().value;
+  const color = getPortColor(firstPortName);
 
+  return (
+    <>
+      <Handle
+        type="source"
+        position={Position.Left}
+        id="left"
+        className="device-node__handle"
+        style={{ backgroundColor: color }}
+      />
+      <Handle
+        type="target"
+        position={Position.Right}
+        id="right"
+        className="device-node__handle"
+        style={{ backgroundColor: color }}
+      />
+    </>
+  );
+}
+
+function DeviceImage({
+  imageUrl,
+  title,
+  fallbackName,
+}: {
+  imageUrl: string | null;
+  title: string;
+  fallbackName: string;
+}) {
   const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
-    const url = rawData?.image || null;
-    if (url && imageCache.has(url)) {
-      return imageCache.get(url) ?? { loaded: false, error: false };
+    if (imageUrl && imageCache.has(imageUrl)) {
+      return imageCache.get(imageUrl) ?? { loaded: false, error: false };
     }
     return { loaded: false, error: false };
   });
 
-  const imageUrl = rawData?.image || null;
-  const title = rawData?.Title || device.PrefabName;
-  const hasChip = rawData?.hasChip || device.chip !== undefined;
-
-  // Get fixed ports from device definition (connections is string[])
-  const fixedPorts = rawData?.connections || [];
-
-  // Get connected ports
-  const connectedPorts = device.ports.filter((p) => p.network);
-
-  // Preload image
   useEffect(() => {
     if (!imageUrl || imageState.loaded || imageState.error) return;
 
@@ -50,183 +69,77 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
     img.src = imageUrl;
   }, [imageUrl, imageState.loaded, imageState.error]);
 
+  if (!imageUrl || imageState.error) {
+    return <div className="device-node__fallback">{fallbackName.slice(0, 12)}</div>;
+  }
+
   return (
-    <div
-      style={{
-        padding: "6px",
-        borderRadius: "6px",
-        border: `2px solid ${selected ? "var(--vscode-focusBorder)" : "var(--vscode-widget-border)"}`,
-        backgroundColor: "var(--vscode-editorWidget-background)",
-        minWidth: "90px",
-        maxWidth: "120px",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        cursor: "grab",
-        transition: "border-color 0.15s, box-shadow 0.15s",
-        boxShadow: selected ? "0 0 8px rgba(0, 0, 0, 0.3)" : "none",
-        position: "relative",
-      }}
-    >
-      {/* Single bidirectional handle for all port types */}
-      {fixedPorts.length > 0 && (
-        <>
-          <Handle
-            type="source"
-            position={Position.Left}
-            id="left"
-            style={{
-              width: "12px",
-              height: "12px",
-              backgroundColor: getPortColor(fixedPorts[0]),
-              border: "2px solid var(--vscode-editorWidget-background)",
-            }}
-          />
-          <Handle
-            type="target"
-            position={Position.Right}
-            id="right"
-            style={{
-              width: "12px",
-              height: "12px",
-              backgroundColor: getPortColor(fixedPorts[0]),
-              border: "2px solid var(--vscode-editorWidget-background)",
-            }}
-          />
-        </>
-      )}
-
-      {/* Device image */}
-      {imageUrl && !imageState.error ? (
-        <div
-          style={{
-            width: "48px",
-            height: "48px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "var(--vscode-editor-background)",
-            borderRadius: "4px",
-            overflow: "hidden",
-          }}
-        >
-          {imageState.loaded ? (
-            <img
-              src={imageUrl}
-              alt={title}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-              }}
-            />
-          ) : (
-            <div
-              style={{
-                width: "24px",
-                height: "24px",
-                border: "2px solid var(--vscode-widget-border)",
-                borderTopColor: "var(--vscode-focusBorder)",
-                borderRadius: "50%",
-                animation: "spin 1s linear infinite",
-              }}
-            />
-          )}
-        </div>
+    <div className="device-node__image-container">
+      {imageState.loaded ? (
+        <img src={imageUrl} alt={title} className="device-node__image" />
       ) : (
-        <div
-          style={{
-            width: "48px",
-            height: "48px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: "var(--vscode-editor-background)",
-            borderRadius: "4px",
-            fontSize: "10px",
-            color: "var(--vscode-descriptionForeground)",
-            padding: "4px",
-            textAlign: "center",
-            wordBreak: "break-word",
-          }}
-        >
-          {device.PrefabName.slice(0, 12)}
-        </div>
+        <div className="device-node__spinner" />
       )}
+    </div>
+  );
+}
 
-      {/* Device name */}
-      <div
-        style={{
-          marginTop: "4px",
-          fontSize: "11px",
-          color: "var(--vscode-foreground)",
-          textAlign: "center",
-          maxWidth: "100%",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          lineHeight: "1.2",
-        }}
-        title={title}
-      >
-        {title}
-      </div>
+function DeviceName({ title }: { title: string }) {
+  return (
+    <div className="device-node__name" title={title}>
+      {title}
+    </div>
+  );
+}
 
-      {/* Device info */}
-      <div
-        style={{
-          display: "flex",
-          gap: "4px",
-          marginTop: "2px",
-          fontSize: "9px",
-          color: "var(--vscode-descriptionForeground)",
-        }}
-      >
-        <span>ID:{device.id}</span>
-        {hasChip && <span style={{ color: "var(--vscode-terminal-ansiGreen)" }}>CHIP</span>}
-      </div>
+function DeviceInfo({ id, hasChip }: { id: number; hasChip: boolean }) {
+  return (
+    <div className="device-node__info">
+      <span>ID:{id}</span>
+      {hasChip && <span className="device-node__chip-badge">CHIP</span>}
+    </div>
+  );
+}
 
-      {/* Port info tooltip (visible text) */}
-      {fixedPorts.length > 0 && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: "-18px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            fontSize: "8px",
-            color: "var(--vscode-descriptionForeground)",
-            whiteSpace: "nowrap",
-            opacity: 0.7,
-          }}
-        >
-          {fixedPorts.map((name) => name.split(" ")[0]).join("/")}
-        </div>
-      )}
+function PortInfoTooltip({ ports }: { ports: DevicePorts }) {
+  const allPorts = ports.getAllPorts();
+  if (allPorts.size === 0) return null;
 
-      {/* Network connection indicator */}
-      {connectedPorts.length > 0 && (
-        <div
-          style={{
-            position: "absolute",
-            top: "4px",
-            right: "4px",
-            width: "8px",
-            height: "8px",
-            borderRadius: "50%",
-            backgroundColor: "var(--vscode-terminal-ansiGreen)",
-          }}
-          title={`Connected to: ${[...new Set(connectedPorts.map((p) => p.network))].join(", ")}`}
-        />
-      )}
+  const portNames = [...allPorts.keys()].map((name) => name.split(" ")[0]).join("/");
 
-      <style>{`
-        @keyframes spin {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-      `}</style>
+  return <div className="device-node__port-tooltip">{portNames}</div>;
+}
+
+function NetworkIndicator({ networks }: { networks: string[] }) {
+  if (networks.length === 0) return null;
+
+  return (
+    <div className="device-node__network-indicator" title={`Connected to: ${[...new Set(networks)].join(", ")}`} />
+  );
+}
+
+function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
+  const { device } = data;
+  const { getDevice, getDeviceClass } = useDeviceData();
+  const rawData = getDevice(device.PrefabName);
+  const cls = getDeviceClass(device.PrefabName);
+
+  const imageUrl = rawData?.image || null;
+  const title = rawData?.Title || device.PrefabName;
+  const hasChip = rawData?.hasChip || device.chip !== undefined;
+  const fixedPorts = cls.ports;
+  const connectedPorts = device.ports.filter((p) => p.network);
+  const connectedNetworks = connectedPorts.map((p) => p.network);
+  console.debug(rawData);
+  console.debug(device);
+  return (
+    <div className={`device-node${selected ? " device-node--selected" : ""}`}>
+      <DevicePortHandles ports={fixedPorts} />
+      <DeviceImage imageUrl={imageUrl} title={title} fallbackName={device.PrefabName} />
+      <DeviceName title={title} />
+      <DeviceInfo id={device.id} hasChip={hasChip} />
+      <PortInfoTooltip ports={fixedPorts} />
+      <NetworkIndicator networks={connectedNetworks} />
     </div>
   );
 }

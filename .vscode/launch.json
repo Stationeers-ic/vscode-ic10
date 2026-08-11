@@ -4,9 +4,13 @@
     {
       "name": "Extension Ic10-vscode",
       "type": "extensionHost",
-      "stopOnEntry": true,
       "request": "launch",
-      "args": ["--extensionDevelopmentPath=${workspaceFolder}", "${workspaceFolder}/sampleWorkspace"]
+      "stopOnEntry": true,
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}", "${workspaceFolder}/sampleWorkspace"],
+      "preLaunchTask": "tsc:watch",
+      "env": {
+        "VITE_WATCH": "true"
+      }
     }
   ]
 }

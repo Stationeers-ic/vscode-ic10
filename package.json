@@ -265,7 +265,7 @@
     "generate:schema": "bun tools/generate-schema.js",
     "generate:devices": "bun tools/generate-devices-data.js",
     "build:webview": "vite build --config src/webview/vite.config.ts",
-    "dev:webview": "vite --config src/webview/vite.config.ts"
+    "dev": "VITE_WATCH=true vite build --watch --config src/webview/vite.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.7",

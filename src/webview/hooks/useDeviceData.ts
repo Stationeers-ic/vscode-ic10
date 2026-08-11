@@ -1,7 +1,9 @@
-import { DEVICES, type DeviceType } from "@stationeers-ic/ic10";
+import { DEVICES, type Device, type DeviceClasses, DevicesByPrefabName, type DeviceType } from "@stationeers-ic/ic10";
 import { useMemo } from "react";
 
 export type { DeviceType };
+
+type DeviceClass = (typeof DeviceClasses)[number];
 
 const IMAGE_BASE_URL = "https://assets.ic10.dev";
 
@@ -23,6 +25,17 @@ function getDevicesCache(): Map<string, DeviceType> {
   }
 
   return devicesCache;
+}
+
+/**
+ * Get device class by PrefabName
+ */
+export function getDeviceClass(prefabName: string): Device {
+  const cls = (DevicesByPrefabName as Record<string, DeviceClass | undefined>)[prefabName];
+  if (!cls) {
+    throw `not found ${prefabName}`;
+  }
+  return new cls({});
 }
 
 /**
@@ -63,6 +76,7 @@ export function useDeviceData() {
   return {
     allDevices,
     getDevice,
+    getDeviceClass,
     getDevicePortNetworkTypes,
   };
 }

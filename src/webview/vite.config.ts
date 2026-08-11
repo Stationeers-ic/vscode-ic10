@@ -19,6 +19,7 @@ export default defineConfig({
         assetFileNames: "assets/[name][extname]",
       },
     },
+    watch: process.env.VITE_WATCH === "true" ? {} : undefined,
   },
   resolve: {
     alias: {

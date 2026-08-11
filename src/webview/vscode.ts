@@ -10,11 +10,26 @@ declare function acquireVsCodeApi(): VsCodeApi;
 
 let api: VsCodeApi | null = null;
 
+const isDevMode = typeof acquireVsCodeApi !== "function";
+
+const devApi: VsCodeApi = {
+  postMessage(msg) {
+    console.log("[dev:postMessage]", msg);
+  },
+  getState() {
+    return undefined;
+  },
+  setState(_state) {},
+};
+
 export function getVsCodeApi(): VsCodeApi {
   if (!api) {
-    console.log("[VSCode] Acquiring VS Code API");
-    api = acquireVsCodeApi();
-    console.log("[VSCode] VS Code API acquired");
+    if (isDevMode) {
+      console.log("[dev] VS Code API unavailable, using mock");
+      api = devApi;
+    } else {
+      api = acquireVsCodeApi();
+    }
   }
   return api;
 }

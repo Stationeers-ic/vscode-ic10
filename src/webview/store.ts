@@ -15,6 +15,19 @@ function rebuildBuilder(builder: Builer): Builer {
   return Builer.from(builder.toJson());
 }
 
+// Transform environment JSON: replace "file" with "code" for Builder compatibility
+function prepareForBuilder(data: Record<string, unknown>): Record<string, unknown> {
+  const chips = ((data.chips as Array<Record<string, unknown>>) || []).map((chip) => {
+    const c = { ...chip };
+    if (c.file !== undefined) {
+      c.code = ""; // Builder EnvSchema only accepts "code", not "file"
+      delete c.file;
+    }
+    return c;
+  });
+  return { ...data, chips };
+}
+
 interface EditorState {
   // Builder — единственный источник правды
   builder: Builer;
@@ -70,7 +83,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // Initialize builder from JSON string (from extension)
   setBuilderFromJson: (json) =>
     set((state) => {
-      const builder = Builer.from(json);
+      const rawData = JSON.parse(json);
+      const data = prepareForBuilder(rawData);
+      const builder = Builer.from(JSON.stringify(data));
       const environment = builder.toData() as IC10Environment;
       // Clean up orphaned nodePositions
       const deviceIds = new Set(environment.devices.map((d) => d.id));
@@ -86,7 +101,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // Backward-compatible: set environment by recreating builder
   setEnvironment: (env) =>
     set((state) => {
-      const builder = Builer.from(JSON.stringify(env));
+      const data = prepareForBuilder(env as unknown as Record<string, unknown>);
+      const builder = Builer.from(JSON.stringify(data));
       const environment = builder.toData() as IC10Environment;
       const deviceIds = new Set(environment.devices.map((d) => d.id));
       const cleanedPositions: Record<number, NodePosition> = {};

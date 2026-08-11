@@ -56,21 +56,19 @@ function getDeviceOrder(
   return connectionOrder[networkId]?.[deviceId] ?? Infinity;
 }
 
-// Find which network a specific port of a device is connected to (by network type)
-function findNetworkForPort(
+// Find which network a device is connected to (by network type).
+// Since port direction doesn't matter, we check if the device has ANY port
+// on a network of the matching type.
+function findNetworkForDevice(
   devices: Array<{ id: number; ports?: Array<{ port: string; network: string }> }>,
   networks: Array<{ id: string; type: string }>,
   deviceId: number,
-  portName: string,
   networkType: NetworkType,
 ): string | null {
   const device = devices.find((d) => d.id === deviceId);
   if (!device?.ports) return null;
 
   for (const p of device.ports) {
-    const matchesPort = p.port === portName || (p.port === "default" && portName === getDefaultPortName(device));
-    if (!matchesPort) continue;
-
     const network = networks.find((n) => n.id === p.network);
     if (network?.type === networkType) return p.network;
   }
@@ -414,9 +412,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
       console.log("[connectPorts] Network type:", networkType);
 
-      // 2. Find existing networks for each port
-      const sourceNetworkId = findNetworkForPort(data.devices, data.networks, sourceDeviceId, sourcePort, networkType);
-      const targetNetworkId = findNetworkForPort(data.devices, data.networks, targetDeviceId, targetPort, networkType);
+      // 2. Find existing networks for each device (port direction doesn't matter)
+      const sourceNetworkId = findNetworkForDevice(data.devices, data.networks, sourceDeviceId, networkType);
+      const targetNetworkId = findNetworkForDevice(data.devices, data.networks, targetDeviceId, networkType);
 
       console.log("[connectPorts] Source network:", sourceNetworkId);
       console.log("[connectPorts] Target network:", targetNetworkId);

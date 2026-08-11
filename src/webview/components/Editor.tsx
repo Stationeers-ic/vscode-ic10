@@ -18,6 +18,7 @@ import {
   type ReactFlowInstance,
   useEdgesState,
   useNodesState,
+  useReactFlow,
 } from "@xyflow/react";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
@@ -44,7 +45,7 @@ interface ContextMenu {
 
 export function Editor() {
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const nodePositions = useEditorStore((s) => s.nodePositions);
@@ -56,6 +57,7 @@ export function Editor() {
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [_reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const reactFlow = useReactFlow();
 
   // Drag state for handle compatibility highlighting
   const [dragSourcePort, setDragSourcePort] = useState<string | null>(null);
@@ -91,10 +93,9 @@ export function Editor() {
       data: { device },
       selected: selectedNodeId === `device-${device.id}`,
     }));
-    console.log("[Editor] initialNodes:", nodes.length, "version:", version, "devices:", devices.length);
     return nodes;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, selectedNodeId, devices.length, getDefaultPosition, devices.map]);
+  }, [selectedNodeId, getDefaultPosition, devices.map]);
 
   // Generate edges from port-to-network mappings
   const initialEdges: Edge[] = useMemo(() => {
@@ -156,17 +157,20 @@ export function Editor() {
       }
     }
 
-    console.log("[Editor] initialEdges:", edges.length, "networks:", builder.Networks.size);
     return edges;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [builder.Networks.size, builder.toData, builder.Networks.get]);
+  }, [builder.toData, builder.Networks.get]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   useEffect(() => {
     setNodes(initialNodes);
-  }, [initialNodes, setNodes]);
+    // Fit view when nodes first appear (after initial empty state)
+    if (initialNodes.length > 0) {
+      setTimeout(() => reactFlow.fitView({ padding: 0.2 }), 50);
+    }
+  }, [initialNodes, setNodes, reactFlow]);
 
   useEffect(() => {
     setEdges(initialEdges);

@@ -149,8 +149,6 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
     return (device.rawData?.connections as string[] | undefined) || [];
   }, [device.rawData?.connections]);
 
-  console.log("[DeviceNode] rendering:", { id: device.id, prefabName, connections, title });
-
   // Extract connected networks from DevicePorts iterator
   const connectedNetworks: string[] = [];
   for (const entry of device.ports) {
@@ -159,9 +157,6 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
 
   return (
     <div className={`device-node${selected ? " device-node--selected" : ""}`}>
-      <div style={{ position: "absolute", top: -20, left: 0, fontSize: 8, color: "red", zIndex: 999 }}>
-        NODE-{device.id}
-      </div>
       <DevicePortHandles connections={connections} />
       <DeviceImage imageUrl={imageUrl} title={title} fallbackName={prefabName || "Unknown"} />
       <DeviceName title={title} />

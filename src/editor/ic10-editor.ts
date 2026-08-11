@@ -176,8 +176,20 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const fileContent = document.getText();
       const fileRawEnv = JSON.parse(fileContent);
 
-      // Каноникализация webview через Builder
-      const webviewBuilder = Builer.from(json);
+      // Каноникализация webview через Builder (file → code для валидации)
+      const webviewEnvForBuilder = {
+        ...webviewEnv,
+        chips: (webviewEnv.chips || []).map((chip: Record<string, unknown>) => {
+          const c = { ...chip };
+          if (c.file && typeof c.file === "string") {
+            const filePath = path.resolve(path.dirname(document.uri.fsPath), c.file as string);
+            c.code = fs.existsSync(filePath) ? fs.readFileSync(filePath, "utf-8") : "";
+            delete c.file;
+          }
+          return c;
+        }),
+      };
+      const webviewBuilder = Builer.from(JSON.stringify(webviewEnvForBuilder));
       const webviewCanonical = webviewBuilder.toJson();
 
       // Каноникализация файла на диске (file → code для каждого чипа)

@@ -224,7 +224,7 @@
         },
         {
           "command": "ic10.openWithVisualEditor",
-          "when": "resourceExtname == .ic.json && !ic10EnvironmentEditorVisible",
+          "when": "resourceFilename =~ /\\.ic\\.json$/ && !ic10EnvironmentEditorVisible",
           "group": "ic10"
         }
       ],
@@ -241,7 +241,7 @@
         },
         {
           "command": "ic10.openWithVisualEditor",
-          "when": "resourceExtname == .ic.json && !ic10EnvironmentEditorVisible",
+          "when": "resourceFilename =~ /\\.ic\\.json$/ && !ic10EnvironmentEditorVisible",
           "group": "navigation"
         }
       ]

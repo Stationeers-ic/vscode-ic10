@@ -103,7 +103,13 @@ export function activate(context: vscode.ExtensionContext) {
   // Register switch to visual editor
   context.subscriptions.push(
     vscode.commands.registerCommand("ic10.openWithVisualEditor", async () => {
-      const uri = IC10CustomEditorProvider.getCurrentUri();
+      let uri = IC10CustomEditorProvider.getCurrentUri();
+      if (!uri) {
+        const activeEditor = vscode.window.activeTextEditor;
+        if (activeEditor && activeEditor.document.fileName.endsWith(".ic.json")) {
+          uri = activeEditor.document.uri;
+        }
+      }
       if (!uri) return;
       await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
       await vscode.commands.executeCommand("vscode.openWith", uri, IC10CustomEditorProvider.viewType);
@@ -113,7 +119,13 @@ export function activate(context: vscode.ExtensionContext) {
   // Register open editor command (legacy compatibility)
   context.subscriptions.push(
     vscode.commands.registerCommand("ic10.openEditor", async () => {
-      const uri = IC10CustomEditorProvider.getCurrentUri();
+      let uri = IC10CustomEditorProvider.getCurrentUri();
+      if (!uri) {
+        const activeEditor = vscode.window.activeTextEditor;
+        if (activeEditor && activeEditor.document.fileName.endsWith(".ic.json")) {
+          uri = activeEditor.document.uri;
+        }
+      }
       if (!uri) {
         vscode.window.showWarningMessage("No active IC10 editor");
         return;

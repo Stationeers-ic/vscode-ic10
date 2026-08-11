@@ -19,7 +19,7 @@ function NetworkEdgeComponent({
   selected,
   style,
 }: EdgeProps) {
-  const networkId = (data as NetworkEdgeData)?.networkId;
+  const networkId = (data as unknown as NetworkEdgeData)?.networkId;
   const network = useEditorStore((s) => s.getNetworkById(networkId));
 
   const networkType = network?.type || "data";

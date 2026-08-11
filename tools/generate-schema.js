@@ -43,6 +43,12 @@ async function main() {
       };
     }
 
+    // Add meta field for editor metadata
+    schema.properties.meta = {
+      type: "string",
+      description: "Base64-encoded editor metadata (node positions, viewport state)",
+    };
+
     // Ensure schemas directory exists
     const schemasDir = path.dirname(outputPath);
     if (!fs.existsSync(schemasDir)) {

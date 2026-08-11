@@ -129,6 +129,10 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const rawEnv = JSON.parse(document.getText());
       const originalChips = JSON.parse(document.getText()).chips || [];
 
+      // Extract meta before Builder (Builder doesn't know about meta)
+      const meta = rawEnv.meta;
+      delete rawEnv.meta;
+
       // file → code для чипов (Builder EnvSchema не принимает "file")
       for (const chip of rawEnv.chips || []) {
         if (chip.file && typeof chip.file === "string") {
@@ -149,6 +153,11 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           (chip as Record<string, unknown>).file = originalChips[i]?.file || `chip${chip.id}.ic10`;
           delete (chip as Record<string, unknown>).code;
         }
+      }
+
+      // Restore meta for webview
+      if (meta !== undefined) {
+        (environment as Record<string, unknown>).meta = meta;
       }
 
       webviewPanel.webview.postMessage({ type: "loadEnvironment", environment });
@@ -175,6 +184,12 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       // Читаем файл на диске для получения оригинальных file путей
       const fileContent = document.getText();
       const fileRawEnv = JSON.parse(fileContent);
+
+      // Extract meta from both sources before Builder
+      const webviewMeta = webviewEnv.meta;
+      delete webviewEnv.meta;
+      const fileMeta = fileRawEnv.meta;
+      delete fileRawEnv.meta;
 
       // Каноникализация webview через Builder (file → code для валидации)
       const webviewEnvForBuilder = {
@@ -209,8 +224,8 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const fileBuilder = Builer.from(JSON.stringify(fileEnvForBuilder));
       const fileCanonical = fileBuilder.toJson();
 
-      // Если идентичны — не сохраняем
-      if (webviewCanonical === fileCanonical) {
+      // Если идентичны — проверяем meta
+      if (webviewCanonical === fileCanonical && webviewMeta === fileMeta) {
         return;
       }
 
@@ -224,6 +239,11 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           chip.file = originalFile || `chip${chip.id || i + 1}.ic10`;
           delete chip.code;
         }
+      }
+
+      // Restore meta for disk
+      if (webviewMeta !== undefined) {
+        webviewEnv.meta = webviewMeta;
       }
 
       const newContent = JSON.stringify(webviewEnv, null, 2);

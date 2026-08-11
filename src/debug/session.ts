@@ -45,6 +45,7 @@ export class IC10DebugSession {
     // Load environment JSON
     const envRaw = fs.readFileSync(envPath, "utf-8");
     const envData = JSON.parse(envRaw);
+    delete envData.meta; // Strip editor metadata (not needed for debugging)
     const envDir = path.dirname(envPath);
 
     // Store chip configs

@@ -1,5 +1,6 @@
 import { Builer } from "@stationeers-ic/ic10";
 import { create } from "zustand";
+import { decodeMeta, encodeMeta } from "./meta";
 
 export interface NodePosition {
   x: number;
@@ -85,6 +86,11 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       const rawData = JSON.parse(json);
 
+      // Extract and strip meta before Builder
+      const metaEncoded = rawData.meta as string | undefined;
+      delete rawData.meta;
+      const restoredPositions = metaEncoded ? decodeMeta(metaEncoded) : undefined;
+
       // Extract chip file names before Builder parsing
       const fileNames = new Map<number, string>();
       for (const chip of rawData.chips || []) {
@@ -96,10 +102,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const data = prepareForBuilder(rawData);
       const builder = Builer.from(JSON.stringify(data));
 
+      // Merge positions: file meta takes precedence
+      const mergedPositions = { ...state.nodePositions, ...restoredPositions };
+
       // Clean up orphaned nodePositions
       const deviceIds = new Set(builder.Devices.keys());
       const cleanedPositions: Record<number, NodePosition> = {};
-      for (const [id, pos] of Object.entries(state.nodePositions)) {
+      for (const [id, pos] of Object.entries(mergedPositions)) {
         if (deviceIds.has(Number(id))) {
           cleanedPositions[Number(id)] = pos;
         }
@@ -107,9 +116,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { builder, fileNames, version: state.version + 1, nodePositions: cleanedPositions };
     }),
 
-  // Get builder JSON for saving (restores file names for chips)
+  // Get builder JSON for saving (restores file names for chips, injects meta)
   getBuilderJson: () => {
-    const { builder, fileNames } = get();
+    const { builder, fileNames, nodePositions } = get();
     const data = builder.toData();
     // Restore file fields for chips
     for (const chip of data.chips) {
@@ -119,6 +128,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         delete (chip as Record<string, unknown>).code;
       }
     }
+    // Encode and inject meta
+    (data as Record<string, unknown>).meta = encodeMeta(nodePositions);
     return JSON.stringify(data);
   },
 
@@ -230,6 +241,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setNodePosition: (deviceId, position) =>
     set((state) => ({
       nodePositions: { ...state.nodePositions, [deviceId]: position },
+      version: state.version + 1,
     })),
 
   setNodePositions: (positions) => set({ nodePositions: positions }),

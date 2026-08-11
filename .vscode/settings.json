@@ -2,7 +2,7 @@
   "i18n-ally.localesPaths": ["language"],
   "typescript.preferences.includePackageJsonAutoImports": "auto",
   "files.exclude": {
-    "out": false,
+    "out": true,
     "out-tests": true
   }
 }

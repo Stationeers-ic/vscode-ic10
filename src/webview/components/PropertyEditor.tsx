@@ -20,7 +20,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const rawData = useMemo(() => {
     if (!device) return undefined;
     return getDevice(device.rawData.PrefabName);
-  }, [device?.rawData.PrefabName, getDevice, version]);
+  }, [device?.rawData.PrefabName, getDevice, device]);
 
   const [activeTab, setActiveTab] = useState<"ports" | "props" | "slots">("ports");
 
@@ -154,14 +154,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         )}
 
         {/* PROPS TAB */}
-        {activeTab === "props" && (
-          <PropsTab device={device} rawData={rawData} currentProps={currentProps} />
-        )}
+        {activeTab === "props" && <PropsTab device={device} rawData={rawData} currentProps={currentProps} />}
 
         {/* SLOTS TAB */}
-        {activeTab === "slots" && (
-          <SlotsTab rawData={rawData} currentSlots={currentSlots} />
-        )}
+        {activeTab === "slots" && <SlotsTab rawData={rawData} currentSlots={currentSlots} />}
       </div>
 
       {/* Info footer */}
@@ -250,10 +246,6 @@ function PortsTab({
 
       {fixedPorts.map((portName) => {
         const currentNetwork = portNetworkMap.get(portName) || "";
-        const compatibleNetworks = allNetworks.filter((net) => {
-          const portTypes = import("@stationeers-ic/ic10").then((m) => m.DevicePorts.getPortTypes(portName));
-          return true; // simplified - show all networks
-        });
 
         return (
           <div
@@ -329,7 +321,7 @@ function PropsTab({
     [device, version],
   );
 
-  if (!rawData || !rawData.logics || rawData.logics.length === 0) {
+  if (!rawData?.logics || rawData.logics.length === 0) {
     return (
       <div
         style={{
@@ -408,7 +400,7 @@ function SlotsTab({
   rawData: import("@stationeers-ic/ic10").DeviceType | undefined;
   currentSlots: Map<number, { item: string; count: number }>;
 }) {
-  if (!rawData || !rawData.slots || rawData.slots.length === 0) {
+  if (!rawData?.slots || rawData.slots.length === 0) {
     return (
       <div
         style={{

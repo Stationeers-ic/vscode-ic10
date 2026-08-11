@@ -38,7 +38,7 @@ interface ContextMenu {
 
 export function Editor() {
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const nodePositions = useEditorStore((s) => s.nodePositions);
@@ -81,7 +81,7 @@ export function Editor() {
       selected: selectedNodeId === `device-${device.id}`,
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, selectedNodeId, nodePositions]);
+  }, [selectedNodeId, getDefaultPosition, devices.map]);
 
   // Convert network connections to edges using Network.devices
   const initialEdges: Edge[] = useMemo(() => {
@@ -110,7 +110,7 @@ export function Editor() {
     }
     return edges;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [builder.Networks]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);

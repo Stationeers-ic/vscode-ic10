@@ -1,5 +1,5 @@
+import { type DevicePorts, Housing, type Device as Ic10Device } from "@stationeers-ic/ic10";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { Housing, type Device as Ic10Device, type DevicePorts } from "@stationeers-ic/ic10";
 import { memo, useEffect, useState } from "react";
 import { getPortColor } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";

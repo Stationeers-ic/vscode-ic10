@@ -1,4 +1,11 @@
-import { type Device as Ic10Device, DeviceClasses, DevicesByPrefabName, type DeviceType, i18n, Languages } from "@stationeers-ic/ic10";
+import {
+  DeviceClasses,
+  DevicesByPrefabName,
+  type DeviceType,
+  type Device as Ic10Device,
+  i18n,
+  Languages,
+} from "@stationeers-ic/ic10";
 
 export type { DeviceType };
 
@@ -32,7 +39,7 @@ function getDevicesCache(): Map<string, DeviceType> {
         (rawData as { image: string }).image = `${IMAGE_BASE_URL}${rawData.image}`;
       }
       devicesCache.set(rawData.PrefabName, rawData);
-    } catch (e) {
+    } catch (_e) {
       // Skip devices that fail to instantiate
     }
   }

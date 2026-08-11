@@ -6,7 +6,7 @@ import * as s from "../styles";
 
 export function DevicesTab() {
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
   const addDevice = useEditorStore((s) => s.addDevice);
   const removeDevice = useEditorStore((s) => s.removeDevice);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);

@@ -9,7 +9,7 @@ export function useKeyboardShortcuts() {
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -117,7 +117,7 @@ export function useKeyboardShortcuts() {
         setSelectedNode(`device-${devices[nextIndex].id}`);
       }
     },
-    [toggleSidePanel, selectedNodeId, removeDevice, removeNetwork, setSelectedNode, builder, version],
+    [toggleSidePanel, selectedNodeId, removeDevice, removeNetwork, setSelectedNode, builder],
   );
 
   useEffect(() => {

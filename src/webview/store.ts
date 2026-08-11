@@ -1,4 +1,4 @@
-import { Builer, DevicesByPrefabName, Housing } from "@stationeers-ic/ic10";
+import { Builer } from "@stationeers-ic/ic10";
 import { create } from "zustand";
 
 export interface NodePosition {

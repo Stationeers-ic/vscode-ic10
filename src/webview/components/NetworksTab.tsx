@@ -5,7 +5,7 @@ import * as s from "../styles";
 
 export function NetworksTab() {
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
   const addNetwork = useEditorStore((s) => s.addNetwork);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);

@@ -6,7 +6,7 @@ import * as s from "../styles";
 
 export function ChipsTab() {
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
   const fileNames = useEditorStore((s) => s.fileNames);
   const addChip = useEditorStore((s) => s.addChip);
   const removeChip = useEditorStore((s) => s.removeChip);

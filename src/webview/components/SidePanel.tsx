@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
 import * as s from "../styles";
@@ -104,7 +105,7 @@ export function SidePanel() {
 // Network details component
 function NetworkDetails({ networkId }: { networkId: string }) {
   const builder = useEditorStore((s) => s.builder);
-  const version = useEditorStore((s) => s.version);
+  const _version = useEditorStore((s) => s.version);
   const updateNetwork = useEditorStore((s) => s.updateNetwork);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
 

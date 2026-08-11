@@ -20,7 +20,7 @@ function NetworkEdgeComponent({
   style,
 }: EdgeProps) {
   const networkId = (data as unknown as NetworkEdgeData)?.networkId;
-  const network = useEditorStore((s) => s.getNetworkById(networkId));
+  const network = useEditorStore((s) => s.builder.Networks.get(networkId || ""));
 
   const networkType = network?.type || "data";
   const color = NETWORK_COLORS[networkType] || NETWORK_COLORS.data;

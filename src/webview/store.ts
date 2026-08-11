@@ -20,31 +20,39 @@ function getCompatibleNetworkType(portA: string, portB: string): NetworkType | n
   return types.length > 0 ? types[0] : null;
 }
 
-// Find a port entry that matches the given port name (or "default" mapping) AND network type
-function findPortEntryForType(
-  ports: Array<{ port: string; network: string }> | undefined,
-  portName: string,
-  networkType: NetworkType,
-  networks: Array<{ id: string; type: string }>,
-): { port: string; network: string } | undefined {
-  if (!ports) return undefined;
-  return ports.find((p) => {
-    const matchesPort = p.port === portName || (p.port === "default" && portName === getDefaultPortName({ ports }));
-    if (!matchesPort) return false;
-    // Check that the network for this entry has the matching type
-    const net = networks.find((n) => n.id === p.network);
-    return net?.type === networkType;
-  });
-}
+// Remove networks with 1 or fewer devices and clean up connectionOrder
+function cleanupEmptyNetworks(
+  data: { networks: Array<{ id: string; type: string }>; devices: Array<{ id: number; ports?: Array<{ port: string; network: string }> }> },
+  connectionOrder: ConnectionOrderEntry,
+): void {
+  const devicesByNetwork = new Map<string, Set<number>>();
+  for (const device of data.devices) {
+    if (!device.ports) continue;
+    for (const p of device.ports) {
+      if (!devicesByNetwork.has(p.network)) devicesByNetwork.set(p.network, new Set());
+      devicesByNetwork.get(p.network)!.add(device.id);
+    }
+  }
 
-// Get the default port name for a device from its connections
-function getDefaultPortName(device: { PrefabName?: string; ports?: Array<{ port: string; network: string }> }): string {
-  // Try to find a data input port, then power and data input, then connection
-  const connections = device.ports?.map((p) => p.port) || [];
-  if (connections.includes("Data Input")) return "Data Input";
-  if (connections.includes("Power and Data Input")) return "Power and Data Input";
-  if (connections.includes("Connection")) return "Connection";
-  return "Connection";
+  // Network is "empty" if it has 1 or fewer devices
+  const networkIdsToRemove = data.networks
+    .filter((n) => {
+      const count = devicesByNetwork.get(n.id)?.size ?? 0;
+      return count <= 1;
+    })
+    .map((n) => n.id);
+
+  for (const id of networkIdsToRemove) {
+    console.log("[cleanup] Removing network with <=1 devices:", id);
+    delete connectionOrder[id];
+  }
+  data.networks = data.networks.filter((n) => !networkIdsToRemove.includes(n.id));
+
+  // Also remove orphaned ports from devices that were in removed networks
+  for (const device of data.devices) {
+    if (!device.ports) continue;
+    device.ports = device.ports.filter((p) => !networkIdsToRemove.includes(p.network));
+  }
 }
 
 // Get device order timestamp (lower = earlier = first)
@@ -454,7 +462,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
         console.log("[connectPorts] Created network:", newNetworkId, "order:", newConnectionOrder[newNetworkId]);
       } else if (sourceNetworkId && sourceNetworkId === targetNetworkId) {
-        // === SCENARIO 2: Both ports in same network → remove FIRST device's port ===
+        // === SCENARIO 2: Both ports in same network → remove FIRST device's ports from network ===
         console.log("[connectPorts] SCENARIO 2: Both in same network:", sourceNetworkId);
 
         const networkId = sourceNetworkId;
@@ -465,17 +473,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         const targetOrder = order[targetDeviceId] ?? Infinity;
 
         const firstDeviceId = sourceOrder <= targetOrder ? sourceDeviceId : targetDeviceId;
-        const firstPort = sourceOrder <= targetOrder ? sourcePort : targetPort;
 
-        console.log("[connectPorts] First device:", firstDeviceId, "port:", firstPort);
+        console.log("[connectPorts] First device:", firstDeviceId);
 
-        // Remove ONLY that port from the network
+        // Remove ALL ports of the first device from this network
         const firstDevice = data.devices.find((d) => d.id === firstDeviceId);
         if (firstDevice?.ports) {
           const before = firstDevice.ports.length;
-          firstDevice.ports = firstDevice.ports.filter(
-            (p) => !(p.port === firstPort && p.network === networkId),
-          );
+          firstDevice.ports = firstDevice.ports.filter((p) => p.network !== networkId);
           console.log("[connectPorts] Removed port entries:", before - firstDevice.ports.length);
         }
 
@@ -491,12 +496,37 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           delete newConnectionOrder[networkId];
           console.log("[connectPorts] Network", networkId, "is now empty, deleted");
         }
-      } else {
-        // === SCENARIO 3: Different networks → merge source into target ===
-        const sourceNetId = sourceNetworkId!;
-        const targetNetId = targetNetworkId!;
+      } else if (sourceNetworkId && !targetNetworkId) {
+        // === SCENARIO 3: Source has network, target doesn't → add target to source's network ===
+        console.log("[connectPorts] SCENARIO 3: Adding target to source network:", sourceNetworkId);
 
-        console.log("[connectPorts] SCENARIO 3: Merging", sourceNetId, "into", targetNetId);
+        const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
+        if (!targetDevice) return {};
+        if (!targetDevice.ports) targetDevice.ports = [];
+        targetDevice.ports.push({ port: targetPort, network: sourceNetworkId });
+
+        // Record connection order
+        if (!newConnectionOrder[sourceNetworkId]) newConnectionOrder[sourceNetworkId] = {};
+        newConnectionOrder[sourceNetworkId][targetDeviceId] = timestamp;
+
+        console.log("[connectPorts] Added target to network:", sourceNetworkId);
+      } else if (!sourceNetworkId && targetNetworkId) {
+        // === SCENARIO 4: Target has network, source doesn't → add source to target's network ===
+        console.log("[connectPorts] SCENARIO 4: Adding source to target network:", targetNetworkId);
+
+        const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
+        if (!sourceDevice) return {};
+        if (!sourceDevice.ports) sourceDevice.ports = [];
+        sourceDevice.ports.push({ port: sourcePort, network: targetNetworkId });
+
+        // Record connection order
+        if (!newConnectionOrder[targetNetworkId]) newConnectionOrder[targetNetworkId] = {};
+        newConnectionOrder[targetNetworkId][sourceDeviceId] = timestamp;
+
+        console.log("[connectPorts] Added source to network:", targetNetworkId);
+      } else {
+        // === SCENARIO 5: Different networks → merge source into target ===
+        console.log("[connectPorts] SCENARIO 5: Merging", sourceNetworkId, "into", targetNetworkId);
 
         // Ensure source device is connected to target network
         const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
@@ -505,24 +535,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
         // Remove old source port entry, add to target network
         sourceDevice.ports = sourceDevice.ports.filter(
-          (p) => !(p.port === sourcePort && p.network === sourceNetId),
+          (p) => !(p.port === sourcePort && p.network === sourceNetworkId),
         );
-        sourceDevice.ports.push({ port: sourcePort, network: targetNetId });
+        sourceDevice.ports.push({ port: sourcePort, network: targetNetworkId });
 
-        // Move ALL other devices from sourceNetId to targetNetId
+        // Move ALL other devices from sourceNetworkId to targetNetworkId
         for (const device of data.devices) {
           if (device.id === sourceDeviceId) continue; // already handled
           if (!device.ports) continue;
-          const hasSourceNet = device.ports.some((p) => p.network === sourceNetId);
+          const hasSourceNet = device.ports.some((p) => p.network === sourceNetworkId);
           if (!hasSourceNet) continue;
 
-          device.ports = device.ports.map((p) => (p.network === sourceNetId ? { ...p, network: targetNetId } : p));
-          console.log("[connectPorts] Moved device", device.id, "from", sourceNetId, "to", targetNetId);
+          device.ports = device.ports.map((p) => (p.network === sourceNetworkId ? { ...p, network: targetNetworkId } : p));
+          console.log("[connectPorts] Moved device", device.id, "from", sourceNetworkId, "to", targetNetworkId);
         }
 
         // Merge connection order
-        const sourceOrder = newConnectionOrder[sourceNetId] || {};
-        const targetOrder = newConnectionOrder[targetNetId] || {};
+        const sourceOrder = newConnectionOrder[sourceNetworkId] || {};
+        const targetOrder = newConnectionOrder[targetNetworkId] || {};
 
         // Add source device to target order
         targetOrder[sourceDeviceId] = timestamp;
@@ -535,16 +565,19 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           }
         }
 
-        newConnectionOrder[targetNetId] = targetOrder;
-        delete newConnectionOrder[sourceNetId];
+        newConnectionOrder[targetNetworkId] = targetOrder;
+        delete newConnectionOrder[sourceNetworkId];
 
         // Delete empty source network
-        const devicesStillOnSource = data.devices.filter((d) => d.ports?.some((p) => p.network === sourceNetId));
+        const devicesStillOnSource = data.devices.filter((d) => d.ports?.some((p) => p.network === sourceNetworkId));
         if (devicesStillOnSource.length === 0) {
-          data.networks = data.networks.filter((n) => n.id !== sourceNetId);
-          console.log("[connectPorts] Source network", sourceNetId, "deleted (empty)");
+          data.networks = data.networks.filter((n) => n.id !== sourceNetworkId);
+          console.log("[connectPorts] Source network", sourceNetworkId, "deleted (empty)");
         }
       }
+
+      // Cleanup: remove any empty networks
+      cleanupEmptyNetworks(data, newConnectionOrder);
 
       console.log("[connectPorts] === END ===");
       const newBuilder = Builer.from(JSON.stringify(data));

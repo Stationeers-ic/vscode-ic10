@@ -18,7 +18,7 @@
       "ports": [
         {
           "port": "default",
-          "network": "network2"
+          "network": "network1"
         }
       ],
       "props": [
@@ -43,7 +43,7 @@
       "ports": [
         {
           "port": "default",
-          "network": "network1"
+          "network": "network2"
         }
       ],
       "props": [
@@ -77,6 +77,17 @@
           "value": 15
         }
       ]
+    },
+    {
+      "id": 4,
+      "PrefabName": "StructureAutolathe",
+      "name": "StructureAutolathe",
+      "ports": [
+        {
+          "port": "default",
+          "network": "network1"
+        }
+      ]
     }
   ],
   "networks": [
@@ -89,5 +100,5 @@
       "type": "data"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0zMCwieSI6MTY1fSwiMiI6eyJ4IjoxMDUsInkiOi00NX0sIjMiOnsieCI6LTIxMCwieSI6LTQ1fX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIxIjoxNzg2NDY4MTQ4ODYyLCIyIjoxNzg2NDY4MTQ4ODYzfSwibmV0d29yazIiOnsiMSI6MTc4NjQ2ODIwMTcwNiwiMyI6MTc4NjQ2ODIwMTcwN319fX0="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi00MzUsInkiOjEyMH0sIjIiOnsieCI6LTkwLCJ5IjoxMjB9LCIzIjp7IngiOi05MCwieSI6LTE4MH0sIjQiOnsieCI6LTQyMCwieSI6LTkwfX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIxIjoxNzg2NDY5MDk1NDMyLCI0IjoxNzg2NDY5MTM4NzQ4fSwibmV0d29yazIiOnsiMiI6MTc4NjQ2OTE1MTQ1NywiMyI6MTc4NjQ2OTE1MTQ1OH19fX0="
 }

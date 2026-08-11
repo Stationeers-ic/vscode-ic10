@@ -231,3 +231,10 @@ button:focus-visible {
 [data-tooltip]:hover::after {
   opacity: 1;
 }
+
+/* Edge flow animation */
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}

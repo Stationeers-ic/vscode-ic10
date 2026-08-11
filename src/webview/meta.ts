@@ -1,13 +1,24 @@
 import type { NodePosition } from "./store";
 
-export function encodeMeta(nodePositions: Record<number, NodePosition>): string {
-  return btoa(JSON.stringify({ editor: { nodePositions } }));
+// networkId → deviceId → timestamp (ms)
+export type ConnectionOrderEntry = Record<string, Record<number, number>>;
+
+export interface MetaData {
+  nodePositions: Record<number, NodePosition>;
+  connectionOrder: ConnectionOrderEntry;
 }
 
-export function decodeMeta(encoded: string): Record<number, NodePosition> | undefined {
+export function encodeMeta(nodePositions: Record<number, NodePosition>, connectionOrder: ConnectionOrderEntry): string {
+  return btoa(JSON.stringify({ editor: { nodePositions, connectionOrder } }));
+}
+
+export function decodeMeta(encoded: string): MetaData | undefined {
   try {
     const parsed = JSON.parse(atob(encoded));
-    return parsed?.editor?.nodePositions ?? undefined;
+    return {
+      nodePositions: parsed?.editor?.nodePositions ?? {},
+      connectionOrder: parsed?.editor?.connectionOrder ?? {},
+    };
   } catch {
     return undefined;
   }

@@ -24,31 +24,62 @@ function NetworkEdgeComponent({ id, sourceX, sourceY, targetX, targetY, sourcePo
     targetY,
     sourcePosition,
     targetPosition,
-    borderRadius: 8,
+    borderRadius: 10,
   });
 
+  // Glow background layer
+  const glowStyle = useMemo(
+    () => ({
+      stroke: color,
+      strokeWidth: selected ? 8 : 6,
+      opacity: selected ? 0.3 : 0.15,
+      fill: "none",
+      transition: "stroke-width 0.15s, opacity 0.15s",
+    }),
+    [color, selected],
+  );
+
+  // Main edge style
   const edgeStyle = useMemo(
     () => ({
       stroke: color,
-      strokeWidth: selected ? 3 : 2,
-      opacity: selected ? 1 : 0.7,
-      filter: selected ? `drop-shadow(0 0 4px ${color})` : "none",
+      strokeWidth: selected ? 2.5 : 2,
+      opacity: selected ? 1 : 0.85,
+      filter: selected ? `drop-shadow(0 0 6px ${color})` : "none",
       transition: "stroke-width 0.15s, opacity 0.15s",
       ...style,
     }),
     [color, selected, style],
   );
 
+  // Animated dash pattern for flow effect
+  const dashStyle = useMemo(
+    () => ({
+      stroke: color,
+      strokeWidth: 1,
+      strokeDasharray: "6 4",
+      opacity: 0.4,
+      fill: "none",
+      animation: "dash-flow 1s linear infinite",
+    }),
+    [color],
+  );
+
   return (
     <>
+      {/* Glow background */}
+      <path d={edgePath} style={glowStyle} />
+      {/* Animated dash layer */}
+      <path d={edgePath} style={dashStyle} />
+      {/* Main edge */}
       <BaseEdge id={id} path={edgePath} style={edgeStyle} />
       {/* Network label */}
       {selected && (
         <foreignObject
-          x={labelX - 30}
-          y={labelY - 10}
-          width={60}
-          height={20}
+          x={labelX - 32}
+          y={labelY - 11}
+          width={64}
+          height={22}
           requiredExtensions="http://www.w3.org/1999/xhtml"
         >
           <div
@@ -62,9 +93,10 @@ function NetworkEdgeComponent({ id, sourceX, sourceY, targetX, targetY, sourcePo
               color: "#fff",
               fontSize: "9px",
               fontWeight: 600,
-              borderRadius: "3px",
-              padding: "0 4px",
+              borderRadius: "4px",
+              padding: "0 5px",
               whiteSpace: "nowrap",
+              boxShadow: `0 1px 4px ${color}40`,
             }}
           >
             {network?.id || label}

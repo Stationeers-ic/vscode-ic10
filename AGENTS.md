@@ -100,6 +100,36 @@ Edit `snippets/ic10.json`.
 
 ## Critical Gotchas
 
+### Biome breaks useMemo dependency arrays (CRITICAL)
+
+Biome's `useExhaustiveDependencies` rule aggressively removes `version` from `useMemo` dependency arrays, even when `version` is the recalculation trigger. This causes runtime `ReferenceError: version is not defined`.
+
+**Fix**: Place `biome-ignore` comment BEFORE the `useMemo` call, NOT inside the function body:
+```typescript
+// CORRECT — biome-ignore before the variable declaration:
+// biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
+const initialNodes: Node[] = useMemo(() => {
+  return devices.map(...);
+}, [version, selectedNodeId, nodePositions]);
+
+// WRONG — biome-ignore inside the body has no effect:
+const initialNodes: Node[] = useMemo(() => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ...  ← IGNORED
+  return devices.map(...);
+}, [selectedNodeId, getDefaultPosition, devices.map]); // biome silently rewrites this
+```
+
+The `version` counter in the store is the primary trigger for re-renders. Without it in dependencies, nodes/edges never update after initial load.
+
+### `npm run compile` does NOT check webview TypeScript
+
+The main compile (`tsc -p tsconfig.src.json`) only checks extension code. Webview errors are invisible until Vite build:
+```bash
+npm run compile              # extension only
+npx tsc -p src/webview/tsconfig.json --noEmit  # webview only
+npm run build:webview        # both (Vite)
+```
+
 ### builder.init() — do NOT call runner.init() after
 
 ```typescript
@@ -146,6 +176,21 @@ await i18n.init({ lng: vscodeLocale, fallbackLng: "en", resources: Languages });
 
 React webview in `src/webview/` is built separately with Vite. Run `npm run build:webview` or `npm run dev` for watch mode.
 
+### `Builer` class name typo
+
+The upstream `@stationeers-ic/ic10` library uses `Builer` (not `Builder`). This is not a bug — use `Builer.from()` and `Builer.toData()` as-is.
+
+### Store mutation pattern
+
+Every structural change (add/remove device/network, port changes) follows serialize-modify-rebuild:
+```typescript
+const data = builder.toData();       // serialize
+data.devices.push(newDevice);         // modify
+const newBuilder = Builer.from(JSON.stringify(data));  // rebuild
+return { builder: newBuilder, version: state.version + 1 };  // increment version
+```
+Direct mutation of Builder's Maps does NOT trigger React re-renders. The `version` counter is the re-render trigger.
+
 ## Registered Commands
 
 | Command | Description |
@@ -176,7 +221,6 @@ React webview in `src/webview/` is built separately with Vite. Run `npm run buil
 - `@biomejs/biome` — linting/formatting
 - `typescript` — type checking
 - `@vscode/vsce` — packaging
-
 
 ## визуализация сети в редакторе.
 

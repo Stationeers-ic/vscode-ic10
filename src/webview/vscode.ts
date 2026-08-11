@@ -1,9 +1,9 @@
-import type { IC10Environment } from "./types";
+import type { PersistedState } from "./types";
 
 interface VsCodeApi {
   postMessage(msg: unknown): void;
-  getState(): IC10Environment | undefined;
-  setState(state: IC10Environment): void;
+  getState(): PersistedState | undefined;
+  setState(state: PersistedState): void;
 }
 
 declare function acquireVsCodeApi(): VsCodeApi;

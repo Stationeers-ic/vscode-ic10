@@ -1,76 +1,25 @@
+import { DEVICES, type DeviceType } from "@stationeers-ic/ic10";
 import { useMemo } from "react";
-import { DEVICES, getPortTypes } from "../ic10-devices";
+
+export type { DeviceType };
 
 const IMAGE_BASE_URL = "https://assets.ic10.dev";
 
-export interface DeviceInfo {
-  prefabName: string;
-  title: string;
-  hash: number;
-  image: string | null;
-  ports: Array<{
-    name: string;
-    networkTypes: string[];
-  }>;
-  logics: Array<{
-    name: string;
-    permissions: string[];
-  }>;
-  slots: Array<{
-    SlotName: string;
-    SlotType: string;
-    SlotIndex: number;
-    logic: string[];
-  }>;
-  hasChip: boolean;
-  hasMemory: boolean;
-  memoryAccess: string | null;
-  memorySize: number | null;
-  tags: string[];
-}
-
 // Cache for computed device info
-let devicesCache: Map<string, DeviceInfo> | null = null;
+let devicesCache: Map<string, DeviceType> | null = null;
 
-function getDevicesCache(): Map<string, DeviceInfo> {
+function getDevicesCache(): Map<string, DeviceType> {
   if (devicesCache) return devicesCache;
 
   devicesCache = new Map();
 
-  for (const deviceData of Object.values(DEVICES)) {
-    if (!deviceData) continue;
-
-    const ports: Array<{ name: string; networkTypes: string[] }> = [];
-    const connections = deviceData.connections || [];
-
-    for (const portName of connections) {
-      const networkTypes = getPortTypes(portName);
-      if (networkTypes.length > 0) {
-        ports.push({ name: portName, networkTypes: networkTypes as string[] });
-      }
+  for (const rawData of Object.values(DEVICES)) {
+    if (!rawData?.PrefabName) continue;
+    // Prepend base URL to relative image paths
+    if (rawData.image?.startsWith("/")) {
+      (rawData as { image: string }).image = `${IMAGE_BASE_URL}${rawData.image}`;
     }
-
-    const info: DeviceInfo = {
-      prefabName: deviceData.PrefabName || "",
-      title: deviceData.Title || "",
-      hash: deviceData.PrefabHash || 0,
-      image: deviceData.image ? `${IMAGE_BASE_URL}${deviceData.image}` : null,
-      ports,
-      logics: (deviceData.logics || []) as Array<{ name: string; permissions: string[] }>,
-      slots: (deviceData.slots || []) as Array<{
-        SlotName: string;
-        SlotType: string;
-        SlotIndex: number;
-        logic: string[];
-      }>,
-      hasChip: deviceData.hasChip || false,
-      hasMemory: deviceData.hasMemory || false,
-      memoryAccess: deviceData.memoryAccess || null,
-      memorySize: deviceData.memorySize || null,
-      tags: deviceData.tags || [],
-    };
-
-    devicesCache.set(info.prefabName, info);
+    devicesCache.set(rawData.PrefabName, rawData);
   }
 
   return devicesCache;
@@ -79,42 +28,27 @@ function getDevicesCache(): Map<string, DeviceInfo> {
 /**
  * Get device info by PrefabName
  */
-export function getDeviceInfo(prefabName: string): DeviceInfo | undefined {
+export function getDeviceInfo(prefabName: string): DeviceType | undefined {
   return getDevicesCache().get(prefabName);
 }
 
 /**
  * Get all devices sorted by title
  */
-export function getAllDevices(): DeviceInfo[] {
-  return Array.from(getDevicesCache().values()).sort((a, b) => a.title.localeCompare(b.title));
-}
-
-/**
- * Get compatible network types for a port name
- */
-export function getPortNetworkTypes(portName: string): string[] {
-  return getPortTypes(portName) as string[];
+export function getAllDevices(): DeviceType[] {
+  return Array.from(getDevicesCache().values()).sort((a, b) => a.Title.localeCompare(b.Title));
 }
 
 /**
  * Get compatible network types for a device's port
- * Handles "default" port mapping
  */
-export function getDevicePortNetworkTypes(prefabName: string, portName: string): string[] {
+export function getDevicePortNetworkTypes(prefabName: string, _portName: string): string[] {
   const deviceInfo = getDeviceInfo(prefabName);
   if (!deviceInfo) return [];
 
-  // Try exact match
-  const portInfo = deviceInfo.ports.find((p) => p.name === portName);
-  if (portInfo) return portInfo.networkTypes;
-
-  // "default" maps to the first port
-  if (portName === "default" && deviceInfo.ports.length > 0) {
-    return deviceInfo.ports[0].networkTypes;
-  }
-
-  return [];
+  return deviceInfo.tags.filter(
+    (t) => t === "Electric" || t === "Data" || t === "Pipe" || t === "Chute" || t === "Liquid",
+  );
 }
 
 /**
@@ -131,7 +65,6 @@ export function useDeviceData() {
   return {
     allDevices,
     getDevice,
-    getPortNetworkTypes,
     getDevicePortNetworkTypes,
   };
 }

@@ -1,3 +1,5 @@
+import type { NodePosition } from "../store";
+
 export interface Chip {
   id: number;
   file?: string;
@@ -61,4 +63,9 @@ export type NetworkType = Network["type"];
 export interface SidePanelTab {
   id: "chips" | "devices" | "networks";
   label: string;
+}
+
+export interface PersistedState {
+  environment: IC10Environment;
+  nodePositions: Record<number, NodePosition>;
 }

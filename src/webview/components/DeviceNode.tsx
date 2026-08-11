@@ -14,22 +14,22 @@ const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
 function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
   const { device } = data;
   const { getDevice } = useDeviceData();
-  const deviceData = getDevice(device.PrefabName);
+  const rawData = getDevice(device.PrefabName);
 
   const [imageState, setImageState] = useState<{ loaded: boolean; error: boolean }>(() => {
-    const url = deviceData?.image || null;
+    const url = rawData?.image || null;
     if (url && imageCache.has(url)) {
       return imageCache.get(url) ?? { loaded: false, error: false };
     }
     return { loaded: false, error: false };
   });
 
-  const imageUrl = deviceData?.image || null;
-  const title = deviceData?.title || device.PrefabName;
-  const hasChip = deviceData?.hasChip || device.chip !== undefined;
+  const imageUrl = rawData?.image || null;
+  const title = rawData?.Title || device.PrefabName;
+  const hasChip = rawData?.hasChip || device.chip !== undefined;
 
-  // Get fixed ports from device definition
-  const fixedPorts = deviceData?.ports || [];
+  // Get fixed ports from device definition (connections is string[])
+  const fixedPorts = rawData?.connections || [];
 
   // Get connected ports
   const connectedPorts = device.ports.filter((p) => p.network);
@@ -51,14 +51,14 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   }, [imageUrl, imageState.loaded, imageState.error]);
 
   // Determine which handle to show based on port types
-  const _hasInput = fixedPorts.some((p) => p.name.includes("Input") || p.name === "default");
-  const _hasOutput = fixedPorts.some((p) => p.name.includes("Output"));
-  const _hasConnection = fixedPorts.some((p) => p.name === "Connection");
+  const _hasInput = fixedPorts.some((name) => name.includes("Input") || name === "default");
+  const _hasOutput = fixedPorts.some((name) => name.includes("Output"));
+  const _hasConnection = fixedPorts.some((name) => name === "Connection");
 
   // Get primary port name for handle ID
-  const _inputPort = fixedPorts.find((p) => p.name.includes("Input") || p.name === "default");
-  const _outputPort = fixedPorts.find((p) => p.name.includes("Output"));
-  const _connectionPort = fixedPorts.find((p) => p.name === "Connection");
+  const _inputPort = fixedPorts.find((name) => name.includes("Input") || name === "default");
+  const _outputPort = fixedPorts.find((name) => name.includes("Output"));
+  const _connectionPort = fixedPorts.find((name) => name === "Connection");
 
   return (
     <div
@@ -89,7 +89,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
             style={{
               width: "12px",
               height: "12px",
-              backgroundColor: getPortColor(fixedPorts[0].name),
+              backgroundColor: getPortColor(fixedPorts[0]),
               border: "2px solid var(--vscode-editorWidget-background)",
             }}
           />
@@ -100,7 +100,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
             style={{
               width: "12px",
               height: "12px",
-              backgroundColor: getPortColor(fixedPorts[0].name),
+              backgroundColor: getPortColor(fixedPorts[0]),
               border: "2px solid var(--vscode-editorWidget-background)",
             }}
           />
@@ -211,7 +211,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
             opacity: 0.7,
           }}
         >
-          {fixedPorts.map((p) => p.name.split(" ")[0]).join("/")}
+          {fixedPorts.map((name) => name.split(" ")[0]).join("/")}
         </div>
       )}
 

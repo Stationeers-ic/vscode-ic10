@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { type DeviceInfo, useDeviceData } from "../hooks/useDeviceData";
+import { type DeviceType, useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
 import * as s from "../styles";
 
@@ -40,7 +40,7 @@ export function DevicesTab() {
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
-        (d) => d.title.toLowerCase().includes(query) || d.prefabName.toLowerCase().includes(query),
+        (d) => d.Title.toLowerCase().includes(query) || d.PrefabName.toLowerCase().includes(query),
       );
     }
 
@@ -48,13 +48,13 @@ export function DevicesTab() {
   }, [allDevices, searchQuery, filterTag]);
 
   const handleAddDevice = useCallback(
-    (catalogItem: DeviceInfo) => {
+    (catalogItem: DeviceType) => {
       const maxId = devices.reduce((max, d) => Math.max(max, d.id), 0);
       addDevice({
         id: maxId + 1,
-        PrefabName: catalogItem.prefabName,
-        ports: catalogItem.ports.map((p) => ({
-          port: p.name,
+        PrefabName: catalogItem.PrefabName,
+        ports: catalogItem.connections.map((name) => ({
+          port: name,
           network: "",
         })),
       });
@@ -149,7 +149,7 @@ export function DevicesTab() {
             ) : (
               filteredCatalog.slice(0, 100).map((item) => (
                 <button
-                  key={item.prefabName}
+                  key={item.PrefabName}
                   type="button"
                   onClick={() => handleAddDevice(item)}
                   style={{
@@ -176,7 +176,7 @@ export function DevicesTab() {
                   {item.image && (
                     <img
                       src={item.image}
-                      alt={item.title}
+                      alt={item.Title}
                       style={{ width: "28px", height: "28px", objectFit: "contain" }}
                       onError={(e) => {
                         (e.target as HTMLImageElement).style.display = "none";
@@ -187,10 +187,10 @@ export function DevicesTab() {
                     <div
                       style={{ fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
                     >
-                      {item.title}
+                      {item.Title}
                     </div>
                     <div style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)" }}>
-                      {item.prefabName}
+                      {item.PrefabName}
                     </div>
                   </div>
                   {item.hasChip && <span style={{ ...s.badge, fontSize: "8px", padding: "2px 4px" }}>CHIP</span>}

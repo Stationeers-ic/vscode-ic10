@@ -16,7 +16,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const { getDevice, getDevicePortNetworkTypes } = useDeviceData();
 
   const device = useMemo(() => devices.find((d) => d.id === deviceId), [devices, deviceId]);
-  const deviceData = useMemo(() => (device ? getDevice(device.PrefabName) : undefined), [device, getDevice]);
+  const rawData = useMemo(() => (device ? getDevice(device.PrefabName) : undefined), [device, getDevice]);
 
   const [activeTab, setActiveTab] = useState<"ports" | "props" | "slots">("ports");
 
@@ -28,7 +28,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   );
 
   const _syncProps = useCallback(() => {
-    if (!deviceData || !device) return;
+    if (!rawData || !device) return;
     const currentPropsNow = device.props || [];
     const fixedPropNames: string[] = [];
     const validProps = currentPropsNow.filter((p) => fixedPropNames.length === 0 || fixedPropNames.includes(p.name));
@@ -41,10 +41,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         updateDevice(deviceId, { props: [...validProps, ...missingProps] });
       }
     }
-  }, [deviceData, device, deviceId, updateDevice]);
+  }, [rawData, device, deviceId, updateDevice]);
 
   const _syncSlots = useCallback(() => {
-    if (!deviceData || !device) return;
+    if (!rawData || !device) return;
     const currentSlotsNow = device.slots || [];
     const fixedSlotDefs: { SlotIndex: number; SlotType: string }[] = [];
     if (fixedSlotDefs.length > 0) {
@@ -56,17 +56,17 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         updateDevice(deviceId, { slots: newSlots });
       }
     }
-  }, [deviceData, device, deviceId, updateDevice]);
+  }, [rawData, device, deviceId, updateDevice]);
 
   if (!device) {
     return <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>Device not found</div>;
   }
 
-  const imageUrl = deviceData?.image || null;
-  const title = deviceData?.title || device.PrefabName;
+  const imageUrl = rawData?.image || null;
+  const title = rawData?.Title || device.PrefabName;
 
   // Fixed port list from device definition
-  const fixedPorts = deviceData?.ports || [];
+  const fixedPorts = rawData?.connections || [];
 
   // Current device props
   const currentProps = device.props || [];
@@ -112,10 +112,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
           <div style={{ fontSize: "11px", color: "var(--vscode-descriptionForeground)" }}>
             ID: {device.id} | Prefab: {device.PrefabName}
           </div>
-          {deviceData && (
+          {rawData && (
             <div style={{ fontSize: "10px", color: "var(--vscode-descriptionForeground)", marginTop: "2px" }}>
               {fixedPorts.length} ports | {currentProps.length} props | {currentSlots.length} slots
-              {deviceData.hasMemory && " | Memory"}
+              {rawData.hasMemory && " | Memory"}
               {device.chip !== undefined && ` | Chip: ${device.chip}`}
             </div>
           )}
@@ -155,17 +155,17 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
               Ports are fixed for this device type. Connect them to networks.
             </div>
 
-            {fixedPorts.map((portDef, _index) => {
-              const compatibleTypes = getCompatibleNetworkTypes(portDef.name);
+            {fixedPorts.map((portName) => {
+              const compatibleTypes = getCompatibleNetworkTypes(portName);
               const compatibleNetworks = networks.filter((net) => compatibleTypes.includes(net.type));
 
               // Find current port state
-              const currentPort = device.ports.find((p) => p.port === portDef.name);
+              const currentPort = device.ports.find((p) => p.port === portName);
               const currentNetwork = currentPort?.network || "";
 
               return (
                 <div
-                  key={portDef.name}
+                  key={portName}
                   style={{
                     padding: "8px",
                     border: "1px solid var(--vscode-widget-border)",
@@ -182,11 +182,11 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                     }}
                   >
                     <div>
-                      <span style={{ fontWeight: 600, fontSize: "12px" }}>{portDef.name}</span>
+                      <span style={{ fontWeight: 600, fontSize: "12px" }}>{portName}</span>
                       <span
                         style={{ fontSize: "9px", color: "var(--vscode-descriptionForeground)", marginLeft: "6px" }}
                       >
-                        [{portDef.networkTypes.join(", ")}]
+                        [{compatibleTypes.join(", ")}]
                       </span>
                     </div>
                     {currentNetwork && (
@@ -208,7 +208,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                     value={currentNetwork}
                     onChange={(e) => {
                       const newPorts = [...device.ports];
-                      const existingIndex = newPorts.findIndex((p) => p.port === portDef.name);
+                      const existingIndex = newPorts.findIndex((p) => p.port === portName);
 
                       if (e.target.value === "") {
                         // Disconnect
@@ -220,7 +220,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                         if (existingIndex !== -1) {
                           newPorts[existingIndex] = { ...newPorts[existingIndex], network: e.target.value };
                         } else {
-                          newPorts.push({ port: portDef.name, network: e.target.value });
+                          newPorts.push({ port: portName, network: e.target.value });
                         }
                       }
 
@@ -269,7 +269,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
               Device properties are fixed. Set initial values for writable properties.
             </div>
 
-            {!deviceData || deviceData.logics.length === 0 ? (
+            {!rawData || rawData.logics.length === 0 ? (
               <div
                 style={{
                   fontSize: "11px",
@@ -281,7 +281,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                 No properties available for this device
               </div>
             ) : (
-              deviceData.logics.map((logic) => {
+              rawData.logics.map((logic) => {
                 const currentValue = currentProps.find((p) => p.name === logic.name);
                 const canWrite = logic.permissions.includes("Write");
 
@@ -358,7 +358,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
                 No slots available for this device
               </div>
             ) : (
-              deviceData.slots.map((slotDef) => {
+              rawData.slots.map((slotDef) => {
                 const currentSlot = currentSlots.find((s) => s.index === slotDef.SlotIndex);
 
                 return (
@@ -406,7 +406,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
       </div>
 
       {/* Info footer */}
-      {deviceData && (
+      {rawData && (
         <div
           style={{
             padding: "8px 12px",
@@ -415,10 +415,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
             color: "var(--vscode-descriptionForeground)",
           }}
         >
-          {deviceData.hasMemory && <span>Memory | </span>}
-          {deviceData.hasChip && <span>Has Chip | </span>}
-          Tags: {deviceData.tags.slice(0, 5).join(", ")}
-          {deviceData.tags.length > 5 && ` +${deviceData.tags.length - 5}`}
+          {rawData.hasMemory && <span>Memory | </span>}
+          {rawData.hasChip && <span>Has Chip | </span>}
+          Tags: {rawData.tags.slice(0, 5).join(", ")}
+          {rawData.tags.length > 5 && ` +${rawData.tags.length - 5}`}
         </div>
       )}
     </div>

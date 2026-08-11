@@ -3,14 +3,9 @@ import { useEffect } from "react";
 import { Editor } from "./components/Editor";
 import { SidePanel } from "./components/SidePanel";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
-import { type NodePosition, useEditorStore } from "./store";
-import type { IC10Environment } from "./types";
+import { useEditorStore } from "./store";
+import type { PersistedState } from "./types";
 import { getVsCodeApi } from "./vscode";
-
-interface PersistedState {
-  environment: IC10Environment;
-  nodePositions: Record<number, NodePosition>;
-}
 
 export function App() {
   const setEnvironment = useEditorStore((s) => s.setEnvironment);
@@ -44,7 +39,7 @@ export function App() {
   // Load initial state from VS Code
   useEffect(() => {
     const vscode = getVsCodeApi();
-    const savedState = vscode.getState() as PersistedState | null;
+    const savedState = vscode.getState();
     if (savedState?.environment) {
       setEnvironment(savedState.environment);
       if (savedState.nodePositions) {

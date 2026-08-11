@@ -7,14 +7,34 @@ export interface NodePosition {
   y: number;
 }
 
-// Get compatible network types for two ports
-function getCompatibleNetworkType(portA: string, portB: string): NetworkType | null {
+// Get ALL compatible network types for two ports
+function getCompatibleNetworkTypes(portA: string, portB: string): NetworkType[] {
   const typesA = DevicePorts.getPortTypes(portA as any);
   const typesB = DevicePorts.getPortTypes(portB as any);
-  for (const t of typesA) {
-    if (typesB.includes(t)) return t;
-  }
-  return null;
+  return typesA.filter((t) => typesB.includes(t));
+}
+
+// Get compatible network type (first match) — kept for backward compat
+function getCompatibleNetworkType(portA: string, portB: string): NetworkType | null {
+  const types = getCompatibleNetworkTypes(portA, portB);
+  return types.length > 0 ? types[0] : null;
+}
+
+// Find a port entry that matches the given port name (or "default" mapping) AND network type
+function findPortEntryForType(
+  ports: Array<{ port: string; network: string }> | undefined,
+  portName: string,
+  networkType: NetworkType,
+  networks: Array<{ id: string; type: string }>,
+): { port: string; network: string } | undefined {
+  if (!ports) return undefined;
+  return ports.find((p) => {
+    const matchesPort = p.port === portName || (p.port === "default" && portName === getDefaultPortName({ ports }));
+    if (!matchesPort) return false;
+    // Check that the network for this entry has the matching type
+    const net = networks.find((n) => n.id === p.network);
+    return net?.type === networkType;
+  });
 }
 
 // Get the default port name for a device from its connections
@@ -314,38 +334,63 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const { builder } = state;
       const data = builder.toData();
 
+      console.log("[connectPorts] Starting:", { sourceDeviceId, sourcePort, targetDeviceId, targetPort });
+
       // Find the devices
       const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
       const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
-      if (!sourceDevice || !targetDevice) return {};
+      if (!sourceDevice || !targetDevice) {
+        console.log("[connectPorts] Device not found, aborting");
+        return {};
+      }
 
-      // Determine network type from port compatibility
-      const networkType = getCompatibleNetworkType(sourcePort, targetPort);
-      if (!networkType) return {};
+      // Get ALL compatible network types
+      const compatibleTypes = getCompatibleNetworkTypes(sourcePort, targetPort);
+      if (compatibleTypes.length === 0) {
+        console.log("[connectPorts] No compatible types, aborting");
+        return {};
+      }
+      console.log("[connectPorts] Compatible types:", compatibleTypes);
 
       // Network selection algorithm:
-      // 1. Check target port's network
-      // 2. Check source port's network
-      // 3. If both have networks, pick higher ID
-      // 4. If neither has network, create new one
-      const targetNetworkId = targetDevice.ports?.find(
-        (p) => p.port === targetPort || (p.port === "default" && targetPort === getDefaultPortName(targetDevice)),
-      )?.network;
-      const sourceNetworkId = sourceDevice.ports?.find(
-        (p) => p.port === sourcePort || (p.port === "default" && sourcePort === getDefaultPortName(sourceDevice)),
-      )?.network;
+      // For each compatible type, check if either port already has a network of that type
+      // Priority: target's network > source's network > create new
+      let selectedNetworkId: string | undefined;
+      let selectedNetworkType: NetworkType | undefined;
 
-      let selectedNetworkId: string;
+      for (const netType of compatibleTypes) {
+        const targetEntry = findPortEntryForType(targetDevice.ports, targetPort, netType, data.networks);
+        const sourceEntry = findPortEntryForType(sourceDevice.ports, sourcePort, netType, data.networks);
 
-      if (targetNetworkId && sourceNetworkId) {
-        // Both have networks — pick higher ID
-        selectedNetworkId = targetNetworkId > sourceNetworkId ? targetNetworkId : sourceNetworkId;
-      } else if (targetNetworkId) {
-        selectedNetworkId = targetNetworkId;
-      } else if (sourceNetworkId) {
-        selectedNetworkId = sourceNetworkId;
-      } else {
-        // Neither has network — create new one
+        console.log(`[connectPorts] Checking type "${netType}":`, {
+          targetNetwork: targetEntry?.network,
+          sourceNetwork: sourceEntry?.network,
+        });
+
+        if (targetEntry && sourceEntry) {
+          // Both have networks of this type — pick higher ID
+          selectedNetworkId = targetEntry.network > sourceEntry.network ? targetEntry.network : sourceEntry.network;
+          selectedNetworkType = netType;
+          console.log(`[connectPorts] Both have networks, selected: ${selectedNetworkId}`);
+          break;
+        }
+        if (targetEntry) {
+          selectedNetworkId = targetEntry.network;
+          selectedNetworkType = netType;
+          console.log(`[connectPorts] Target has network, selected: ${selectedNetworkId}`);
+          break;
+        }
+        if (sourceEntry) {
+          selectedNetworkId = sourceEntry.network;
+          selectedNetworkType = netType;
+          console.log(`[connectPorts] Source has network, selected: ${selectedNetworkId}`);
+          break;
+        }
+      }
+
+      // If no existing network found, create a new one with the first compatible type
+      if (!selectedNetworkId) {
+        selectedNetworkType = compatibleTypes[0];
         const existingIds = data.networks.map((n) => n.id);
         let counter = 1;
         selectedNetworkId = `network${counter}`;
@@ -353,31 +398,49 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           counter++;
           selectedNetworkId = `network${counter}`;
         }
-        data.networks.push({ id: selectedNetworkId, type: networkType });
+        data.networks.push({ id: selectedNetworkId, type: selectedNetworkType });
+        console.log(`[connectPorts] Created new network: ${selectedNetworkId} (type: ${selectedNetworkType})`);
       }
 
       // Ensure the network exists
       if (!data.networks.some((n) => n.id === selectedNetworkId)) {
-        data.networks.push({ id: selectedNetworkId, type: networkType });
+        data.networks.push({ id: selectedNetworkId, type: selectedNetworkType! });
       }
 
-      // Connect source port
+      // Connect source port — add entry for this network type (don't replace other types)
       if (!sourceDevice.ports) sourceDevice.ports = [];
-      const existingSourcePort = sourceDevice.ports.find((p) => p.port === sourcePort);
-      if (existingSourcePort) {
-        existingSourcePort.network = selectedNetworkId;
+      const existingSourceForType = findPortEntryForType(
+        sourceDevice.ports,
+        sourcePort,
+        selectedNetworkType!,
+        data.networks,
+      );
+      if (existingSourceForType) {
+        // Update existing entry of this type
+        existingSourceForType.network = selectedNetworkId;
       } else {
+        // Add new entry (port may already have entries for other network types)
         sourceDevice.ports.push({ port: sourcePort, network: selectedNetworkId });
       }
 
-      // Connect target port
+      // Connect target port — same logic
       if (!targetDevice.ports) targetDevice.ports = [];
-      const existingTargetPort = targetDevice.ports.find((p) => p.port === targetPort);
-      if (existingTargetPort) {
-        existingTargetPort.network = selectedNetworkId;
+      const existingTargetForType = findPortEntryForType(
+        targetDevice.ports,
+        targetPort,
+        selectedNetworkType!,
+        data.networks,
+      );
+      if (existingTargetForType) {
+        existingTargetForType.network = selectedNetworkId;
       } else {
         targetDevice.ports.push({ port: targetPort, network: selectedNetworkId });
       }
+
+      console.log("[connectPorts] Final ports:", {
+        source: sourceDevice.ports,
+        target: targetDevice.ports,
+      });
 
       const newBuilder = Builer.from(JSON.stringify(data));
       return { builder: newBuilder, version: state.version + 1 };

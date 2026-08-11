@@ -108,7 +108,7 @@ export function Editor() {
 
       for (const portEntry of deviceData.ports) {
         const networkId = portEntry.network;
-        const sourcePort = portEntry.port === "default" ? getDefaultPortForDevice(deviceData) : portEntry.port;
+        const sourcePort = resolvePortName(portEntry.port, deviceData.id, builder);
 
         // Find all other devices on this network
         const network = builder.Networks.get(networkId);
@@ -123,8 +123,7 @@ export function Editor() {
 
           for (const otherPortEntry of otherDeviceData.ports) {
             if (otherPortEntry.network !== networkId) continue;
-            const targetPort =
-              otherPortEntry.port === "default" ? getDefaultPortForDevice(otherDeviceData) : otherPortEntry.port;
+            const targetPort = resolvePortName(otherPortEntry.port, otherDevice.id, builder);
 
             // Create unique key for this edge (order-independent)
             const minId = Math.min(deviceData.id, otherDevice.id);
@@ -527,14 +526,13 @@ export function Editor() {
   );
 }
 
-// Helper: get default port name for a device from serialized data
-function getDefaultPortForDevice(device: {
-  PrefabName: string;
-  ports?: Array<{ port: string; network: string }>;
-}): string {
-  // Use the first port entry, or fallback to Connection
-  if (device.ports && device.ports.length > 0) {
-    return device.ports[0].port;
-  }
-  return "Connection";
+// Helper: resolve "default" port name to actual port name using the builder
+function resolvePortName(portName: string, deviceId: number, builder: import("@stationeers-ic/ic10").Builer): string {
+  if (portName !== "default") return portName;
+  const device = builder.Devices.get(deviceId);
+  if (!device) return "Connection";
+  const portIndex = device.ports.getDataPortIndex();
+  if (portIndex < 0) return "Connection";
+  const allPorts = device.ports.getAllPorts();
+  return allPorts.getByValue(portIndex) || "Connection";
 }

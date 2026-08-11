@@ -81,8 +81,9 @@
 
 /* Highlight for compatible handles during drag */
 .device-node__handle--compatible {
-  box-shadow: 0 0 6px 2px currentColor;
-  transform: scale(1.2);
+  box-shadow: 0 0 8px 3px currentColor;
+  border-color: currentColor;
+  z-index: 10;
 }
 
 /* Image container */

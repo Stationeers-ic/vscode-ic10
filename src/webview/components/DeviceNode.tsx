@@ -1,4 +1,4 @@
-import { Housing, type Device as Ic10Device } from "@stationeers-ic/ic10";
+import { DevicePorts, Housing, type Device as Ic10Device } from "@stationeers-ic/ic10";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { getPortColor, getPortSide, type PortSide } from "../constants";
@@ -53,6 +53,7 @@ function DevicePortHandles({ connections }: { connections: string[] }) {
                 id={portName}
                 className="device-node__handle"
                 style={{ backgroundColor: getPortColor(portName) }}
+                title={`${portName}\nTypes: ${DevicePorts.getPortTypes(portName as any).join(", ")}`}
               />
             ))}
           </div>

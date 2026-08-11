@@ -35,8 +35,9 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const imageUrl = rawData?.image || null;
   const title = rawData?.Title || device.rawData.PrefabName;
 
-  // Port names from device definition
-  const fixedPorts: string[] = rawData?.connections || [];
+  // Get all unique ports from Device class (deduplicated via BiMap)
+  const allPorts = device.ports.getAllPorts();
+  const fixedPorts: string[] = Array.from(allPorts.keys());
 
   // Port → network mapping from DevicePorts iterator
   const portNetworkMap = new Map<string, string>();

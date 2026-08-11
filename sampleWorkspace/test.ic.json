@@ -60,12 +60,37 @@
           "amount": 1
         }
       ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureAdvancedFurnace",
+      "name": "StructureAdvancedFurnace",
+      "ports": [
+        {
+          "port": "default",
+          "network": "network1"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network2"
+        }
+      ],
+      "props": [
+        {
+          "name": "Setting",
+          "value": 15
+        }
+      ]
     }
   ],
   "networks": [
     {
       "id": "network1",
       "type": "data"
+    },
+    {
+      "id": "network2",
+      "type": "pipe"
     }
   ]
 }

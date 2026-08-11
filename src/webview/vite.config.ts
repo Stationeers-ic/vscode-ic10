@@ -9,7 +9,7 @@ export default defineConfig({
   build: {
     outDir: resolve(__dirname, "../../out/webview"),
     emptyOutDir: true,
-    sourcemap: false,
+    sourcemap: "inline",
     minify: true,
     rollupOptions: {
       input: resolve(__dirname, "index.html"),

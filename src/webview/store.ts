@@ -158,7 +158,6 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       data.devices.push({
         id: maxId + 1,
         PrefabName: catalogItem.PrefabName,
-        ports: catalogItem.connections.map((name) => ({ port: name, network: "" })),
       });
       const newBuilder = Builer.from(JSON.stringify(data));
       return { builder: newBuilder, version: state.version + 1 };
@@ -202,7 +201,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       if (newId && newId !== id) {
         data.devices = data.devices.map((d) => ({
           ...d,
-          ports: d.ports.map((p) => (p.network === id ? { ...p, network: newId } : p)),
+          ports: d.ports?.map((p) => (p.network === id ? { ...p, network: newId } : p)),
         }));
       }
       const newBuilder = Builer.from(JSON.stringify(data));
@@ -216,7 +215,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       data.networks = data.networks.filter((n) => n.id !== id);
       data.devices = data.devices.map((d) => ({
         ...d,
-        ports: d.ports.filter((p) => p.network !== id),
+        ports: d.ports?.filter((p) => p.network !== id),
       }));
       const newBuilder = Builer.from(JSON.stringify(data));
       return { builder: newBuilder, version: state.version + 1 };

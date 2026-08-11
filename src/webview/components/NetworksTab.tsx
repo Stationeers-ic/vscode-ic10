@@ -1,30 +1,17 @@
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
 import * as s from "../styles";
 
 export function NetworksTab() {
-  const networks = useEditorStore((s) => s.environment.networks);
-  const devices = useEditorStore((s) => s.environment.devices);
+  const builder = useEditorStore((s) => s.builder);
+  const version = useEditorStore((s) => s.version);
   const addNetwork = useEditorStore((s) => s.addNetwork);
-  const _updateNetwork = useEditorStore((s) => s.updateNetwork);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
 
-  const handleAddNetwork = useCallback(() => {
-    const existingIds = networks.map((n) => n.id);
-    let newId = "network1";
-    let counter = 1;
-    while (existingIds.includes(newId)) {
-      counter++;
-      newId = `network${counter}`;
-    }
-    addNetwork({
-      id: newId,
-      type: "data",
-    });
-  }, [networks, addNetwork]);
+  const networks = Array.from(builder.Networks.values());
 
   const handleNetworkClick = useCallback(
     (networkId: string) => {
@@ -33,20 +20,11 @@ export function NetworksTab() {
     [setSelectedNode],
   );
 
-  // Count devices per network
-  const networkDeviceCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    networks.forEach((n) => {
-      counts[n.id] = devices.filter((d) => d.ports.some((p) => p.network === n.id)).length;
-    });
-    return counts;
-  }, [networks, devices]);
-
   return (
     <div>
       <div style={s.sectionHeader}>
         <span style={s.sectionTitle}>Networks ({networks.length})</span>
-        <button type="button" onClick={handleAddNetwork} style={s.addButton}>
+        <button type="button" onClick={addNetwork} style={s.addButton}>
           + Add
         </button>
       </div>
@@ -57,7 +35,7 @@ export function NetworksTab() {
         <div style={s.flexColumnGapSmall}>
           {networks.map((network) => {
             const typeInfo = NETWORK_TYPES.find((t) => t.value === network.type) || NETWORK_TYPES[0];
-            const deviceCount = networkDeviceCounts[network.id] || 0;
+            const deviceCount = network.devices.size;
             const isSelected = selectedNodeId === `network-${network.id}`;
 
             return (

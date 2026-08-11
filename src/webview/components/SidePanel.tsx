@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
 import * as s from "../styles";
@@ -104,17 +103,13 @@ export function SidePanel() {
 
 // Network details component
 function NetworkDetails({ networkId }: { networkId: string }) {
-  const networks = useEditorStore((s) => s.environment.networks);
-  const devices = useEditorStore((s) => s.environment.devices);
+  const builder = useEditorStore((s) => s.builder);
+  const version = useEditorStore((s) => s.version);
   const updateNetwork = useEditorStore((s) => s.updateNetwork);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
 
-  const network = useMemo(() => networks.find((n) => n.id === networkId), [networks, networkId]);
-
-  const connectedDevices = useMemo(
-    () => devices.filter((d) => d.ports.some((p) => p.network === networkId)),
-    [devices, networkId],
-  );
+  const network = builder.Networks.get(networkId);
+  const connectedDevices = network ? Array.from(network.devices) : [];
 
   if (!network) {
     return <div style={{ color: "var(--vscode-descriptionForeground)" }}>Network not found</div>;
@@ -155,9 +150,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
           <select
             id="network-type"
             value={network.type}
-            onChange={(e) =>
-              updateNetwork(network.id, { type: e.target.value as "data" | "power" | "pipe" | "pipeLiquid" | "chute" })
-            }
+            onChange={(e) => updateNetwork(network.id, { type: e.target.value })}
             style={{ ...s.selectInput, flex: 1 }}
           >
             {NETWORK_TYPES.map((type) => (
@@ -185,7 +178,7 @@ function NetworkDetails({ networkId }: { networkId: string }) {
                 style={{ ...s.listItem, padding: "6px 8px", fontSize: "11px" }}
                 onClick={() => useEditorStore.getState().setSelectedNode(`device-${device.id}`)}
               >
-                <div style={s.sectionTitle}>{device.PrefabName}</div>
+                <div style={s.sectionTitle}>{device.rawData.PrefabName}</div>
                 <div style={s.label}>ID: {device.id}</div>
               </button>
             ))}

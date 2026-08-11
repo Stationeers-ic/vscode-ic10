@@ -37,98 +37,84 @@ interface ContextMenu {
 }
 
 export function Editor() {
-  const environment = useEditorStore((s) => s.environment);
+  const builder = useEditorStore((s) => s.builder);
+  const version = useEditorStore((s) => s.version);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const nodePositions = useEditorStore((s) => s.nodePositions);
   const setNodePosition = useEditorStore((s) => s.setNodePosition);
   const removeDevice = useEditorStore((s) => s.removeDevice);
-  const _removeNetwork = useEditorStore((s) => s.removeNetwork);
+  const removeNetwork = useEditorStore((s) => s.removeNetwork);
 
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [_reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
 
+  const devices = Array.from(builder.Devices.values());
+
   // Calculate default position for a device
   const getDefaultPosition = useCallback(
     (deviceId: number, _index: number) => {
-      // Check if we have a persisted position
       if (nodePositions[deviceId]) {
         return nodePositions[deviceId];
       }
-      // Calculate new position based on existing nodes
-      const existingCount = environment.devices.filter((d) => d.id !== deviceId && nodePositions[d.id]).length;
+      const existingCount = devices.filter((d) => d.id !== deviceId && nodePositions[d.id]).length;
       const cols = Math.ceil(Math.sqrt(Math.max(existingCount + 1, 4)));
       const nodeWidth = 140;
       const nodeHeight = 120;
       const gapX = 40;
       const gapY = 40;
-
       const col = existingCount % cols;
       const row = Math.floor(existingCount / cols);
-
-      return {
-        x: col * (nodeWidth + gapX),
-        y: row * (nodeHeight + gapY),
-      };
+      return { x: col * (nodeWidth + gapX), y: row * (nodeHeight + gapY) };
     },
-    [nodePositions, environment.devices],
+    [nodePositions, devices],
   );
 
   // Convert devices to React Flow nodes
   const initialNodes: Node[] = useMemo(() => {
-    return environment.devices.map((device, index) => ({
+    return devices.map((device, index) => ({
       id: `device-${device.id}`,
       type: "device",
       position: getDefaultPosition(device.id, index),
       data: { device },
       selected: selectedNodeId === `device-${device.id}`,
     }));
-  }, [environment.devices, selectedNodeId, getDefaultPosition]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version, selectedNodeId, nodePositions]);
 
-  // Convert network connections to edges
+  // Convert network connections to edges using Network.devices
   const initialEdges: Edge[] = useMemo(() => {
     const edges: Edge[] = [];
     const processedPairs = new Set<string>();
 
-    console.log("[Editor] Calculating edges, devices:", environment.devices.length);
-    environment.devices.forEach((device) => {
-      device.ports.forEach((port) => {
-        if (!port.network) return;
-
-        environment.devices.forEach((otherDevice) => {
-          if (otherDevice.id === device.id) return;
-
-          const otherPort = otherDevice.ports.find((p) => p.network === port.network);
-          if (!otherPort) return;
-
-          const pairKey = [Math.min(device.id, otherDevice.id), Math.max(device.id, otherDevice.id), port.network].join(
-            "-",
-          );
-
+    for (const [, network] of builder.Networks) {
+      const networkDevices = Array.from(network.devices);
+      for (let i = 0; i < networkDevices.length; i++) {
+        for (let j = i + 1; j < networkDevices.length; j++) {
+          const devA = networkDevices[i];
+          const devB = networkDevices[j];
+          const pairKey = [Math.min(devA.id, devB.id), Math.max(devA.id, devB.id), network.id].join("-");
           if (!processedPairs.has(pairKey)) {
             processedPairs.add(pairKey);
-            console.log("[Editor] Edge found:", { source: device.id, target: otherDevice.id, network: port.network });
             edges.push({
               id: `edge-${pairKey}`,
-              source: `device-${device.id}`,
-              target: `device-${otherDevice.id}`,
+              source: `device-${devA.id}`,
+              target: `device-${devB.id}`,
               type: "network",
-              data: { networkId: port.network },
+              data: { networkId: network.id },
             });
           }
-        });
-      });
-    });
-
-    console.log("[Editor] Total edges:", edges.length);
+        }
+      }
+    }
     return edges;
-  }, [environment.devices]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
-  // Sync nodes when environment changes
   useEffect(() => {
     setNodes(initialNodes);
   }, [initialNodes, setNodes]);
@@ -141,8 +127,6 @@ export function Editor() {
   const handleNodesChange: OnNodesChange = useCallback(
     (changes) => {
       onNodesChange(changes);
-
-      // Persist position changes to store
       changes.forEach((change) => {
         if (change.type === "position" && change.position !== undefined) {
           const positionChange = change as NodePositionChange;
@@ -156,7 +140,6 @@ export function Editor() {
     [onNodesChange, setNodePosition],
   );
 
-  // Handle edge changes
   const handleEdgesChange: OnEdgesChange = useCallback(
     (changes) => {
       onEdgesChange(changes);
@@ -188,33 +171,20 @@ export function Editor() {
     setContextMenu(null);
   }, [setSelectedNode]);
 
-  // Context menu handlers
   const handleNodeContextMenu = useCallback((event: React.MouseEvent, node: Node) => {
     event.preventDefault();
-    setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
-      type: "node",
-      id: node.id,
-    });
+    setContextMenu({ x: event.clientX, y: event.clientY, type: "node", id: node.id });
   }, []);
 
   const handleEdgeContextMenu = useCallback((event: React.MouseEvent, edge: Edge) => {
     event.preventDefault();
-    setContextMenu({
-      x: event.clientX,
-      y: event.clientY,
-      type: "edge",
-      id: edge.id,
-    });
+    setContextMenu({ x: event.clientX, y: event.clientY, type: "edge", id: edge.id });
   }, []);
 
   const handlePaneContextMenu = useCallback((event: React.MouseEvent) => {
     event.preventDefault();
-    // Don't show context menu on empty pane
   }, []);
 
-  // Close context menu on click outside
   useEffect(() => {
     const handleClick = () => setContextMenu(null);
     if (contextMenu) {
@@ -223,7 +193,6 @@ export function Editor() {
     }
   }, [contextMenu]);
 
-  // Context menu actions
   const handleDeleteNode = useCallback(() => {
     if (contextMenu?.id?.startsWith("device-")) {
       const deviceId = Number.parseInt(contextMenu.id.replace("device-", ""), 10);
@@ -237,34 +206,15 @@ export function Editor() {
 
   const handleDeleteEdge = useCallback(() => {
     if (contextMenu?.id?.startsWith("edge-")) {
-      // Parse edge ID: "edge-{sourceId}-{targetId}-{networkId}"
-      // Network ID may contain hyphens, so split carefully
-      const edgeContent = contextMenu.id.replace("edge-", "");
-      const firstDash = edgeContent.indexOf("-");
-      const secondDash = edgeContent.indexOf("-", firstDash + 1);
-
-      if (firstDash !== -1 && secondDash !== -1) {
-        const sourceId = Number.parseInt(edgeContent.substring(0, firstDash), 10);
-        const targetId = Number.parseInt(edgeContent.substring(firstDash + 1, secondDash), 10);
-        const networkId = edgeContent.substring(secondDash + 1);
-
-        if (!Number.isNaN(sourceId) && !Number.isNaN(targetId) && networkId) {
-          const store = useEditorStore.getState();
-          const sourceDevice = store.environment.devices.find((d) => d.id === sourceId);
-          const targetDevice = store.environment.devices.find((d) => d.id === targetId);
-
-          if (sourceDevice && targetDevice) {
-            const newSourcePorts = sourceDevice.ports.map((p) => (p.network === networkId ? { ...p, network: "" } : p));
-            const newTargetPorts = targetDevice.ports.map((p) => (p.network === networkId ? { ...p, network: "" } : p));
-
-            store.updateDevice(sourceId, { ports: newSourcePorts });
-            store.updateDevice(targetId, { ports: newTargetPorts });
-          }
-        }
+      // Extract networkId from edge data
+      const edgeData = edges.find((e) => e.id === contextMenu.id);
+      const networkId = (edgeData?.data as { networkId?: string })?.networkId;
+      if (networkId) {
+        removeNetwork(networkId);
       }
     }
     setContextMenu(null);
-  }, [contextMenu]);
+  }, [contextMenu, edges, removeNetwork]);
 
   const handleSelectNode = useCallback(() => {
     if (contextMenu?.id) {
@@ -421,7 +371,7 @@ export function Editor() {
       )}
 
       {/* Empty state */}
-      {environment.devices.length === 0 && (
+      {builder.Devices.size === 0 && (
         <div
           style={{
             position: "absolute",

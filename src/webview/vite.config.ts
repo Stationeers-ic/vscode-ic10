@@ -15,8 +15,8 @@ export default defineConfig({
       input: resolve(__dirname, "index.html"),
       output: {
         entryFileNames: "webview.js",
-        chunkFileNames: "chunks/[name]-[hash].js",
         assetFileNames: "assets/[name][extname]",
+        inlineDynamicImports: true,
       },
     },
     watch: process.env.VITE_WATCH === "true" ? {} : undefined,

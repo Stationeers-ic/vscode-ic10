@@ -9,11 +9,11 @@ import { getVsCodeApi } from "./vscode";
 
 export function App() {
   const setBuilderFromJson = useEditorStore((s) => s.setBuilderFromJson);
-  const setEnvironment = useEditorStore((s) => s.setEnvironment);
+  const getBuilderJson = useEditorStore((s) => s.getBuilderJson);
   const setNodePositions = useEditorStore((s) => s.setNodePositions);
   const sidePanelOpen = useEditorStore((s) => s.sidePanelOpen);
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);
-  const environment = useEditorStore((s) => s.environment);
+  const version = useEditorStore((s) => s.version);
   const nodePositions = useEditorStore((s) => s.nodePositions);
 
   // Register keyboard shortcuts
@@ -28,50 +28,40 @@ export function App() {
       } else if (message.type === "reload") {
         window.location.reload();
       } else if (message.type === "requestSave") {
-        // Extension requests save - send current builder JSON
         const vscode = getVsCodeApi();
-        const builder = useEditorStore.getState().builder;
-        vscode.postMessage({ type: "save", json: builder.toJson() });
+        vscode.postMessage({ type: "save", json: getBuilderJson() });
       }
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setBuilderFromJson]);
+  }, [setBuilderFromJson, getBuilderJson]);
 
   // Load initial state from VS Code
   useEffect(() => {
     const vscode = getVsCodeApi();
-    const savedState = vscode.getState();
-    if (savedState?.environment) {
-      setEnvironment(savedState.environment);
-      if (savedState.nodePositions) {
-        setNodePositions(savedState.nodePositions);
-      }
-    } else {
-      // Request environment from extension
-      vscode.postMessage({ type: "getEnvironment" });
+    const savedState = vscode.getState() as PersistedState | undefined;
+    if (savedState?.nodePositions) {
+      setNodePositions(savedState.nodePositions);
     }
-  }, [setEnvironment, setNodePositions]);
+    // Always request fresh environment from extension
+    vscode.postMessage({ type: "getEnvironment" });
+  }, [setNodePositions]);
 
-  // Save state on changes (persist webview state)
+  // Save node positions to VS Code state
   useEffect(() => {
     const vscode = getVsCodeApi();
-    vscode.setState({ environment, nodePositions } satisfies PersistedState);
-  }, [environment, nodePositions]);
+    vscode.setState({ nodePositions } satisfies PersistedState);
+  }, [nodePositions]);
 
-  // Auto-save: send builder JSON to extension whenever environment changes (debounced)
+  // Auto-save: send builder JSON to extension whenever version changes (debounced)
   useEffect(() => {
-    // Skip initial state (empty environment)
-    if (environment.chips.length === 0 && environment.devices.length === 0 && environment.networks.length === 0) {
-      return;
-    }
+    if (version === 0) return; // Skip initial state
     const timer = setTimeout(() => {
       const vscode = getVsCodeApi();
-      const builder = useEditorStore.getState().builder;
-      vscode.postMessage({ type: "save", json: builder.toJson() });
+      vscode.postMessage({ type: "save", json: getBuilderJson() });
     }, 300);
     return () => clearTimeout(timer);
-  }, [environment]);
+  }, [version, getBuilderJson]);
 
   return (
     <ReactFlowProvider>

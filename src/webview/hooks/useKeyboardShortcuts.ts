@@ -8,7 +8,8 @@ export function useKeyboardShortcuts() {
   const _removeChip = useEditorStore((s) => s.removeChip);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
-  const environment = useEditorStore((s) => s.environment);
+  const builder = useEditorStore((s) => s.builder);
+  const version = useEditorStore((s) => s.version);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -84,7 +85,7 @@ export function useKeyboardShortcuts() {
       // Arrow keys - Navigate between devices
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
         event.preventDefault();
-        const devices = environment.devices;
+        const devices = Array.from(builder.Devices.values());
         if (devices.length === 0) return;
 
         if (!selectedNodeId) {
@@ -116,7 +117,7 @@ export function useKeyboardShortcuts() {
         setSelectedNode(`device-${devices[nextIndex].id}`);
       }
     },
-    [toggleSidePanel, selectedNodeId, removeDevice, removeNetwork, setSelectedNode, environment],
+    [toggleSidePanel, selectedNodeId, removeDevice, removeNetwork, setSelectedNode, builder, version],
   );
 
   useEffect(() => {

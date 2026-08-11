@@ -1,6 +1,5 @@
-import { Builer, DevicesByPrefabName } from "@stationeers-ic/ic10";
+import { Builer, DevicesByPrefabName, Housing } from "@stationeers-ic/ic10";
 import { create } from "zustand";
-import type { Chip, Device, IC10Environment, Network } from "./types";
 
 export interface NodePosition {
   x: number;
@@ -11,16 +10,12 @@ function createDefaultBuilder(): Builer {
   return Builer.from(JSON.stringify({ version: 1, chips: [], devices: [], networks: [] }));
 }
 
-function rebuildBuilder(builder: Builer): Builer {
-  return Builer.from(builder.toJson());
-}
-
 // Transform environment JSON: replace "file" with "code" for Builder compatibility
 function prepareForBuilder(data: Record<string, unknown>): Record<string, unknown> {
   const chips = ((data.chips as Array<Record<string, unknown>>) || []).map((chip) => {
     const c = { ...chip };
     if (c.file !== undefined) {
-      c.code = ""; // Builder EnvSchema only accepts "code", not "file"
+      c.code = "";
       delete c.file;
     }
     return c;
@@ -32,8 +27,11 @@ interface EditorState {
   // Builder — единственный источник правды
   builder: Builer;
 
-  // Snapshot для React (обновляется после каждой мутации)
-  environment: IC10Environment;
+  // Version counter для React re-render (Zustand не отслеживает мутации Map)
+  version: number;
+
+  // Chip file paths из .ic.json (chipId → filePath)
+  fileNames: Map<number, string>;
 
   // UI state
   activeTab: "chips" | "devices" | "networks";
@@ -43,17 +41,21 @@ interface EditorState {
   // Node positions (persisted per device ID)
   nodePositions: Record<number, NodePosition>;
 
-  // Actions - Environment
+  // Actions - Builder
   setBuilderFromJson: (json: string) => void;
-  setEnvironment: (env: IC10Environment) => void;
-  addChip: (chip: Chip) => void;
-  updateChip: (id: number, updates: Partial<Chip>) => void;
+  getBuilderJson: () => string;
+
+  // Actions - Chips
+  addChip: () => void;
   removeChip: (id: number) => void;
+
+  // Actions - Devices
   addDevice: (catalogItem: { PrefabName: string; connections: string[] }) => void;
-  updateDevice: (id: number, updates: Partial<Device>) => void;
   removeDevice: (id: number) => void;
-  addNetwork: (network: Network) => void;
-  updateNetwork: (id: string, updates: Partial<Network>) => void;
+
+  // Actions - Networks
+  addNetwork: () => void;
+  updateNetwork: (id: string, updates: { id?: string; type?: string }) => void;
   removeNetwork: (id: string) => void;
 
   // Actions - UI
@@ -64,9 +66,6 @@ interface EditorState {
   // Actions - Node Positions
   setNodePosition: (deviceId: number, position: NodePosition) => void;
   setNodePositions: (positions: Record<number, NodePosition>) => void;
-
-  // Computed
-  getNetworkById: (id: string) => Network | undefined;
 }
 
 const defaultBuilder = createDefaultBuilder();
@@ -74,7 +73,8 @@ const defaultBuilder = createDefaultBuilder();
 export const useEditorStore = create<EditorState>((set, get) => ({
   // Initial state
   builder: defaultBuilder,
-  environment: defaultBuilder.toData() as IC10Environment,
+  version: 0,
+  fileNames: new Map(),
   activeTab: "devices",
   sidePanelOpen: true,
   selectedNodeId: null,
@@ -84,131 +84,142 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setBuilderFromJson: (json) =>
     set((state) => {
       const rawData = JSON.parse(json);
+
+      // Extract chip file names before Builder parsing
+      const fileNames = new Map<number, string>();
+      for (const chip of rawData.chips || []) {
+        if (chip.file) {
+          fileNames.set(chip.id, chip.file);
+        }
+      }
+
       const data = prepareForBuilder(rawData);
       const builder = Builer.from(JSON.stringify(data));
-      const environment = builder.toData() as IC10Environment;
+
       // Clean up orphaned nodePositions
-      const deviceIds = new Set(environment.devices.map((d) => d.id));
+      const deviceIds = new Set(builder.Devices.keys());
       const cleanedPositions: Record<number, NodePosition> = {};
       for (const [id, pos] of Object.entries(state.nodePositions)) {
         if (deviceIds.has(Number(id))) {
           cleanedPositions[Number(id)] = pos;
         }
       }
-      return { builder, environment, nodePositions: cleanedPositions };
+      return { builder, fileNames, version: state.version + 1, nodePositions: cleanedPositions };
     }),
 
-  // Backward-compatible: set environment by recreating builder
-  setEnvironment: (env) =>
-    set((state) => {
-      const data = prepareForBuilder(env as unknown as Record<string, unknown>);
-      const builder = Builer.from(JSON.stringify(data));
-      const environment = builder.toData() as IC10Environment;
-      const deviceIds = new Set(environment.devices.map((d) => d.id));
-      const cleanedPositions: Record<number, NodePosition> = {};
-      for (const [id, pos] of Object.entries(state.nodePositions)) {
-        if (deviceIds.has(Number(id))) {
-          cleanedPositions[Number(id)] = pos;
-        }
+  // Get builder JSON for saving (restores file names for chips)
+  getBuilderJson: () => {
+    const { builder, fileNames } = get();
+    const data = builder.toData();
+    // Restore file fields for chips
+    for (const chip of data.chips) {
+      const fileName = fileNames.get(chip.id);
+      if (fileName) {
+        (chip as Record<string, unknown>).file = fileName;
+        delete (chip as Record<string, unknown>).code;
       }
-      return { builder, environment, nodePositions: cleanedPositions };
-    }),
+    }
+    return JSON.stringify(data);
+  },
 
-  addChip: (chip) =>
+  // Add a new chip
+  addChip: () =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
-      data.chips.push(chip);
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
+      const { builder, fileNames } = state;
+      const data = builder.toData();
+      const maxId = data.chips.reduce((max, c) => Math.max(max, c.id), 0);
+      const newId = maxId + 1;
+      data.chips.push({ id: newId, code: "" });
+      const newBuilder = Builer.from(JSON.stringify(data));
+      const newFileNames = new Map(fileNames);
+      newFileNames.set(newId, `chip${newId}.ic10`);
+      return { builder: newBuilder, fileNames: newFileNames, version: state.version + 1 };
     }),
 
-  updateChip: (id, updates) =>
-    set((state) => {
-      const data = state.builder.toData() as IC10Environment;
-      data.chips = data.chips.map((c) => (c.id === id ? { ...c, ...updates } : c));
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
-    }),
-
+  // Remove a chip
   removeChip: (id) =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
+      const { builder, fileNames } = state;
+      const data = builder.toData();
       data.chips = data.chips.filter((c) => c.id !== id);
       // Unlink chip from housing devices
       data.devices = data.devices.map((d) => (d.chip === id ? { ...d, chip: undefined } : d));
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
+      const newBuilder = Builer.from(JSON.stringify(data));
+      const newFileNames = new Map(fileNames);
+      newFileNames.delete(id);
+      return { builder: newBuilder, fileNames: newFileNames, version: state.version + 1 };
     }),
 
+  // Add a device (serialize-rebuild for structural change)
   addDevice: (catalogItem) =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
+      const data = state.builder.toData();
       const maxId = data.devices.reduce((max, d) => Math.max(max, d.id), 0);
       data.devices.push({
         id: maxId + 1,
         PrefabName: catalogItem.PrefabName,
         ports: catalogItem.connections.map((name) => ({ port: name, network: "" })),
       });
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
     }),
 
-  updateDevice: (id, updates) =>
-    set((state) => {
-      const data = state.builder.toData() as IC10Environment;
-      data.devices = data.devices.map((d) => (d.id === id ? { ...d, ...updates } : d));
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
-    }),
-
+  // Remove a device (serialize-rebuild for structural change)
   removeDevice: (id) =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
+      const data = state.builder.toData();
       data.devices = data.devices.filter((d) => d.id !== id);
-      const builder = Builer.from(JSON.stringify(data));
+      const newBuilder = Builer.from(JSON.stringify(data));
       return {
-        builder,
-        environment: builder.toData() as IC10Environment,
+        builder: newBuilder,
+        version: state.version + 1,
         selectedNodeId: state.selectedNodeId === `device-${id}` ? null : state.selectedNodeId,
       };
     }),
 
-  addNetwork: (network) =>
+  // Add a network
+  addNetwork: () =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
-      data.networks.push(network);
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
+      const data = state.builder.toData();
+      const existingIds = data.networks.map((n) => n.id);
+      let newId = "network1";
+      let counter = 1;
+      while (existingIds.includes(newId)) {
+        counter++;
+        newId = `network${counter}`;
+      }
+      data.networks.push({ id: newId, type: "data" });
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
     }),
 
+  // Update network properties (serialize-rebuild)
   updateNetwork: (id, updates) =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
+      const data = state.builder.toData();
       const newId = updates.id;
       data.networks = data.networks.map((n) => (n.id === id ? { ...n, ...updates } : n));
-
-      // If network ID changed, update all device port references
       if (newId && newId !== id) {
         data.devices = data.devices.map((d) => ({
           ...d,
           ports: d.ports.map((p) => (p.network === id ? { ...p, network: newId } : p)),
         }));
       }
-
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
     }),
 
+  // Remove a network (serialize-rebuild for structural change)
   removeNetwork: (id) =>
     set((state) => {
-      const data = state.builder.toData() as IC10Environment;
+      const data = state.builder.toData();
       data.networks = data.networks.filter((n) => n.id !== id);
       data.devices = data.devices.map((d) => ({
         ...d,
         ports: d.ports.filter((p) => p.network !== id),
       }));
-      const builder = Builer.from(JSON.stringify(data));
-      return { builder, environment: builder.toData() as IC10Environment };
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
     }),
 
   // UI actions
@@ -223,9 +234,4 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })),
 
   setNodePositions: (positions) => set({ nodePositions: positions }),
-
-  // Computed helpers
-  getNetworkById: (id) => {
-    return get().environment.networks.find((n) => n.id === id);
-  },
 }));

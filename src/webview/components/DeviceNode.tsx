@@ -1,13 +1,12 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { Housing, type Device as Ic10Device, type DevicePorts } from "@stationeers-ic/ic10";
 import { memo, useEffect, useState } from "react";
 import { getPortColor } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";
-import type { Device } from "../types";
 import "./DeviceNode.css";
-import type { DevicePorts } from "@stationeers-ic/ic10";
 
 interface DeviceNodeData {
-  device: Device;
+  device: Ic10Device;
 }
 
 const imageCache = new Map<string, { loaded: boolean; error: boolean }>();
@@ -120,22 +119,25 @@ function NetworkIndicator({ networks }: { networks: string[] }) {
 
 function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
   const { device } = data;
-  const { getDevice, getDeviceClass } = useDeviceData();
-  const rawData = getDevice(device.PrefabName);
-  const cls = getDeviceClass(device.PrefabName);
+  const { getDevice } = useDeviceData();
+  const rawData = getDevice(device.rawData.PrefabName);
 
   const imageUrl = rawData?.image || null;
-  const title = rawData?.Title || device.PrefabName;
-  const hasChip = rawData?.hasChip || device.chip !== undefined;
-  const fixedPorts = cls.ports;
-  const connectedPorts = device.ports.filter((p) => p.network);
-  const connectedNetworks = connectedPorts.map((p) => p.network);
-  console.debug(rawData);
-  console.debug(device);
+  const title = rawData?.Title || device.rawData.PrefabName;
+  const isHousing = device instanceof Housing;
+  const hasChip = rawData?.hasChip || (isHousing && device.chip !== undefined);
+  const fixedPorts = device.ports;
+
+  // Extract connected networks from DevicePorts iterator
+  const connectedNetworks: string[] = [];
+  for (const entry of device.ports) {
+    connectedNetworks.push(entry.network.id);
+  }
+
   return (
     <div className={`device-node${selected ? " device-node--selected" : ""}`}>
       <DevicePortHandles ports={fixedPorts} />
-      <DeviceImage imageUrl={imageUrl} title={title} fallbackName={device.PrefabName} />
+      <DeviceImage imageUrl={imageUrl} title={title} fallbackName={device.rawData.PrefabName} />
       <DeviceName title={title} />
       <DeviceInfo id={device.id} hasChip={hasChip} />
       <PortInfoTooltip ports={fixedPorts} />

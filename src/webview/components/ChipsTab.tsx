@@ -1,26 +1,22 @@
+import { Housing } from "@stationeers-ic/ic10";
 import { useCallback } from "react";
 import { deviceIdToNodeId } from "../constants";
 import { useEditorStore } from "../store";
 import * as s from "../styles";
 
 export function ChipsTab() {
-  const chips = useEditorStore((s) => s.environment.chips);
+  const builder = useEditorStore((s) => s.builder);
+  const version = useEditorStore((s) => s.version);
+  const fileNames = useEditorStore((s) => s.fileNames);
   const addChip = useEditorStore((s) => s.addChip);
-  const updateChip = useEditorStore((s) => s.updateChip);
   const removeChip = useEditorStore((s) => s.removeChip);
-  const devices = useEditorStore((s) => s.environment.devices);
 
-  const handleAddChip = useCallback(() => {
-    const maxId = chips.reduce((max, c) => Math.max(max, c.id), 0);
-    addChip({
-      id: maxId + 1,
-      file: "",
-    });
-  }, [chips, addChip]);
+  const chips = Array.from(builder.Chips.values());
+  const devices = Array.from(builder.Devices.values());
 
   const getChipDeviceCount = useCallback(
     (chipId: number) => {
-      return devices.filter((d) => d.chip === chipId).length;
+      return devices.filter((d) => d instanceof Housing && d.chip?.id === chipId).length;
     },
     [devices],
   );
@@ -29,7 +25,7 @@ export function ChipsTab() {
     <div>
       <div style={s.sectionHeader}>
         <span style={s.sectionTitle}>Chips ({chips.length})</span>
-        <button type="button" onClick={handleAddChip} style={s.addButton}>
+        <button type="button" onClick={addChip} style={s.addButton}>
           + Add
         </button>
       </div>
@@ -40,6 +36,7 @@ export function ChipsTab() {
         <div style={s.flexColumnGap}>
           {chips.map((chip) => {
             const deviceCount = getChipDeviceCount(chip.id);
+            const fileName = fileNames.get(chip.id) || "";
             return (
               <div key={chip.id} style={s.card}>
                 <div
@@ -70,10 +67,10 @@ export function ChipsTab() {
                   <input
                     id={`chip-file-${chip.id}`}
                     type="text"
-                    value={chip.file || ""}
-                    onChange={(e) => updateChip(chip.id, { file: e.target.value })}
+                    value={fileName}
+                    readOnly
                     placeholder="e.g., main.ic10"
-                    style={s.textInput}
+                    style={{ ...s.textInput, opacity: 0.7 }}
                   />
                 </div>
 
@@ -81,7 +78,7 @@ export function ChipsTab() {
                   <div style={{ marginTop: "8px", fontSize: "10px", color: "var(--vscode-descriptionForeground)" }}>
                     Assigned to:
                     {devices
-                      .filter((d) => d.chip === chip.id)
+                      .filter((d) => d instanceof Housing && d.chip?.id === chip.id)
                       .map((d) => (
                         <button
                           key={d.id}
@@ -96,7 +93,7 @@ export function ChipsTab() {
                           }}
                           onClick={() => useEditorStore.getState().setSelectedNode(deviceIdToNodeId(d.id))}
                         >
-                          {d.PrefabName} (ID: {d.id})
+                          {d.rawData.PrefabName} (ID: {d.id})
                         </button>
                       ))}
                   </div>

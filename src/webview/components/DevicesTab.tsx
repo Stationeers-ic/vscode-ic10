@@ -1,16 +1,19 @@
+import { Housing } from "@stationeers-ic/ic10";
 import { useCallback, useMemo, useState } from "react";
 import { type DeviceType, useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
 import * as s from "../styles";
 
 export function DevicesTab() {
-  const devices = useEditorStore((s) => s.environment.devices);
+  const builder = useEditorStore((s) => s.builder);
+  const version = useEditorStore((s) => s.version);
   const addDevice = useEditorStore((s) => s.addDevice);
   const removeDevice = useEditorStore((s) => s.removeDevice);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
 
   const { allDevices } = useDeviceData();
+  const devices = Array.from(builder.Devices.values());
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showCatalog, setShowCatalog] = useState(false);
@@ -203,6 +206,12 @@ export function DevicesTab() {
         <div style={s.flexColumnGapSmall}>
           {devices.map((device) => {
             const isSelected = selectedNodeId === `device-${device.id}`;
+            const isHousing = device instanceof Housing;
+            const chipId = isHousing ? device.chip?.id : undefined;
+            const connectedNetworks = new Set<string>();
+            for (const entry of device.ports) {
+              connectedNetworks.add(entry.network.id);
+            }
             return (
               <button
                 key={device.id}
@@ -231,15 +240,15 @@ export function DevicesTab() {
                         textOverflow: "ellipsis",
                       }}
                     >
-                      {device.PrefabName}
+                      {device.rawData.PrefabName}
                     </div>
                     <div style={{ fontSize: "10px", color: "var(--vscode-descriptionForeground)" }}>
                       ID: {device.id}
-                      {device.chip !== undefined && ` | Chip: ${device.chip}`}
+                      {chipId !== undefined && ` | Chip: ${chipId}`}
                     </div>
-                    {device.ports.some((p) => p.network) && (
+                    {connectedNetworks.size > 0 && (
                       <div style={{ fontSize: "9px", color: "var(--vscode-terminal-ansiGreen)", marginTop: "2px" }}>
-                        Networks: {[...new Set(device.ports.filter((p) => p.network).map((p) => p.network))].join(", ")}
+                        Networks: {[...connectedNetworks].join(", ")}
                       </div>
                     )}
                   </div>

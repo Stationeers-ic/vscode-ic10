@@ -18,7 +18,6 @@ import {
   type ReactFlowInstance,
   useEdgesState,
   useNodesState,
-  useReactFlow,
 } from "@xyflow/react";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
@@ -45,7 +44,7 @@ interface ContextMenu {
 
 export function Editor() {
   const builder = useEditorStore((s) => s.builder);
-  const _version = useEditorStore((s) => s.version);
+  const version = useEditorStore((s) => s.version);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const nodePositions = useEditorStore((s) => s.nodePositions);
@@ -56,8 +55,8 @@ export function Editor() {
 
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
-  const [_reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
-  const reactFlow = useReactFlow();
+  const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const fitViewCalled = useRef(false);
 
   // Drag state for handle compatibility highlighting
   const [dragSourcePort, setDragSourcePort] = useState<string | null>(null);
@@ -85,19 +84,19 @@ export function Editor() {
   );
 
   // Convert devices to React Flow nodes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialNodes: Node[] = useMemo(() => {
-    const nodes = devices.map((device, index) => ({
+    return devices.map((device, index) => ({
       id: `device-${device.id}`,
       type: "device",
       position: getDefaultPosition(device.id, index),
       data: { device },
       selected: selectedNodeId === `device-${device.id}`,
     }));
-    return nodes;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedNodeId, getDefaultPosition, devices.map]);
+  }, [version, selectedNodeId, nodePositions]);
 
   // Generate edges from port-to-network mappings
+  // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialEdges: Edge[] = useMemo(() => {
     const edges: Edge[] = [];
     const seen = new Set<string>();
@@ -158,19 +157,19 @@ export function Editor() {
     }
 
     return edges;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [builder.toData, builder.Networks.get]);
+  }, [version]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
   useEffect(() => {
     setNodes(initialNodes);
-    // Fit view when nodes first appear (after initial empty state)
-    if (initialNodes.length > 0) {
-      setTimeout(() => reactFlow.fitView({ padding: 0.2 }), 50);
+    // Fit view once when nodes first appear
+    if (initialNodes.length > 0 && !fitViewCalled.current && reactFlowInstance) {
+      fitViewCalled.current = true;
+      setTimeout(() => reactFlowInstance.fitView({ padding: 0.2 }), 100);
     }
-  }, [initialNodes, setNodes, reactFlow]);
+  }, [initialNodes, setNodes, reactFlowInstance]);
 
   useEffect(() => {
     setEdges(initialEdges);

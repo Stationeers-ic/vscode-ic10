@@ -1,4 +1,4 @@
-import { BaseEdge, type EdgeProps, getStraightPath } from "@xyflow/react";
+import { BaseEdge, type EdgeProps, getSmoothStepPath } from "@xyflow/react";
 import { memo, useMemo } from "react";
 import { NETWORK_COLORS, NETWORK_LABELS } from "../constants";
 import { useEditorStore } from "../store";
@@ -9,7 +9,7 @@ interface NetworkEdgeData {
   targetPort?: string;
 }
 
-function NetworkEdgeComponent({ id, sourceX, sourceY, targetX, targetY, data, selected, style }: EdgeProps) {
+function NetworkEdgeComponent({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected, style }: EdgeProps) {
   const networkId = (data as unknown as NetworkEdgeData)?.networkId;
   const network = useEditorStore((s) => s.builder.Networks.get(networkId || ""));
 
@@ -17,11 +17,14 @@ function NetworkEdgeComponent({ id, sourceX, sourceY, targetX, targetY, data, se
   const color = NETWORK_COLORS[networkType] || NETWORK_COLORS.data;
   const label = NETWORK_LABELS[networkType] || networkType;
 
-  const [edgePath, labelX, labelY] = getStraightPath({
+  const [edgePath, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
     targetY,
+    sourcePosition,
+    targetPosition,
+    borderRadius: 8,
   });
 
   const edgeStyle = useMemo(

@@ -1,0 +1,29 @@
+.context-menu {
+  position: fixed;
+  background-color: var(--vscode-editorWidget-background);
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  padding: 4px 0;
+  min-width: 150px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+}
+
+.context-menu__item {
+  width: 100%;
+  padding: 6px 12px;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--vscode-foreground);
+  font-size: 12px;
+}
+
+.context-menu__item:hover {
+  background-color: var(--vscode-list-hoverBackground);
+}
+
+.context-menu__item--danger {
+  color: var(--vscode-errorForeground);
+}

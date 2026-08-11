@@ -2,7 +2,7 @@ import { Housing } from "@stationeers-ic/ic10";
 import { useCallback } from "react";
 import { deviceIdToNodeId } from "../constants";
 import { useEditorStore } from "../store";
-import * as s from "../styles";
+import "./ChipsTab.css";
 
 export function ChipsTab() {
   const builder = useEditorStore((s) => s.builder);
@@ -23,45 +23,38 @@ export function ChipsTab() {
 
   return (
     <div>
-      <div style={s.sectionHeader}>
-        <span style={s.sectionTitle}>Chips ({chips.length})</span>
-        <button type="button" onClick={addChip} style={s.addButton}>
+      <div className="chips-tab__header">
+        <span className="chips-tab__header-title">Chips ({chips.length})</span>
+        <button type="button" onClick={addChip} className="btn-add">
           + Add
         </button>
       </div>
 
       {chips.length === 0 ? (
-        <div style={s.emptyState}>No chips configured. Click "Add" to create one.</div>
+        <div className="chips-tab__empty">No chips configured. Click "Add" to create one.</div>
       ) : (
-        <div style={s.flexColumnGap}>
+        <div className="flex-col-gap">
           {chips.map((chip) => {
             const deviceCount = getChipDeviceCount(chip.id);
             const fileName = fileNames.get(chip.id) || "";
             return (
-              <div key={chip.id} style={s.card}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "8px",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ ...s.sectionTitle, fontSize: "12px" }}>Chip #{chip.id}</span>
+              <div key={chip.id} className="chips-tab__card">
+                <div className="chips-tab__card-header">
+                  <div className="chips-tab__card-header-left">
+                    <span className="chips-tab__card-id">Chip #{chip.id}</span>
                     {deviceCount > 0 && (
-                      <span style={s.badge}>
+                      <span className="badge">
                         {deviceCount} device{deviceCount !== 1 ? "s" : ""}
                       </span>
                     )}
                   </div>
-                  <button type="button" onClick={() => removeChip(chip.id)} style={s.deleteButton} title="Remove chip">
+                  <button type="button" onClick={() => removeChip(chip.id)} className="btn-delete" title="Remove chip">
                     ✕
                   </button>
                 </div>
 
-                <div style={s.flexColumnGapSmall}>
-                  <label htmlFor={`chip-file-${chip.id}`} style={s.label}>
+                <div className="chips-tab__card-fields">
+                  <label htmlFor={`chip-file-${chip.id}`} className="chips-tab__field-label">
                     File path:
                   </label>
                   <input
@@ -70,12 +63,13 @@ export function ChipsTab() {
                     value={fileName}
                     readOnly
                     placeholder="e.g., main.ic10"
-                    style={{ ...s.textInput, opacity: 0.7 }}
+                    className="text-input"
+                    style={{ opacity: 0.7 }}
                   />
                 </div>
 
                 {deviceCount > 0 && (
-                  <div style={{ marginTop: "8px", fontSize: "10px", color: "var(--vscode-descriptionForeground)" }}>
+                  <div className="chips-tab__assigned">
                     Assigned to:
                     {devices
                       .filter((d) => d instanceof Housing && d.chip?.id === chip.id)
@@ -83,14 +77,7 @@ export function ChipsTab() {
                         <button
                           key={d.id}
                           type="button"
-                          style={{
-                            ...s.iconButton,
-                            padding: "2px 4px",
-                            marginTop: "2px",
-                            fontSize: "10px",
-                            backgroundColor: "var(--vscode-editorWidget-background)",
-                            textAlign: "left",
-                          }}
+                          className="chips-tab__assigned-btn"
                           onClick={() => useEditorStore.getState().setSelectedNode(deviceIdToNodeId(d.id))}
                         >
                           {d.rawData.PrefabName} (ID: {d.id})

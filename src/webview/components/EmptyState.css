@@ -1,0 +1,25 @@
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--vscode-descriptionForeground);
+  pointer-events: none;
+}
+
+.empty-state__icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.3;
+}
+
+.empty-state__title {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--vscode-foreground);
+}
+
+.empty-state__description {
+  font-size: 12px;
+}

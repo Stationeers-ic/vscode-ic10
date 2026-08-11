@@ -1,0 +1,91 @@
+.device-catalog {
+  padding: 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background-color: var(--vscode-editor-background);
+  margin-bottom: 12px;
+}
+
+.device-catalog__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.device-catalog__tag-btn {
+  padding: 2px 6px;
+  background-color: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.device-catalog__tag-btn--active {
+  background-color: var(--vscode-focusBorder);
+  color: #fff;
+}
+
+.device-catalog__list {
+  max-height: 300px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.device-catalog__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background-color: transparent;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 2px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 11px;
+  color: var(--vscode-foreground);
+  transition: background-color 0.15s;
+}
+
+.device-catalog__item:hover {
+  background-color: var(--vscode-list-hoverBackground);
+}
+
+.device-catalog__item-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.device-catalog__item-info {
+  flex: 1;
+  overflow: hidden;
+}
+
+.device-catalog__item-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-catalog__item-prefab {
+  font-size: 9px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.device-catalog__empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.device-catalog__chip-badge {
+  font-size: 8px;
+  padding: 2px 4px;
+}

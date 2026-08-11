@@ -1,0 +1,100 @@
+.panel {
+  height: 100%;
+  border-left: 1px solid var(--vscode-widget-border);
+  background-color: var(--vscode-editorWidget-background);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+}
+
+.panel__header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel__title {
+  font-weight: 600;
+}
+
+.panel__content {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+}
+
+.panel__icon-btn {
+  background: none;
+  border: none;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  padding: 4px;
+  font-size: 14px;
+}
+
+/* Network details */
+.network-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.network-details__field-label {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.network-details__type-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.network-details__type-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.network-details__devices-header {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.network-details__device-btn {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background-color: var(--vscode-editor-background);
+  cursor: pointer;
+  text-align: left;
+  color: var(--vscode-foreground);
+  font-size: 11px;
+}
+
+.network-details__device-btn:hover {
+  background-color: var(--vscode-list-hoverBackground);
+}
+
+.network-details__device-name {
+  font-weight: 600;
+}
+
+.network-details__device-id {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}

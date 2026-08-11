@@ -24,8 +24,11 @@ import "@xyflow/react/dist/style.css";
 import { DevicePorts } from "@stationeers-ic/ic10";
 import { parseDeviceId } from "../constants";
 import { useEditorStore } from "../store";
+import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { DeviceNode } from "./DeviceNode";
+import { EmptyState } from "./EmptyState";
 import { NetworkEdge } from "./NetworkEdge";
+import "./Editor.css";
 
 const nodeTypes: NodeTypes = {
   device: DeviceNode,
@@ -34,13 +37,6 @@ const nodeTypes: NodeTypes = {
 const edgeTypes: EdgeTypes = {
   network: NetworkEdge,
 };
-
-interface ContextMenu {
-  x: number;
-  y: number;
-  type: "node" | "edge" | "pane";
-  id?: string;
-}
 
 export function Editor() {
   const builder = useEditorStore((s) => s.builder);
@@ -53,18 +49,16 @@ export function Editor() {
   const connectPorts = useEditorStore((s) => s.connectPorts);
   const disconnectEdge = useEditorStore((s) => s.disconnectEdge);
 
-  const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuItem | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
   const fitViewCalled = useRef(false);
 
-  // Drag state for handle compatibility highlighting
   const [dragSourcePort, setDragSourcePort] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const devices = Array.from(builder.Devices.values());
 
-  // Calculate default position for a device
   const getDefaultPosition = useCallback(
     (deviceId: number, _index: number) => {
       if (nodePositions[deviceId]) {
@@ -83,7 +77,6 @@ export function Editor() {
     [nodePositions, devices],
   );
 
-  // Convert devices to React Flow nodes
   // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialNodes: Node[] = useMemo(() => {
     return devices.map((device, index) => ({
@@ -95,7 +88,6 @@ export function Editor() {
     }));
   }, [version, selectedNodeId, nodePositions]);
 
-  // Generate edges from port-to-network mappings
   // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialEdges: Edge[] = useMemo(() => {
     const edges: Edge[] = [];
@@ -110,14 +102,12 @@ export function Editor() {
         const networkId = portEntry.network;
         const sourcePort = resolvePortName(portEntry.port, deviceData.id, builder);
 
-        // Find all other devices on this network
         const network = builder.Networks.get(networkId);
         if (!network) continue;
 
         for (const otherDevice of network.devices) {
           if (otherDevice.id === deviceData.id) continue;
 
-          // Find the other device's port on this network
           const otherDeviceData = data.devices.find((d) => d.id === otherDevice.id);
           if (!otherDeviceData?.ports) continue;
 
@@ -125,7 +115,6 @@ export function Editor() {
             if (otherPortEntry.network !== networkId) continue;
             const targetPort = resolvePortName(otherPortEntry.port, otherDevice.id, builder);
 
-            // Create unique key for this edge (order-independent)
             const minId = Math.min(deviceData.id, otherDevice.id);
             const maxId = Math.max(deviceData.id, otherDevice.id);
             const portKey =
@@ -163,7 +152,6 @@ export function Editor() {
 
   useEffect(() => {
     setNodes(initialNodes);
-    // Fit view once when nodes first appear
     if (initialNodes.length > 0 && !fitViewCalled.current && reactFlowInstance) {
       fitViewCalled.current = true;
       setTimeout(() => reactFlowInstance.fitView({ padding: 0.2 }), 100);
@@ -174,7 +162,6 @@ export function Editor() {
     setEdges(initialEdges);
   }, [initialEdges, setEdges]);
 
-  // Handle node position changes (drag) - persist to store
   const handleNodesChange: OnNodesChange = useCallback(
     (changes) => {
       onNodesChange(changes);
@@ -198,7 +185,6 @@ export function Editor() {
     [onEdgesChange],
   );
 
-  // Connection handlers
   const handleConnectStart: OnConnectStart = useCallback((_event, params) => {
     const portName = params.handleId;
     if (portName) {
@@ -219,7 +205,6 @@ export function Editor() {
 
       if (sourceDeviceId === null || targetDeviceId === null || !sourcePort || !targetPort) return;
 
-      // Validate compatibility
       const sourceTypes = DevicePorts.getPortTypes(sourcePort as any);
       const targetTypes = DevicePorts.getPortTypes(targetPort as any);
       const isCompatible = sourceTypes.some((t) => targetTypes.includes(t));
@@ -236,7 +221,6 @@ export function Editor() {
     setDragSourcePort(null);
   }, []);
 
-  // Check if a handle is compatible with the current drag source
   const isHandleCompatible = useCallback(
     (portName: string): boolean => {
       if (!dragSourcePort) return true;
@@ -247,7 +231,6 @@ export function Editor() {
     [dragSourcePort],
   );
 
-  // Apply drag state to handles via DOM
   useEffect(() => {
     if (!isDragging) return;
 
@@ -310,14 +293,6 @@ export function Editor() {
     event.preventDefault();
   }, []);
 
-  useEffect(() => {
-    const handleClick = () => setContextMenu(null);
-    if (contextMenu) {
-      window.addEventListener("click", handleClick);
-      return () => window.removeEventListener("click", handleClick);
-    }
-  }, [contextMenu]);
-
   const handleDeleteNode = useCallback(() => {
     if (contextMenu?.id?.startsWith("device-")) {
       const deviceId = Number.parseInt(contextMenu.id.replace("device-", ""), 10);
@@ -354,7 +329,7 @@ export function Editor() {
   }, [contextMenu, setSelectedNode]);
 
   return (
-    <div ref={reactFlowWrapper as RefObject<HTMLDivElement>} style={{ flex: 1, height: "100%", position: "relative" }}>
+    <div ref={reactFlowWrapper as RefObject<HTMLDivElement>} className="editor">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -405,128 +380,24 @@ export function Editor() {
         <Background variant={BackgroundVariant.Dots} gap={15} size={1} color="var(--vscode-widget-border)" />
       </ReactFlow>
 
-      {/* Context Menu */}
       {contextMenu && (
-        <div
-          style={{
-            position: "fixed",
-            left: contextMenu.x,
-            top: contextMenu.y,
-            backgroundColor: "var(--vscode-editorWidget-background)",
-            border: "1px solid var(--vscode-widget-border)",
-            borderRadius: "4px",
-            padding: "4px 0",
-            minWidth: "150px",
-            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.3)",
-            zIndex: 1000,
-          }}
-        >
-          {contextMenu.type === "node" && (
-            <>
-              <button
-                type="button"
-                onClick={handleSelectNode}
-                style={{
-                  width: "100%",
-                  padding: "6px 12px",
-                  background: "none",
-                  border: "none",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  color: "var(--vscode-foreground)",
-                  fontSize: "12px",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--vscode-list-hoverBackground)")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-              >
-                Edit Properties
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteNode}
-                style={{
-                  width: "100%",
-                  padding: "6px 12px",
-                  background: "none",
-                  border: "none",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  color: "var(--vscode-errorForeground)",
-                  fontSize: "12px",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--vscode-list-hoverBackground)")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-              >
-                Delete Device
-              </button>
-            </>
-          )}
-          {contextMenu.type === "edge" && (
-            <>
-              <button
-                type="button"
-                onClick={handleSelectNode}
-                style={{
-                  width: "100%",
-                  padding: "6px 12px",
-                  background: "none",
-                  border: "none",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  color: "var(--vscode-foreground)",
-                  fontSize: "12px",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--vscode-list-hoverBackground)")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-              >
-                Edit Network
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteEdge}
-                style={{
-                  width: "100%",
-                  padding: "6px 12px",
-                  background: "none",
-                  border: "none",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  color: "var(--vscode-errorForeground)",
-                  fontSize: "12px",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--vscode-list-hoverBackground)")}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-              >
-                Disconnect
-              </button>
-            </>
-          )}
-        </div>
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          type={contextMenu.type}
+          onSelect={handleSelectNode}
+          onDelete={contextMenu.type === "node" ? handleDeleteNode : handleDeleteEdge}
+          onClose={() => setContextMenu(null)}
+        />
       )}
 
-      {/* Empty state */}
       {builder.Devices.size === 0 && (
-        <div
-          style={{
-            position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            textAlign: "center",
-            color: "var(--vscode-descriptionForeground)",
-            pointerEvents: "none",
-          }}
-        >
-          <div style={{ fontSize: "48px", marginBottom: "16px", opacity: 0.3 }}> </div>
-          <div style={{ fontSize: "16px", marginBottom: "8px" }}>No devices added</div>
-          <div style={{ fontSize: "12px" }}>Click "+ Add" in the Devices tab to add devices</div>
-        </div>
+        <EmptyState icon=" " title="No devices added" description='Click "+ Add" in the Devices tab to add devices' />
       )}
     </div>
   );
 }
 
-// Helper: resolve "default" port name to actual port name using the builder
 function resolvePortName(portName: string, deviceId: number, builder: import("@stationeers-ic/ic10").Builer): string {
   if (portName !== "default") return portName;
   const device = builder.Devices.get(deviceId);

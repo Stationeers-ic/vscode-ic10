@@ -1,0 +1,152 @@
+.property-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.property-editor__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--vscode-widget-border);
+}
+
+.property-editor__header-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background-color: var(--vscode-editor-background);
+  border-radius: 4px;
+  padding: 4px;
+}
+
+.property-editor__header-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.property-editor__header-subtitle {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.property-editor__header-stats {
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+  margin-top: 2px;
+}
+
+.property-editor__tabs {
+  display: flex;
+  border-bottom: 1px solid var(--vscode-widget-border);
+}
+
+.property-editor__tab {
+  flex: 1;
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.property-editor__tab--active {
+  background: var(--vscode-tab-activeBackground);
+  border-bottom: 2px solid var(--vscode-focusBorder);
+  color: var(--vscode-tab-activeForeground);
+  font-weight: 600;
+}
+
+.property-editor__content {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+}
+
+.property-editor__footer {
+  padding: 8px 12px;
+  border-top: 1px solid var(--vscode-widget-border);
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* Tab content shared */
+.tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tab-content__hint {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  margin-bottom: 8px;
+}
+
+.tab-content__empty {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+  text-align: center;
+  padding: 20px;
+}
+
+/* Property/item card */
+.prop-card {
+  padding: 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background-color: var(--vscode-editor-background);
+}
+
+.prop-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.prop-card__name {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.prop-card__meta {
+  font-size: 9px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.prop-card__badge {
+  font-size: 9px;
+  padding: 1px 4px;
+  background-color: var(--vscode-terminal-ansiGreen);
+  color: #fff;
+  border-radius: 2px;
+}
+
+.prop-card--readonly {
+  opacity: 0.6;
+}
+
+.prop-card__number-input {
+  width: 100%;
+  padding: 4px 8px;
+  background-color: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border);
+  border-radius: 2px;
+  font-size: 11px;
+}
+
+.prop-card__number-input:disabled {
+  opacity: 0.5;
+}
+
+.slot-card__info {
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+  margin-top: 2px;
+}

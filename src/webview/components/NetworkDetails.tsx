@@ -1,0 +1,96 @@
+import { NETWORK_TYPES } from "../constants";
+import { useEditorStore } from "../store";
+import "./SidePanel.css";
+
+interface NetworkDetailsProps {
+  networkId: string;
+}
+
+export function NetworkDetails({ networkId }: NetworkDetailsProps) {
+  const builder = useEditorStore((s) => s.builder);
+  const _version = useEditorStore((s) => s.version);
+  const updateNetwork = useEditorStore((s) => s.updateNetwork);
+  const removeNetwork = useEditorStore((s) => s.removeNetwork);
+
+  const network = builder.Networks.get(networkId);
+  const connectedDevices = network ? Array.from(network.devices) : [];
+
+  if (!network) {
+    return <div style={{ color: "var(--vscode-descriptionForeground)" }}>Network not found</div>;
+  }
+
+  const typeInfo = NETWORK_TYPES.find((t) => t.value === network.type) || NETWORK_TYPES[0];
+
+  return (
+    <div className="network-details">
+      <div>
+        <label htmlFor="network-id" className="network-details__field-label">
+          Network ID:
+        </label>
+        <input
+          id="network-id"
+          type="text"
+          value={network.id}
+          onChange={(e) => updateNetwork(network.id, { id: e.target.value })}
+          className="text-input"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="network-type" className="network-details__field-label">
+          Type:
+        </label>
+        <div className="network-details__type-row">
+          <div className="network-details__type-dot" style={{ backgroundColor: typeInfo.color }} />
+          <select
+            id="network-type"
+            value={network.type}
+            onChange={(e) => updateNetwork(network.id, { type: e.target.value })}
+            className="select-input"
+            style={{ flex: 1 }}
+          >
+            {NETWORK_TYPES.map((type) => (
+              <option key={type.value} value={type.value}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <span className="network-details__devices-header">Connected Devices ({connectedDevices.length}):</span>
+        {connectedDevices.length === 0 ? (
+          <div className="network-details__field-label" style={{ padding: "8px" }}>
+            No devices connected
+          </div>
+        ) : (
+          <div className="flex-col-gap-sm">
+            {connectedDevices.map((device) => (
+              <button
+                key={device.id}
+                type="button"
+                className="network-details__device-btn"
+                onClick={() => useEditorStore.getState().setSelectedNode(`device-${device.id}`)}
+              >
+                <div className="network-details__device-name">{device.rawData.PrefabName}</div>
+                <div className="network-details__device-id">ID: {device.id}</div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="btn-danger"
+        onClick={() => {
+          removeNetwork(network.id);
+          useEditorStore.getState().setSelectedNode(null);
+        }}
+      >
+        Delete Network
+      </button>
+    </div>
+  );
+}

@@ -9,7 +9,18 @@ interface NetworkEdgeData {
   targetPort?: string;
 }
 
-function NetworkEdgeComponent({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected, style }: EdgeProps) {
+function NetworkEdgeComponent({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+  sourcePosition,
+  targetPosition,
+  data,
+  selected,
+  style,
+}: EdgeProps) {
   const networkId = (data as unknown as NetworkEdgeData)?.networkId;
   const network = useEditorStore((s) => s.builder.Networks.get(networkId || ""));
 

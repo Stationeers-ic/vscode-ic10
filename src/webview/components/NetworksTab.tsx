@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
-import * as s from "../styles";
+import "./NetworksTab.css";
 
 export function NetworksTab() {
   const builder = useEditorStore((s) => s.builder);
@@ -22,17 +22,17 @@ export function NetworksTab() {
 
   return (
     <div>
-      <div style={s.sectionHeader}>
-        <span style={s.sectionTitle}>Networks ({networks.length})</span>
-        <button type="button" onClick={addNetwork} style={s.addButton}>
+      <div className="networks-tab__header">
+        <span className="networks-tab__header-title">Networks ({networks.length})</span>
+        <button type="button" onClick={addNetwork} className="btn-add">
           + Add
         </button>
       </div>
 
       {networks.length === 0 ? (
-        <div style={s.emptyState}>No networks configured. Click "Add" to create one.</div>
+        <div className="networks-tab__empty">No networks configured. Click "Add" to create one.</div>
       ) : (
-        <div style={s.flexColumnGapSmall}>
+        <div className="flex-col-gap-sm">
           {networks.map((network) => {
             const typeInfo = NETWORK_TYPES.find((t) => t.value === network.type) || NETWORK_TYPES[0];
             const deviceCount = network.devices.size;
@@ -43,34 +43,18 @@ export function NetworksTab() {
                 key={network.id}
                 type="button"
                 onClick={() => handleNetworkClick(network.id)}
-                style={isSelected ? s.listItemSelected : s.listItem}
-                onMouseEnter={(e) => {
-                  if (!isSelected) {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = "var(--vscode-list-hoverBackground)";
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isSelected) {
-                    (e.currentTarget as HTMLElement).style.backgroundColor = "var(--vscode-editor-background)";
-                  }
-                }}
+                className={`networks-tab__item${isSelected ? " networks-tab__item--selected" : ""}`}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <div style={{ flex: 1, overflow: "hidden" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
-                      <div
-                        style={{
-                          width: "10px",
-                          height: "10px",
-                          borderRadius: "50%",
-                          backgroundColor: typeInfo.color,
-                          flexShrink: 0,
-                        }}
-                      />
-                      <span style={{ ...s.sectionTitle, fontSize: "12px" }}>{network.id}</span>
-                      <span style={{ ...s.badge, backgroundColor: typeInfo.color }}>{typeInfo.label}</span>
+                <div className="networks-tab__item-content">
+                  <div className="networks-tab__item-info">
+                    <div className="networks-tab__item-header">
+                      <div className="networks-tab__item-dot" style={{ backgroundColor: typeInfo.color }} />
+                      <span className="networks-tab__item-id">{network.id}</span>
+                      <span className="badge" style={{ backgroundColor: typeInfo.color }}>
+                        {typeInfo.label}
+                      </span>
                     </div>
-                    <div style={{ fontSize: "10px", color: "var(--vscode-descriptionForeground)" }}>
+                    <div className="networks-tab__item-count">
                       {deviceCount} device{deviceCount !== 1 ? "s" : ""} connected
                     </div>
                   </div>
@@ -80,7 +64,7 @@ export function NetworksTab() {
                       e.stopPropagation();
                       removeNetwork(network.id);
                     }}
-                    style={s.deleteButton}
+                    className="btn-delete"
                     title="Remove network"
                   >
                     ✕

@@ -1,0 +1,70 @@
+.devices-tab__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.devices-tab__header-title {
+  font-weight: 600;
+}
+
+.devices-tab__empty {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  text-align: center;
+  padding: 20px;
+}
+
+.devices-tab__item {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background-color: var(--vscode-editor-background);
+  cursor: pointer;
+  transition: background-color 0.15s;
+  text-align: left;
+  color: var(--vscode-foreground);
+  font-size: inherit;
+}
+
+.devices-tab__item:hover {
+  background-color: var(--vscode-list-hoverBackground);
+}
+
+.devices-tab__item--selected {
+  border: 1px solid var(--vscode-focusBorder);
+  background-color: var(--vscode-list-activeSelectionBackground);
+}
+
+.devices-tab__item-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.devices-tab__item-info {
+  flex: 1;
+  overflow: hidden;
+}
+
+.devices-tab__item-name {
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.devices-tab__item-meta {
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.devices-tab__item-networks {
+  font-size: 9px;
+  color: var(--vscode-terminal-ansiGreen);
+  margin-top: 2px;
+}

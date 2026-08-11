@@ -1,0 +1,75 @@
+.chips-tab__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.chips-tab__header-title {
+  font-weight: 600;
+}
+
+.chips-tab__empty {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+  text-align: center;
+  padding: 20px;
+}
+
+.chips-tab__card {
+  padding: 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background-color: var(--vscode-editor-background);
+}
+
+.chips-tab__card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.chips-tab__card-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chips-tab__card-id {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.chips-tab__card-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chips-tab__field-label {
+  font-size: 11px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.chips-tab__assigned {
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.chips-tab__assigned-btn {
+  display: inline-block;
+  padding: 2px 4px;
+  margin-top: 2px;
+  font-size: 10px;
+  background-color: var(--vscode-editorWidget-background);
+  text-align: left;
+  border: none;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+}
+
+.chips-tab__assigned-btn:hover {
+  background-color: var(--vscode-list-hoverBackground);
+}

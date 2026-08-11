@@ -1,0 +1,23 @@
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--vscode-widget-border);
+}
+
+.tab-bar__tab {
+  flex: 1;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--vscode-foreground);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.tab-bar__tab--active {
+  background: var(--vscode-tab-activeBackground);
+  border-bottom: 2px solid var(--vscode-focusBorder);
+  color: var(--vscode-tab-activeForeground);
+  font-weight: 600;
+}

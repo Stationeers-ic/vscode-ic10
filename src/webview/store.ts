@@ -22,7 +22,10 @@ function getCompatibleNetworkType(portA: string, portB: string): NetworkType | n
 
 // Remove networks with 1 or fewer devices and clean up connectionOrder
 function cleanupEmptyNetworks(
-  data: { networks: Array<{ id: string; type: string }>; devices: Array<{ id: number; ports?: Array<{ port: string; network: string }> }> },
+  data: {
+    networks: Array<{ id: string; type: string }>;
+    devices: Array<{ id: number; ports?: Array<{ port: string; network: string }> }>;
+  },
   connectionOrder: ConnectionOrderEntry,
 ): void {
   const devicesByNetwork = new Map<string, Set<number>>();
@@ -30,7 +33,7 @@ function cleanupEmptyNetworks(
     if (!device.ports) continue;
     for (const p of device.ports) {
       if (!devicesByNetwork.has(p.network)) devicesByNetwork.set(p.network, new Set());
-      devicesByNetwork.get(p.network)!.add(device.id);
+      devicesByNetwork.get(p.network)?.add(device.id);
     }
   }
 
@@ -56,11 +59,7 @@ function cleanupEmptyNetworks(
 }
 
 // Get device order timestamp (lower = earlier = first)
-function getDeviceOrder(
-  deviceId: number,
-  networkId: string,
-  connectionOrder: ConnectionOrderEntry,
-): number {
+function _getDeviceOrder(deviceId: number, networkId: string, connectionOrder: ConnectionOrderEntry): number {
   return connectionOrder[networkId]?.[deviceId] ?? Infinity;
 }
 
@@ -546,7 +545,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           const hasSourceNet = device.ports.some((p) => p.network === sourceNetworkId);
           if (!hasSourceNet) continue;
 
-          device.ports = device.ports.map((p) => (p.network === sourceNetworkId ? { ...p, network: targetNetworkId } : p));
+          device.ports = device.ports.map((p) =>
+            p.network === sourceNetworkId ? { ...p, network: targetNetworkId } : p,
+          );
           console.log("[connectPorts] Moved device", device.id, "from", sourceNetworkId, "to", targetNetworkId);
         }
 

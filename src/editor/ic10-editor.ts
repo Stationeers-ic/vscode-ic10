@@ -67,7 +67,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     // Set webview options
     webviewPanel.webview.options = {
       enableScripts: true,
-      localResourceRoots: [vscode.Uri.joinPath(vscode.Uri.file(path.resolve(__dirname, "../..")), "out", "webview")],
+      localResourceRoots: [vscode.Uri.joinPath(IC10CustomEditorProvider.extensionUri, "out", "webview")],
     };
 
     // Set webview HTML

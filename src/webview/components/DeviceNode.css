@@ -21,12 +21,13 @@
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
 }
 
-/* Handle side containers — distribute handles evenly along each edge */
+/* Handle side containers — distribute handles evenly from center */
 .device-node__handle-side {
   position: absolute;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   pointer-events: none;
+  gap: 12px;
 }
 
 .device-node__handle-side--top {
@@ -55,6 +56,24 @@
   top: 8px;
   bottom: 8px;
   flex-direction: column;
+}
+
+/* Override React Flow's absolute positioning for handles inside side containers */
+.device-node__handle-side .react-flow__handle {
+  position: static;
+  margin: 0;
+}
+
+/* Neutralize React Flow's per-side positioning classes */
+.device-node__handle-side .react-flow__handle-top,
+.device-node__handle-side .react-flow__handle-bottom,
+.device-node__handle-side .react-flow__handle-left,
+.device-node__handle-side .react-flow__handle-right {
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
 }
 
 /* Port handles */

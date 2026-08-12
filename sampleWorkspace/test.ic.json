@@ -47,16 +47,16 @@
       "name": "StructureAdvancedFurnace",
       "ports": [
         {
+          "port": "Chute Output",
+          "network": "network4"
+        },
+        {
           "port": "Data Input",
           "network": "network1"
         },
         {
           "port": "Power Input",
           "network": "network2"
-        },
-        {
-          "port": "Pipe Input",
-          "network": "network3"
         }
       ]
     },
@@ -66,8 +66,8 @@
       "name": "StructureAdvancedFurnace",
       "ports": [
         {
-          "port": "Pipe Output",
-          "network": "network3"
+          "port": "Chute Output",
+          "network": "network4"
         }
       ]
     }
@@ -82,9 +82,9 @@
       "type": "data"
     },
     {
-      "id": "network3",
-      "type": "pipe"
+      "id": "network4",
+      "type": "chute"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjMzMCwieSI6LTE1fSwiMiI6eyJ4IjotMjU1LCJ5IjowfSwiMyI6eyJ4IjozMCwieSI6MH0sIjQiOnsieCI6LTQ1LCJ5IjoxOTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsyIjp7IjEiOjE3ODY1MjYwNzg2NDgsIjIiOjE3ODY1MjU0ODQwMDMsIjMiOjE3ODY1MjU0OTg0NTd9LCJuZXR3b3JrMSI6eyIxIjoxNzg2NTI1NTAzMTA3LCIyIjoxNzg2NTI1NTA1NzcwLCIzIjoxNzg2NTI1NTAzMTA2fX19fQ=="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjMzMCwieSI6LTE1fSwiMiI6eyJ4IjotMjQwLCJ5IjowfSwiMyI6eyJ4IjoxNSwieSI6MH0sIjQiOnsieCI6MTUsInkiOjE2NX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazIiOnsiMSI6MTc4NjUyNjA3ODY0OCwiMiI6MTc4NjUyNTQ4NDAwMywiMyI6MTc4NjUyNTQ5ODQ1N30sIm5ldHdvcmsxIjp7IjEiOjE3ODY1MjU1MDMxMDcsIjIiOjE3ODY1MjU1MDU3NzAsIjMiOjE3ODY1MjU1MDMxMDZ9LCJuZXR3b3JrNCI6eyIzIjoxNzg2NTI2NDUzMjQwLCI0IjoxNzg2NTI2NDUzMjQxfX19fQ=="
 }

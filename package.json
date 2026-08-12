@@ -4,6 +4,10 @@
   "description": "Syntax highlighting, linting, debugging and snippets for Stationeers IC10",
   "version": "3.0.0",
   "publisher": "Traineratwot",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Stationeers-ic/vscode-ic10"
+  },
   "icon": "images/logo.png",
   "engines": {
     "vscode": "^1.125.0"

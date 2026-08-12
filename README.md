@@ -3,7 +3,7 @@
 <!-- [![CI](https://github.com/Stationeers-ic/vscode-ic10/actions/workflows/ci.yml/badge.svg)](https://github.com/Stationeers-ic/vscode-ic10/actions/workflows/ci.yml) -->
 [![Version](https://img.shields.io/visual-studio-marketplace/v/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 Full IDE support for the **IC10 programming language** used in [Stationeers](https://store.steampowered.com/app/544550/Stationeers/). Write, lint, debug, and visually design your IC10 programs directly in VS Code.
 
@@ -280,4 +280,4 @@ npm run open
 
 ## License
 
-MIT
+GNU General Public License v3.0 — commercial use allowed, modifications must be published under the same license.

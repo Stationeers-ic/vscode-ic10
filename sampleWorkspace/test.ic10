@@ -1,5 +1,4 @@
-
-	define a111 5
+define a111 5
 	push 1
 
 j 0

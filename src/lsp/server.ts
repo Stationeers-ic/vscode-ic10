@@ -328,6 +328,7 @@ connection.onRequest("textDocument/semanticTokens/full", async (params) => {
 async function validate(document: TextDocument): Promise<void> {
   const text = document.getText();
   const diagnostics: Diagnostic[] = [];
+  const approximateErrors: Array<{ line: number; message: string; severity: string; code: string }> = [];
 
   try {
     const analysis = await analyzeCode(text, vscodeLocale);
@@ -341,21 +342,35 @@ async function validate(document: TextDocument): Promise<void> {
         severity = 4;
       }
 
-      const startChar = error.start || 0;
-      let endChar = error.length ? startChar + error.length : Number.MAX_SAFE_INTEGER;
-      if (startChar === 0 && (!error.length || error.length === 0)) {
-        endChar = Number.MAX_SAFE_INTEGER;
-      }
+      const hasExactRange = error.start !== undefined && error.start > 0 && error.length !== undefined && error.length > 0;
 
-      diagnostics.push({
-        severity,
-        range: {
-          start: { line: error.line, character: startChar },
-          end: { line: error.line, character: endChar },
-        },
-        message: error.message,
-        source: "ic10",
-        code: error.code || undefined,
+      if (hasExactRange) {
+        const startChar = error.start;
+        const endChar = startChar + error.length;
+        diagnostics.push({
+          severity,
+          range: {
+            start: { line: error.line, character: startChar },
+            end: { line: error.line, character: endChar },
+          },
+          message: error.message,
+          source: "ic10",
+          code: error.code || undefined,
+        });
+      } else {
+        approximateErrors.push({
+          line: error.line,
+          message: error.message,
+          severity: error.severity || "error",
+          code: error.code || "",
+        });
+      }
+    }
+
+    if (approximateErrors.length > 0) {
+      connection.sendNotification("ic10/approximateErrors", {
+        uri: document.uri,
+        errors: approximateErrors,
       });
     }
   } catch (e) {

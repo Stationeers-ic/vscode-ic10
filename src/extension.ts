@@ -19,6 +19,9 @@ let client: LanguageClient;
 // Status bar item
 let statusBarItem: vscode.StatusBarItem;
 
+// Output channel for approximate errors
+let warningsChannel: vscode.OutputChannel;
+
 // Default environment template
 function generateEnvironmentTemplate(icFilePath: string): object {
   const icFileName = path.basename(icFilePath, path.extname(icFilePath));
@@ -75,6 +78,17 @@ export function activate(context: vscode.ExtensionContext) {
   // Create and start language client
   client = new LanguageClient("ic10LanguageServer", "IC10 Language Server", serverOptions, clientOptions);
   client.start();
+
+  // Create output channel for approximate errors (no exact position)
+  warningsChannel = vscode.window.createOutputChannel("IC10 Warnings");
+  client.onNotification("ic10/approximateErrors", (params: { uri: string; errors: Array<{ line: number; message: string; severity: string; code: string }> }) => {
+    const fileName = params.uri.split("/").pop() || params.uri;
+    for (const error of params.errors) {
+      const prefix = error.severity === "error" ? "Error" : error.severity === "warning" ? "Warning" : "Info";
+      warningsChannel.appendLine(`[${prefix}] ${fileName}:${error.line + 1} — ${error.message}`);
+    }
+    warningsChannel.appendLine("");
+  });
 
   // Activate debug provider
   activateDebug(context);

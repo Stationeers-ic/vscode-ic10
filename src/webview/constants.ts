@@ -13,8 +13,8 @@ export const NETWORK_TYPES: NetworkTypeInfo[] = [
   { value: "data", label: "Data", color: "#22c55e" },
   { value: "power", label: "Power", color: "#f91616" },
   { value: "pipe", label: "Pipe", color: "#e7f222" },
-  { value: "chute", label: "Chute", color: "#333333" },
-  { value: "landing", label: "Landing", color: "#f7f9fa" },
+  { value: "chute", label: "Chute", color: "#ffffff" },
+  { value: "landing", label: "Landing", color: "#eb91d2" },
 ];
 
 // Lookup maps for fast access
@@ -29,7 +29,7 @@ export const PORT_COLORS: Record<string, string> = {
   "Power Output": "#f97316",
   "Data Input": "#22c55e",
   "Data Output": "#22c55e",
-  "Landing Pad Input": "#22c55e",
+  "Landing Pad Input": "#eb91d2",
   "Pipe Input": "#e7f222",
   "Pipe Output": "#e7f222",
   "Pipe Input 2": "#e7f222",
@@ -40,10 +40,10 @@ export const PORT_COLORS: Record<string, string> = {
   "Pipe Liquid Input 2": "#06b6d4",
   "Pipe Liquid Output 2": "#06b6d4",
   "Pipe Liquid Waste": "#06b6d4",
-  "Chute Input": "#333333",
-  "Chute Input 2": "#333333",
-  "Chute Output": "#333333",
-  "Chute Output 2": "#333333",
+  "Chute Input": "#ffffff",
+  "Chute Input 2": "#ffffff",
+  "Chute Output": "#ffffff",
+  "Chute Output 2": "#ffffff",
   default: "#6b7280",
 };
 

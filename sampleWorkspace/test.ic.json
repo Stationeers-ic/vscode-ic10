@@ -4,99 +4,25 @@
     {
       "id": 1,
       "file": "test.ic10"
-    },
-    {
-      "id": 2,
-      "file": "test2.ic10"
     }
   ],
   "devices": [
     {
       "id": 1,
-      "PrefabName": "StructureCircuitHousing",
-      "name": "StructureCircuitHousing",
-      "ports": [
-        {
-          "port": "Data Input",
-          "network": "network1"
-        },
-        {
-          "port": "Power Input",
-          "network": "network2"
-        }
-      ]
-    },
-    {
-      "id": 2,
       "PrefabName": "StructureCircuitHousingCompact",
-      "name": "StructureCircuitHousingCompact",
+      "chip": 1,
       "ports": [
         {
-          "port": "Data Input",
-          "network": "network1"
-        },
-        {
-          "port": "Power Input",
-          "network": "network2"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "PrefabName": "StructureAdvancedFurnace",
-      "name": "StructureAdvancedFurnace",
-      "ports": [
-        {
-          "port": "Data Input",
-          "network": "network1"
-        },
-        {
-          "port": "Power Input",
-          "network": "network2"
-        },
-        {
-          "port": "Pipe Input",
-          "network": "network3"
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "PrefabName": "StructureAdvancedFurnace",
-      "name": "StructureAdvancedFurnace",
-      "ports": [
-        {
-          "port": "Power Input",
-          "network": "network2"
-        },
-        {
-          "port": "Pipe Input",
-          "network": "network3"
+          "port": "default",
+          "network": "base"
         }
       ]
     }
   ],
   "networks": [
     {
-      "id": "network1",
-      "type": "data"
-    },
-    {
-      "id": "network3",
-      "type": "pipe"
-    },
-    {
-      "id": "network2",
-      "type": "power"
-    },
-    {
-      "id": "network4",
-      "type": "data"
-    },
-    {
-      "id": "network5",
+      "id": "base",
       "type": "data"
     }
-  ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjMzMCwieSI6LTE1fSwiMiI6eyJ4IjotMjQwLCJ5IjowfSwiMyI6eyJ4IjoxNSwieSI6LTE1fSwiNCI6eyJ4IjoxNSwieSI6MTY1fX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIxIjoxNzg2NTI1NTAzMTA3LCIyIjoxNzg2NTI1NTA1NzcwLCIzIjoxNzg2NTI1NTAzMTA2fSwibmV0d29yazMiOnsiMyI6MTc4NjUyNzIxNDk5MiwiNCI6MTc4NjUyNzIxNDk5MX0sIm5ldHdvcmsyIjp7IjEiOjE3ODY1MjgyOTU5MjksIjIiOjE3ODY1MjgyOTQ1NDgsIjMiOjE3ODY1MjgyOTQ1NDksIjQiOjE3ODY1MjgyOTc1NTd9fX19"
+  ]
 }

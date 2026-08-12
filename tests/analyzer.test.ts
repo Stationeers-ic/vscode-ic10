@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import * as path from "node:path";
 
-// Import the analyzer
-const analyzerPath = path.join(__dirname, "..", "out", "lsp", "ic10-analyzer.js");
-const { analyzeCode } = require(analyzerPath);
+// Import the analyzer directly from source (Bun runs TS natively)
+import { analyzeCode } from "../src/lsp/ic10-analyzer";
 
 describe("IC10 Analyzer", () => {
   test("analyzeCode is a function", () => {

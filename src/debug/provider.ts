@@ -1,5 +1,6 @@
 // IC10 Debug Provider - provides debug configuration and adapter factory
 import * as fs from "node:fs";
+import * as path from "node:path";
 import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider, ProviderResult } from "vscode";
 import * as vscode from "vscode";
 import { findEnvForChip } from "../lsp/helpers";
@@ -20,7 +21,7 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
     // Auto-derive environment path from program path if not specified or file doesn't exist
     if (!config.environment || !fs.existsSync(config.environment as string)) {
       const programPath = config.program as string;
-      config.environment = findEnvForChip(programPath, require("node:path").dirname(programPath));
+      config.environment = findEnvForChip(programPath, path.dirname(programPath));
     }
 
     return config;

@@ -2,7 +2,7 @@
   "name": "stationeers-ic10",
   "displayName": "Stationeers ic10",
   "description": "Syntax highlighting, linting, debugging and snippets for Stationeers IC10",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "publisher": "Traineratwot",
   "repository": {
     "type": "git",
@@ -253,8 +253,9 @@
     "keybindings": []
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile && npm run build:webview",
-    "compile": "tsc -p tsconfig.src.json",
+    "vscode:prepublish": "bun run compile && npm run build:webview && npm run build:guide",
+    "compile": "bun tools/bundle.ts",
+    "typecheck": "tsc -p tsconfig.src.json --noEmit",
     "watch": "tsc -watch -p tsconfig.src.json",
     "lint": "biome check src",
     "lint:fix": "biome check src --write",

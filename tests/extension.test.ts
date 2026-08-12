@@ -112,10 +112,6 @@ describe("Compiled output", () => {
   test("out/lsp/server.js exists", () => {
     assertFileExists("out/lsp/server.js");
   });
-
-  test("out/debug/adapter.js exists", () => {
-    assertFileExists("out/debug/adapter.js");
-  });
 });
 
 describe("Snippets content", () => {

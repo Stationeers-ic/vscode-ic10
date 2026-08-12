@@ -17,3 +17,4 @@ tsconfig.src.json
 tsconfig.test.json
 tsconfig.src.tsbuildinfo
 launch-extension.sh
+out/**/*.map

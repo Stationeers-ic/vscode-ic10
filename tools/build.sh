@@ -13,8 +13,8 @@ bun run lint
 echo "==> Format check"
 bun run format:check
 
-echo "==> Compile TypeScript"
-npm run compile
+echo "==> Bundle extension"
+bun run compile
 
 echo "==> Run tests"
 bun test

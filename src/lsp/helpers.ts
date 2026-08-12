@@ -1,5 +1,7 @@
 // Shared helpers for IC10 LSP - eliminates code duplication
-import { DEVICES, INSTRUCTIONS } from "@stationeers-ic/ic10";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { DEVICES, INSTRUCTIONS, i18n, instructions, Languages } from "@stationeers-ic/ic10";
 
 // ==================== Constants ====================
 
@@ -72,16 +74,15 @@ export const INSTRUCTION_ARG_CALCS = new Map<string, ArgCalc[]>();
 // Build argument calculator map at module load time
 function buildArgCalcMap(): void {
   try {
-    const mod = require("@stationeers-ic/ic10");
-    const instrClasses = mod.instructions;
-    if (instrClasses && typeof instrClasses === "object") {
-      for (const [name, cls] of Object.entries(instrClasses)) {
-        if (cls && typeof cls === "function" && cls.prototype?.argumentList) {
-          INSTRUCTION_ARG_CALCS.set(
-            name,
-            extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
-          );
-        }
+    const instrEntries = Object.entries(instructions) as Array<
+      [string, { prototype?: { argumentList?: { toString(): string } } } | undefined]
+    >;
+    for (const [name, cls] of instrEntries) {
+      if (cls?.prototype?.argumentList) {
+        INSTRUCTION_ARG_CALCS.set(
+          name,
+          extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
+        );
       }
     }
   } catch {
@@ -207,9 +208,6 @@ export function escapeRegex(str: string): string {
 
 // Find environment file (.ic.json) for a chip program
 export function findEnvForChip(programPath: string, startDir: string): string {
-  const path = require("node:path") as typeof import("node:path");
-  const fs = require("node:fs") as typeof import("node:fs");
-
   const dir = path.dirname(programPath);
   const base = path.basename(programPath, ".ic10");
   const defaultPath = path.join(dir, `${base}.ic.json`);
@@ -276,7 +274,6 @@ export async function ensureI18nInitialized(locale = "en"): Promise<void> {
     return;
   }
 
-  const { i18n, Languages } = require("@stationeers-ic/ic10");
   try {
     await i18n.init({
       lng: locale,

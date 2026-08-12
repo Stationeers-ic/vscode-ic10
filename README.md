@@ -1,85 +1,159 @@
 # IC10 Language Support for VS Code
 
-[![CI](https://github.com/Traineratwot/vscode-ic10/actions/workflows/ci.yml/badge.svg)](https://github.com/Traineratwot/vscode-ic10/actions/workflows/ci.yml)
+<!-- [![CI](https://github.com/Stationeers-ic/vscode-ic10/actions/workflows/ci.yml/badge.svg)](https://github.com/Stationeers-ic/vscode-ic10/actions/workflows/ci.yml) -->
 [![Version](https://img.shields.io/visual-studio-marketplace/v/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Full IDE support for the **IC10 programming language** used in [Stationeers](https://store.steampowered.com/app/544550/Stationeers/). Write, lint, and debug your IC10 programs directly in VS Code.
-
----
-
-## Features
-
-| Feature | Description |
-|---------|-------------|
-| **Syntax Highlighting** | TextMate grammar covering 150+ instructions, 575 constants, registers, devices, and properties |
-| **Semantic Highlighting** | Language-server-driven token colors for instructions, registers, devices, aliases, labels, and constants |
-| **Linting** | Real-time error diagnostics with i18n support, configurable severity |
-| **Autocompletion** | Context-aware completions for instructions, registers, devices, and game constants |
-| **Hover Documentation** | Hover over any instruction to see description, syntax, and argument types |
-| **Debugging** | Full DAP support — breakpoints, step-through, variable inspection in real context |
-| **Snippets** | 11 built-in snippets for common IC10 patterns |
-| **Environment Files** | `.ic.json` schema for defining chip/device/network topologies with JSON validation |
-
----
-
-## Installation
-
-1. Open VS Code
-2. Go to **Extensions** (`Ctrl+Shift+X`)
-3. Search for **Stationeers ic10**
-4. Click **Install**
-
-Or install from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10).
+Full IDE support for the **IC10 programming language** used in [Stationeers](https://store.steampowered.com/app/544550/Stationeers/). Write, lint, debug, and visually design your IC10 programs directly in VS Code.
 
 ---
 
 ## Quick Start
 
-1. Open or create a `.ic10` file
-2. Start typing — syntax highlighting and autocompletion activate automatically
-3. Create an environment file (`.ic.json`) for debugging:
-   - Click the file-add icon in the editor title bar, or
-   - Run **IC10: Generate Environment** from the command palette (`Ctrl+Shift+P`)
-4. Press `F5` to start debugging
+1. **Create a file** — create a file with `.ic10` or `.ic` extension in your project
+2. **Write code** — the extension automatically highlights syntax and shows errors
+
+```
+alias Sensor d0
+alias Light d1
+
+main:
+    l r0 Sensor Temperature
+    s Light Setting r0
+    yield
+    j main
+```
+
+3. **Generate environment** — use the **IC10: Generate Environment** command from the context menu or command palette (`Ctrl+Shift+P`). This creates a `.ic.json` file with device configuration
+4. **Debug** — press `F5` and select **IC10: Launch**
 
 ---
 
-## Configuration
+## Features
 
-All settings are available under **IC10** in VS Code Settings (`Ctrl+,`).
+### Syntax Highlighting
 
-| Setting | Type | Default | Description |
-|---------|------|---------|-------------|
-| `ic10.linting.enabled` | boolean | `true` | Enable or disable IC10 linting |
-| `ic10.linting.severity` | string | `error` | Diagnostic severity: `error`, `warning`, `information`, `hint` |
-| `ic10.formatting.indentStyle` | string | `tab` | Indentation style: `tab` or `space` |
-| `ic10.formatting.indentSize` | number | `4` | Number of spaces per indent level (when using space) |
-| `ic10.completion.contextAware` | boolean | `true` | Enable context-aware autocompletion |
-| `ic10.debug.stopOnEntry` | boolean | `true` | Stop at the first line when debugging |
+Instructions, registers, devices, constants, aliases, labels — all highlighted with distinct colors.
 
----
+### Semantic Highlighting
 
-## Commands
+Language-server-driven token colors for instructions, registers, devices, aliases, labels, properties, and constants.
 
-Open the command palette with `Ctrl+Shift+P`:
+### Linting
 
-| Command | Description |
+Errors and warnings appear in real time. Checks argument counts, types, undefined symbols. Powered by `@stationeers-ic/ic10` sandbox validation with i18n support.
+
+### Autocompletion
+
+Context-aware argument hints. After `s` — devices, after `s d0` — properties (Setting, On...). Completions for instructions, registers (r0-r17, sp, ra), devices (d0-d5, db), and all game constants.
+
+### Hover Documentation
+
+Hover over any element to see detailed information:
+
+| Element | Shows |
+|---------|-------|
+| Instructions (`add`, `l`, `s`...) | Description, arguments, example |
+| Aliases (`Sensor`) | Definition (e.g. `alias Sensor d0`), type (device/register) |
+| Properties (`Temperature`) | Type, description, value range |
+| Constants (`HASH("...")`) | Numeric value (decimal + hex) |
+| Registers (`r0`..`r17`) | Associated alias if defined, otherwise "Register N" |
+| Defines (`MAX_TEMP`) | Defined value (e.g. `define MAX_TEMP 100`) |
+| Labels (`main`) | Line number where the label is defined |
+
+### Debugger
+
+Full Debug Adapter Protocol (DAP) implementation with breakpoints, step-through execution, and variable inspection using real context.
+
+| Feature | Description |
 |---------|-------------|
-| **IC10: Validate File** | Validate the current IC10 file |
-| **IC10: Validate All Files** | Validate every IC10 file in the workspace |
-| **IC10: Toggle Linting** | Quickly enable or disable linting |
-| **IC10: Generate Environment** | Create a `.ic.json` scaffold from the current `.ic10`/`.ic` file |
+| **Breakpoints** | Click on line number. Conditional: right-click → "Edit Condition" |
+| **Scopes** | Registers (r0-r17), Devices (d0-d5, db), Aliases |
+| **Debug Console** | Type `r0`, `d0`, `Sensor` to inspect values |
+| **Step/Continue** | F10 (step over), F11 (step into), F5 (continue) |
+
+### Navigation & Refactoring
+
+| Feature | Shortcut | Description |
+|---------|----------|-------------|
+| **Go to Definition** | Ctrl+Click | Jump to alias or label definition |
+| **Find All References** | Shift+F12 | Show all usages of alias/label |
+| **Rename Symbol** | F2 | Rename alias/label across the entire file |
+| **Document Symbols** | Outline panel | Shows all aliases, defines, and labels |
+| **Formatting** | Shift+Alt+F | Normalizes indentation, removes trailing whitespace |
+| **Code Actions** | Ctrl+. | Light bulb suggests fixes: "Did you mean?", "Create alias" |
+
+### Visual Environment Editor
+
+Visual node-based editor for `.ic.json` environment files. Drag-and-drop devices, connect ports, configure networks.
+
+- **Node Canvas** — drag devices on the canvas. MiniMap for navigation, zoom controls, snap-to-grid positioning
+- **Port Connections** — drag from one port to another to create network connections. Incompatible ports are greyed out during drag
+- **Device Catalog** — browse all Stationeers devices with images, search by name, filter by tags (Logic, Power, Pipe, etc.)
+- **Property Editor** — select a device to edit its Ports (network mapping), Properties (logic values), and Slots (equipment)
+- **Auto-Save** — changes are saved automatically to the `.ic.json` file with a short delay
+
+**Side Panel Tabs:**
+
+| Tab | Description |
+|-----|-------------|
+| **Chips** | Manage chips linked to `.ic10` code files |
+| **Devices** | Add devices from the catalog, view and edit device properties |
+| **Networks** | View and manage networks (Data, Power, Pipe, Chute, Landing) |
+
+**Network Types:**
+
+| Type | Color | Purpose |
+|------|-------|---------|
+| `data` | Green | Data transfer |
+| `power` | Red | Power supply |
+| `pipe` | Yellow | Pipes (gas) |
+| `chute` | White | Conveyor belts |
+| `landing` | Pink | Landing pads |
+
+Switch between visual editor and raw JSON: right-click tab → **Open Visual Editor** or **Open as JSON**.
+
+### Status Bar
+
+When an IC10 file is active, the status bar shows `$(code) IC10` with real-time error and warning counts.
+
+### IC10 Warnings Output Channel
+
+Errors without a precise code location (e.g. environment or runtime errors) are shown in a dedicated **IC10 Warnings** output channel instead of highlighting code. Open it via **View → Output** and select **IC10 Warnings** from the dropdown.
+
+---
+
+## Environment Configuration (.ic.json)
+
+The `.ic.json` file describes the physical connection of the chip to devices:
+
+```json
+{
+  "version": 1,
+  "chips": [{ "id": 1, "file": "main.ic10" }],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 1,
+      "ports": [{ "port": "default", "network": "base" }]
+    }
+  ],
+  "networks": [{ "id": "base", "type": "data" }]
+}
+```
+
+**Generate:** right-click on `.ic10` file → **Generate IC10 Environment**.
 
 ---
 
 ## Debugging
 
-### Setup
-
-1. Create a `.ic.json` environment file that defines your chip, devices, and networks (use **Generate Environment** command)
-2. Ensure the `file` field in the environment points to your `.ic10` source file
+1. Create a `.ic.json` environment (see above)
+2. Open the `.ic10` file
+3. Press `F5` → **IC10: Launch**
+4. Use `F10` (step over) and `F11` (step into) for step-by-step execution
 
 ### Launch Configuration
 
@@ -95,34 +169,38 @@ Add to `.vscode/launch.json`:
 }
 ```
 
-### Debug Features
+---
 
-- **Breakpoints** — click the editor gutter to set breakpoints
-- **Step-through** — use `F10` (step over) and `F11` (step into)
-- **Variable inspection** — view registers (r0–r17), stack, and device properties in the Variables panel
-- **Real context execution** — errors from actual device interactions are reported during debugging
+## Settings
 
-### Environment File Format
+Open `Ctrl+,` and search for "IC10":
 
-```json
-{
-  "version": 1,
-  "chips": [
-    { "id": 1, "file": "program.ic10" }
-  ],
-  "devices": [
-    {
-      "id": 1,
-      "PrefabName": "StructureCircuitHousingCompact",
-      "chip": 1,
-      "ports": [{ "port": "default", "network": "base" }]
-    }
-  ],
-  "networks": [
-    { "id": "base", "type": "data" }
-  ]
-}
-```
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `ic10.linting.enabled` | `true` | Enable linting |
+| `ic10.linting.severity` | `warning` | Diagnostic severity level |
+| `ic10.formatting.indentStyle` | `tab` | Indent style (tab/space) |
+| `ic10.formatting.indentSize` | `4` | Indent size |
+| `ic10.completion.contextAware` | `true` | Context-aware hints |
+| `ic10.debug.stopOnEntry` | `true` | Stop on first line |
+| `ic10.editor.autoOpen` | `false` | Auto-open visual editor for `.ic.json` files |
+
+---
+
+## Commands
+
+Open the command palette with `Ctrl+Shift+P`:
+
+| Command | Description |
+|---------|-------------|
+| **IC10: Generate Environment** | Create `.ic.json` from `.ic10` file |
+| **IC10: Validate File** | Validate the current IC10 file |
+| **IC10: Validate All Files** | Validate every IC10 file in the workspace |
+| **IC10: Toggle Linting** | Quickly enable or disable linting |
+| **IC10: Show Guide** | Open the built-in guide |
+| **IC10: Open Visual Editor** | Open `.ic.json` in the visual editor |
+| **IC10: Save Environment** | Save from the visual editor |
+| **IC10: Open With Built-In Editor** | Switch to raw JSON editor |
 
 ---
 
@@ -132,15 +210,16 @@ Type the prefix and press `Tab`:
 
 | Prefix | Description |
 |--------|-------------|
-| `loop` | Main loop template with yield |
-| `device` | Device setup with alias and load |
-| `set` | Set a device property |
-| `hash` | Hash a string value |
+| `loop` | Main loop with yield |
+| `ifeq` | Conditional branch if equal |
+| `ifne` | Conditional branch if not equal |
+| `device` | Load device property |
+| `set` | Set device property |
+| `math` | Math operation (add, sub, mul, div) |
 | `compare` | Compare and store result |
-| `math` | Math operation template |
-| `ifeq` / `ifne` | Conditional branching |
+| `hash` | Hash a string value |
 | `const` | Define a constant |
-| `alias` | Create a register alias |
+| `alias` | Create register alias |
 | `sleep` | Sleep for N seconds |
 | `batch` | Batch load by device hash |
 

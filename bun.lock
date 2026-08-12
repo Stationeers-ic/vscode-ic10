@@ -7,8 +7,8 @@
       "dependencies": {
         "@stationeers-ic/ic10": "^0.3.0",
         "@xyflow/react": "^12.11.2",
-        "react": "^19.2.0",
-        "react-dom": "^19.2.0",
+        "react": "^19.2.8",
+        "react-dom": "^19.2.8",
         "vscode-debugadapter": "^1.51.0",
         "vscode-languageclient": "^10.1.0",
         "vscode-languageserver": "^10.1.0",
@@ -16,11 +16,11 @@
         "zustand": "^5.0.14",
       },
       "devDependencies": {
-        "@biomejs/biome": "^2.5.7",
+        "@biomejs/biome": "^2.5.8",
         "@types/bun": "^1.3.14",
         "@types/node": "^26.2.0",
-        "@types/react": "^19.2.0",
-        "@types/react-dom": "^19.2.0",
+        "@types/react": "^19.2.18",
+        "@types/react-dom": "^19.2.4",
         "@types/vscode": "^1.125.0",
         "@vitejs/plugin-react": "^6.0.5",
         "@vscode/vsce": "^3.9.2",
@@ -149,7 +149,7 @@
 
     "@stationeers-ic/exact-ic10-math": ["@stationeers-ic/exact-ic10-math@1.1.1", "", {}, "sha512-A8JnGRNMpi5RDa8ybeHCv9Ea7nOz4uy4J6D8wCOF97ia14+9raoVDWPjvHna23tMjsAiK9NBrUBPyEMiNnTndw=="],
 
-    "@stationeers-ic/ic10": ["@stationeers-ic/ic10@0.3.0", "", { "dependencies": { "@stationeers-ic/exact-ic10-math": "^1.1.1", "eventemitter3": "^5.0.4", "i18next": "^26.3.6", "uuid": "^14.0.1", "valibot": "^1.4.2" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-XiRSVbBmDe9LndTJZvbbTStdyCgs04ew55m+akMAQtt02OmeYONJjlL5AG7JOfGw1MPgVyKB6V4NoPAovuTP4w=="],
+    "@stationeers-ic/ic10": ["@stationeers-ic/ic10@0.3.1", "", { "dependencies": { "@stationeers-ic/exact-ic10-math": "^1.1.1", "eventemitter3": "^5.0.4", "i18next": "^26.3.6", "uuid": "^14.0.1", "valibot": "^1.4.2" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-HKvBUxIV6+cGmOHDseTszaT3yZZVl6lwhJpFr0mh0eEID8WQQ9D4oEHkcxQkfPkD1SY42u7ekJb81D0R+lYNlQ=="],
 
     "@textlint/ast-node-types": ["@textlint/ast-node-types@15.8.0", "", {}, "sha512-5CiH9COYmovWmExQgs7763DzX6Gy9zjkjJ7JxCC95wyTcjwQn/8poNF6fv3qzRlmx8CRRde8DHr9FcgAAiPzgw=="],
 
@@ -253,9 +253,9 @@
 
     "@vscode/vsce-sign-win32-x64": ["@vscode/vsce-sign-win32-x64@2.0.6", "", { "os": "win32", "cpu": "x64" }, "sha512-mgth9Kvze+u8CruYMmhHw6Zgy3GRX2S+Ed5oSokDEK5vPEwGGKnmuXua9tmFhomeAnhgJnL4DCna3TiNuGrBTQ=="],
 
-    "@xyflow/react": ["@xyflow/react@12.11.2", "", { "dependencies": { "@xyflow/system": "0.0.79", "classcat": "^5.0.3", "zustand": "^4.4.0" }, "peerDependencies": { "@types/react": ">=17", "@types/react-dom": ">=17", "react": ">=17", "react-dom": ">=17" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-eLAlDWJfWnQEhJwGMjlWdAXO9eYllKpliUmPQlAmOLxz6mExXuzMVDUKLMquixgkrtmMFFtug3jGKmYYld12cA=="],
+    "@xyflow/react": ["@xyflow/react@12.11.3", "", { "dependencies": { "@xyflow/system": "0.0.80", "classcat": "^5.0.3", "zustand": "^4.4.0" }, "peerDependencies": { "@types/react": ">=17", "@types/react-dom": ">=17", "react": ">=17", "react-dom": ">=17" }, "optionalPeers": ["@types/react", "@types/react-dom"] }, "sha512-G3jogHz2GWUtIOkhavUGno2YzY9u6fILIJBttfsBendb0/HWB90JG+sOTAvlIMEwyvq9zgy9V9ZQSwyQjR5QzQ=="],
 
-    "@xyflow/system": ["@xyflow/system@0.0.79", "", { "dependencies": { "@types/d3-drag": "^3.0.7", "@types/d3-interpolate": "^3.0.4", "@types/d3-selection": "^3.0.10", "@types/d3-transition": "^3.0.8", "@types/d3-zoom": "^3.0.8", "d3-drag": "^3.0.0", "d3-interpolate": "^3.0.1", "d3-selection": "^3.0.0", "d3-zoom": "^3.0.0" } }, "sha512-czLyOh91NF0hIzbNzwi8I6GlqG23BHh2435OddfI6uiaLH3xdrdygO93gqgH1Bv9mhy8XPFQJOBn1FTq4LvEWA=="],
+    "@xyflow/system": ["@xyflow/system@0.0.80", "", { "dependencies": { "@types/d3-drag": "^3.0.7", "@types/d3-interpolate": "^3.0.4", "@types/d3-selection": "^3.0.10", "@types/d3-transition": "^3.0.8", "@types/d3-zoom": "^3.0.8", "d3-drag": "^3.0.0", "d3-interpolate": "^3.0.1", "d3-selection": "^3.0.0", "d3-zoom": "^3.0.0" } }, "sha512-ywc3ZqG91brzWrH1WlwMdIX4goOfrpBy6AbLdVSaof/Xx9l138ijIKRExM6EkMro2F+OImGmSiA/WKcXvKVcfA=="],
 
     "agent-base": ["agent-base@7.1.4", "", {}, "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ=="],
 

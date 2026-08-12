@@ -53,7 +53,7 @@ function DevicePortHandles({ connections }: { connections: string[] }) {
                 id={portName}
                 className="device-node__handle"
                 style={{ backgroundColor: getPortColor(portName) }}
-                title={`${portName}\nTypes: ${DevicePorts.getPortTypes(portName as any).join(", ")}`}
+                title={`${portName}\nType: ${DevicePorts.getPortTypes(portName as any)}`}
               />
             ))}
           </div>

@@ -205,9 +205,9 @@ export function Editor() {
 
       if (sourceDeviceId === null || targetDeviceId === null || !sourcePort || !targetPort) return;
 
-      const sourceTypes = DevicePorts.getPortTypes(sourcePort as any);
-      const targetTypes = DevicePorts.getPortTypes(targetPort as any);
-      const isCompatible = sourceTypes.some((t) => targetTypes.includes(t));
+      const sourceType = DevicePorts.getPortTypes(sourcePort as any);
+      const targetType = DevicePorts.getPortTypes(targetPort as any);
+      const isCompatible = sourceType === targetType;
 
       if (!isCompatible) return;
 
@@ -224,9 +224,9 @@ export function Editor() {
   const isHandleCompatible = useCallback(
     (portName: string): boolean => {
       if (!dragSourcePort) return true;
-      const sourceTypes = DevicePorts.getPortTypes(dragSourcePort as any);
-      const targetTypes = DevicePorts.getPortTypes(portName as any);
-      return sourceTypes.some((t) => targetTypes.includes(t));
+      const sourceType = DevicePorts.getPortTypes(dragSourcePort as any);
+      const targetType = DevicePorts.getPortTypes(portName as any);
+      return sourceType === targetType;
     },
     [dragSourcePort],
   );
@@ -401,9 +401,12 @@ export function Editor() {
 function resolvePortName(portName: string, deviceId: number, builder: import("@stationeers-ic/ic10").Builer): string {
   if (portName !== "default") return portName;
   const device = builder.Devices.get(deviceId);
-  if (!device) return "Connection";
+  if (!device) return "Data Input";
   const portIndex = device.ports.getDataPortIndex();
-  if (portIndex < 0) return "Connection";
+  if (portIndex < 0) return "Data Input";
   const allPorts = device.ports.getAllPorts();
-  return allPorts.getByValue(portIndex) || "Connection";
+  for (const [name, index] of allPorts) {
+    if (index === portIndex) return name;
+  }
+  return "Data Input";
 }

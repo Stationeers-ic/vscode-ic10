@@ -7,17 +7,11 @@ export interface NodePosition {
   y: number;
 }
 
-// Get ALL compatible network types for two ports
-function getCompatibleNetworkTypes(portA: string, portB: string): NetworkType[] {
-  const typesA = DevicePorts.getPortTypes(portA as any);
-  const typesB = DevicePorts.getPortTypes(portB as any);
-  return typesA.filter((t) => typesB.includes(t));
-}
-
-// Get compatible network type (first match) — kept for backward compat
+// Get compatible network type for two ports — each port maps to exactly one type
 function getCompatibleNetworkType(portA: string, portB: string): NetworkType | null {
-  const types = getCompatibleNetworkTypes(portA, portB);
-  return types.length > 0 ? types[0] : null;
+  const typeA = DevicePorts.getPortTypes(portA as any);
+  const typeB = DevicePorts.getPortTypes(portB as any);
+  return typeA === typeB ? typeA : null;
 }
 
 // Remove networks with 1 or fewer devices and clean up connectionOrder

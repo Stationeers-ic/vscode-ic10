@@ -27,8 +27,6 @@ export const NETWORK_LABELS: Record<string, string> = Object.fromEntries(NETWORK
 export const PORT_COLORS: Record<string, string> = {
   "Power Input": "#f97316",
   "Power Output": "#f97316",
-  "Power and Data Input": "#f97316",
-  "Power and Data Output": "#f97316",
   "Data Input": "#3b82f6",
   "Data Output": "#3b82f6",
   "Landing Pad Input": "#3b82f6",
@@ -46,7 +44,6 @@ export const PORT_COLORS: Record<string, string> = {
   "Chute Input 2": "#a855f7",
   "Chute Output": "#a855f7",
   "Chute Output 2": "#a855f7",
-  Connection: "#6b7280",
   default: "#6b7280",
 };
 
@@ -62,8 +59,6 @@ export const PORT_SIDE: Record<string, PortSide> = {
   // Top — data ports
   "Data Input": "top",
   "Data Output": "top",
-  "Power and Data Input": "top",
-  "Power and Data Output": "top",
   "Landing Pad Input": "top",
   // Left — inputs
   "Pipe Input": "left",
@@ -79,10 +74,9 @@ export const PORT_SIDE: Record<string, PortSide> = {
   "Pipe Waste": "right",
   "Chute Output": "right",
   "Chute Output 2": "right",
-  // Bottom — power / generic
+  // Bottom — power
   "Power Input": "bottom",
   "Power Output": "bottom",
-  Connection: "bottom",
 };
 
 export function getPortSide(portName: string): PortSide {

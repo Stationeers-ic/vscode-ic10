@@ -13,89 +13,19 @@
   "devices": [
     {
       "id": 1,
-      "PrefabName": "StructureCircuitHousingCompact",
-      "name": "StructureCircuitHousingCompact",
+      "PrefabName": "StructureCircuitHousing",
+      "name": "StructureCircuitHousing",
       "ports": [
         {
-          "port": "default",
+          "port": "Data Input",
           "network": "network1"
-        }
-      ],
-      "props": [
-        {
-          "name": "Setting",
-          "value": 93
-        }
-      ],
-      "chip": 1,
-      "pins": [
-        {
-          "pin": "d0",
-          "device": 2
-        },
-        {
-          "pin": "d1",
-          "device": 3
-        },
-        {
-          "pin": "d2",
-          "device": 3
-        }
-      ],
-      "slots": [
-        {
-          "index": 0,
-          "item": "ItemIntegratedCircuit10",
-          "amount": 1
         }
       ]
     },
     {
       "id": 2,
       "PrefabName": "StructureCircuitHousingCompact",
-      "name": "StructureCircuitHousingCompact",
-      "ports": [
-        {
-          "port": "default",
-          "network": "network1"
-        }
-      ],
-      "props": [
-        {
-          "name": "Setting",
-          "value": -10
-        }
-      ],
-      "chip": 2,
-      "slots": [
-        {
-          "index": 0,
-          "item": "ItemIntegratedCircuit10",
-          "amount": 1
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "PrefabName": "StructureAdvancedFurnace",
-      "name": "StructureAdvancedFurnace",
-      "ports": [
-        {
-          "port": "default",
-          "network": "network1"
-        }
-      ],
-      "props": [
-        {
-          "name": "Setting",
-          "value": 15
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "PrefabName": "StructureAutolathe",
-      "name": "StructureAutolathe"
+      "name": "StructureCircuitHousingCompact"
     }
   ],
   "networks": [
@@ -104,5 +34,5 @@
       "type": "data"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0zNDUsInkiOi0zMH0sIjIiOnsieCI6LTQ5NSwieSI6LTkwfSwiMyI6eyJ4IjotMTUwLCJ5IjotMzAwfSwiNCI6eyJ4IjotMzMwLCJ5IjotMzQ1fX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIzIjoxNzg2NTE2MTQ3NTc5fX19fQ=="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjE5NSwieSI6MTV9LCIyIjp7IngiOjE1LCJ5IjoxNX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazEiOnsiMSI6MTc4NjUyNTI1Mzk4NCwiMiI6MTc4NjUyNTI1Mzk4NX19fX0="
 }

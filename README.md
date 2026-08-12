@@ -266,7 +266,7 @@ npm run open
 
 ## Requirements
 
-- **VS Code** 1.85.0 or newer
+- **VS Code** ^1.125.0 or newer
 - **Bun** (for development and testing)
 - **Node.js** 18+ (for compilation)
 

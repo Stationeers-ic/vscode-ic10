@@ -17,7 +17,7 @@
 ### Changed
 
 - Extension settings are now grouped under "IC10" in VS Code settings UI
-- Minimum VS Code version remains 1.85.0
+- Minimum VS Code version remains ^1.125.0
 
 ## [3.0.0] - 2026-08-10
 

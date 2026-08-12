@@ -251,3 +251,128 @@ describe("IC10DebugSession - start method interface", () => {
     expect(stepResult?.line).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("IC10DebugSession - defines and stack", () => {
+  beforeEach(cleanup);
+  afterEach(cleanup);
+
+  function setupDefinesAndStackEnv() {
+    fs.mkdirSync(TMP_DIR, { recursive: true });
+
+    const code = `define myConst 42
+define anotherConst 100
+alias Sensor d0
+yield
+push r0
+yield`;
+
+    fs.writeFileSync(path.join(TMP_DIR, "defines.ic10"), code, "utf-8");
+    fs.writeFileSync(
+      path.join(TMP_DIR, "defines.ic.json"),
+      JSON.stringify({
+        version: 1,
+        chips: [{ id: 1, file: "defines.ic10" }],
+        devices: [
+          {
+            id: 1,
+            PrefabName: "StructureCircuitHousingCompact",
+            chip: 1,
+            ports: [{ port: "default", network: "base" }],
+          },
+        ],
+        networks: [{ id: "base", type: "data" }],
+      }),
+      "utf-8",
+    );
+
+    return {
+      programPath: path.join(TMP_DIR, "defines.ic10"),
+      envPath: path.join(TMP_DIR, "defines.ic.json"),
+    };
+  }
+
+  test("getDefines returns define and const entries", async () => {
+    const { programPath, envPath } = setupDefinesAndStackEnv();
+    const session = new IC10DebugSession();
+    await session.start(programPath, envPath);
+
+    // Step through define instructions to populate them
+    await session.step(); // define myConst 42
+    await session.step(); // define anotherConst 100
+
+    const defines = session.getDefines(1);
+    expect(defines).toHaveProperty("myConst");
+    expect(defines).toHaveProperty("anotherConst");
+    expect(defines.myConst).toEqual({ type: "const", value: "42" });
+    expect(defines.anotherConst).toEqual({ type: "const", value: "100" });
+  });
+
+  test("getDefines excludes aliases", async () => {
+    const { programPath, envPath } = setupDefinesAndStackEnv();
+    const session = new IC10DebugSession();
+    await session.start(programPath, envPath);
+
+    // Step through alias instruction to populate it
+    await session.step(); // define myConst 42
+    await session.step(); // define anotherConst 100
+    await session.step(); // alias Sensor d0
+
+    const defines = session.getDefines(1);
+    expect(defines).not.toHaveProperty("Sensor");
+  });
+
+  test("getStack returns stack info with SP", async () => {
+    const { programPath, envPath } = setupDefinesAndStackEnv();
+    const session = new IC10DebugSession();
+    await session.start(programPath, envPath);
+
+    // Step to execute push r0
+    await session.step(); // define myConst
+    await session.step(); // define anotherConst
+    await session.step(); // alias Sensor d0
+    await session.step(); // yield
+
+    const stack = session.getStack(1);
+    expect(stack.sp).toBeGreaterThanOrEqual(0);
+    expect(stack.stackLength).toBeGreaterThan(0);
+    expect(stack.values).toBeDefined();
+  });
+
+  test("getStack updates after push", async () => {
+    const { programPath, envPath } = setupDefinesAndStackEnv();
+    const session = new IC10DebugSession();
+    await session.start(programPath, envPath);
+
+    // Step to push instruction
+    await session.step(); // define myConst
+    await session.step(); // define anotherConst
+    await session.step(); // alias Sensor d0
+    await session.step(); // yield
+
+    const stackBefore = session.getStack(1);
+    const spBefore = stackBefore.sp;
+
+    await session.step(); // push r0
+
+    const stackAfter = session.getStack(1);
+    expect(stackAfter.sp).toBe(spBefore + 1);
+  });
+
+  test("getStack returns empty for unknown chip", async () => {
+    const { programPath, envPath } = setupDefinesAndStackEnv();
+    const session = new IC10DebugSession();
+    await session.start(programPath, envPath);
+
+    const stack = session.getStack(999);
+    expect(stack).toEqual({ sp: 0, stackLength: 0, values: {} });
+  });
+
+  test("getDefines returns empty for unknown chip", async () => {
+    const { programPath, envPath } = setupDefinesAndStackEnv();
+    const session = new IC10DebugSession();
+    await session.start(programPath, envPath);
+
+    const defines = session.getDefines(999);
+    expect(defines).toEqual({});
+  });
+});

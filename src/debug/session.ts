@@ -342,6 +342,74 @@ export class IC10DebugSession {
     return aliases;
   }
 
+  // Get define/const definitions declared in user code (defaults to main chip)
+  getDefines(chipId?: number): Record<string, { type: string; value: string }> {
+    const targetId = chipId ?? this.mainChipId;
+    const runner = this.getRunnerForChip(targetId);
+    if (!runner) return {};
+
+    const chip = runner.realContext.housing?.chip;
+    if (!chip?.defines) return {};
+
+    // Parse source code to find user-declared define names
+    const userDefineNames = this.getUserDefineNames(targetId);
+    if (userDefineNames.size === 0) return {};
+
+    const defines: Record<string, { type: string; value: string }> = {};
+    for (const name of userDefineNames) {
+      const define = chip.defines.get(name);
+      if (define) {
+        defines[name] = { type: define.type, value: define.value };
+      }
+    }
+    return defines;
+  }
+
+  // Extract define names from source code for a specific chip
+  private getUserDefineNames(chipId: number): Set<string> {
+    const chipFilePath = this.chipFiles.get(chipId);
+    if (!chipFilePath) return new Set();
+
+    try {
+      const code = fs.readFileSync(chipFilePath, "utf-8");
+      const lines = code.split("\n");
+      const names = new Set<string>();
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        // Match: define <name> <value>
+        const match = trimmed.match(/^define\s+(\w+)\s+/i);
+        if (match) {
+          names.add(match[1]);
+        }
+      }
+
+      return names;
+    } catch {
+      return new Set();
+    }
+  }
+
+  // Get stack contents for a specific chip (defaults to main chip)
+  getStack(chipId?: number): { sp: number; stackLength: number; values: Record<string, number> } {
+    const targetId = chipId ?? this.mainChipId;
+    const runner = this.getRunnerForChip(targetId);
+    if (!runner) return { sp: 0, stackLength: 0, values: {} };
+
+    const chip = runner.realContext.housing?.chip;
+    if (!chip) return { sp: 0, stackLength: 0, values: {} };
+
+    const sp = chip.registers.get(chip.SP) ?? 0;
+    const stackLength = chip.stack_length;
+    const values: Record<string, number> = {};
+
+    for (let i = 0; i < stackLength; i++) {
+      values[`[${i}]`] = chip.memory.get(i);
+    }
+
+    return { sp, stackLength, values };
+  }
+
   // Get network properties visible to a specific chip (defaults to main chip)
   getNetworkProps(chipId?: number): Record<string, Record<string, number>> {
     const targetId = chipId ?? this.mainChipId;
@@ -427,6 +495,10 @@ export class IC10DebugSession {
     // Alias lookup
     const aliases = this.getAliases();
     if (t in aliases) return Number(aliases[t]) || 0;
+
+    // Define lookup
+    const defines = this.getDefines();
+    if (t in defines) return Number(defines[t].value) || 0;
 
     // Numeric literal (decimal, hex, binary)
     const parsed = Number(t);

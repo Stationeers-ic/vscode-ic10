@@ -26,6 +26,8 @@ const SCOPE_REGISTERS = 1;
 const SCOPE_DEVICES = 2;
 const SCOPE_ALIASES = 3;
 const SCOPE_NETWORK = 4;
+const SCOPE_DEFINES = 5;
+const SCOPE_STACK = 6;
 
 export class IC10DebugAdapter extends DebugSession {
   private session: IC10DebugSession = new IC10DebugSession();
@@ -209,6 +211,8 @@ export class IC10DebugAdapter extends DebugSession {
         { name: "Registers", variablesReference: offset + SCOPE_REGISTERS, expensive: false },
         { name: "Devices", variablesReference: offset + SCOPE_DEVICES, expensive: false },
         { name: "Aliases", variablesReference: offset + SCOPE_ALIASES, expensive: false },
+        { name: "Defines", variablesReference: offset + SCOPE_DEFINES, expensive: false },
+        { name: "Stack", variablesReference: offset + SCOPE_STACK, expensive: false },
         { name: "Network", variablesReference: offset + SCOPE_NETWORK, expensive: false },
       ],
     };
@@ -260,6 +264,45 @@ export class IC10DebugAdapter extends DebugSession {
           variablesReference: 0,
         })),
       };
+    } else if (scopeId === SCOPE_DEFINES) {
+      const defines = this.session.getDefines(chipId);
+      response.body = {
+        variables: Object.entries(defines).map(([name, { type, value }]) => ({
+          name,
+          value: `[${type}] ${value}`,
+          type: "string",
+          variablesReference: 0,
+        })),
+      };
+    } else if (scopeId === SCOPE_STACK) {
+      const stack = this.session.getStack(chipId);
+      const variables: DebugProtocol.Variable[] = [];
+      variables.push({
+        name: "sp",
+        value: String(stack.sp),
+        type: "number",
+        variablesReference: 0,
+      });
+      variables.push({
+        name: "stack_length",
+        value: String(stack.stackLength),
+        type: "number",
+        variablesReference: 0,
+      });
+      const ref = this.nextVarRef++;
+      const stackValues: Record<string, number> = {};
+      for (let i = 0; i < stack.stackLength; i++) {
+        const val = stack.values[`[${i}]`] ?? 0;
+        stackValues[`[${i}]${i === stack.sp ? " ← sp" : ""}`] = val;
+      }
+      this.variableObjects.set(ref, stackValues);
+      variables.push({
+        name: "memory",
+        value: `{${stack.stackLength} slots}`,
+        type: "object",
+        variablesReference: ref,
+      });
+      response.body = { variables };
     } else if (scopeId === SCOPE_NETWORK) {
       const networks = this.session.getNetworkProps(chipId);
       const variables: DebugProtocol.Variable[] = [];
@@ -316,6 +359,19 @@ export class IC10DebugAdapter extends DebugSession {
         const aliases = this.session.getAliases(chipId);
         const lines = Object.entries(aliases).map(([k, v]) => `  ${k} = ${v}`);
         response.body = { result: `Aliases (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+      } else if (lower === "defines" || lower === "defs") {
+        const defines = this.session.getDefines(chipId);
+        const lines = Object.entries(defines).map(([k, v]) => `  ${k} = [${v.type}] ${v.value}`);
+        response.body = { result: `Defines (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+      } else if (lower === "stack") {
+        const stack = this.session.getStack(chipId);
+        const lines: string[] = [`  sp = ${stack.sp}`, `  stack_length = ${stack.stackLength}`];
+        for (let i = 0; i < stack.stackLength; i++) {
+          const val = stack.values[`[${i}]`] ?? 0;
+          const marker = i === stack.sp ? " ← sp" : "";
+          lines.push(`  [${i}] = ${val}${marker}`);
+        }
+        response.body = { result: `Stack (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
       } else if (lower === "network" || lower === "net") {
         const networks = this.session.getNetworkProps(chipId);
         const lines: string[] = [];
@@ -366,6 +422,9 @@ export class IC10DebugAdapter extends DebugSession {
 
     const aliases = this.session.getAliases(id);
     if (key in aliases) return aliases[key];
+
+    const defines = this.session.getDefines(id);
+    if (key in defines) return Number(defines[key].value) || defines[key].value;
 
     const devMatch = key.match(/^([a-z]\w*)[.:](.+)$/i);
     if (devMatch) {

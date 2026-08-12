@@ -23,6 +23,7 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import "@xyflow/react/dist/style.css";
 import { DevicePorts } from "@stationeers-ic/ic10";
 import { parseDeviceId } from "../constants";
+import { buildChainEdges } from "../logic/chain-layout";
 import { useEditorStore } from "../store";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { DeviceNode } from "./DeviceNode";
@@ -48,6 +49,7 @@ export function Editor() {
   const removeDevice = useEditorStore((s) => s.removeDevice);
   const connectPorts = useEditorStore((s) => s.connectPorts);
   const disconnectEdge = useEditorStore((s) => s.disconnectEdge);
+  const connectionOrder = useEditorStore((s) => s.connectionOrder);
 
   const [contextMenu, setContextMenu] = useState<ContextMenuItem | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
@@ -90,62 +92,8 @@ export function Editor() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialEdges: Edge[] = useMemo(() => {
-    const edges: Edge[] = [];
-    const seen = new Set<string>();
-
-    const data = builder.toData();
-
-    for (const deviceData of data.devices) {
-      if (!deviceData.ports) continue;
-
-      for (const portEntry of deviceData.ports) {
-        const networkId = portEntry.network;
-        const sourcePort = resolvePortName(portEntry.port, deviceData.id, builder);
-
-        const network = builder.Networks.get(networkId);
-        if (!network) continue;
-
-        for (const otherDevice of network.devices) {
-          if (otherDevice.id === deviceData.id) continue;
-
-          const otherDeviceData = data.devices.find((d) => d.id === otherDevice.id);
-          if (!otherDeviceData?.ports) continue;
-
-          for (const otherPortEntry of otherDeviceData.ports) {
-            if (otherPortEntry.network !== networkId) continue;
-            const targetPort = resolvePortName(otherPortEntry.port, otherDevice.id, builder);
-
-            const minId = Math.min(deviceData.id, otherDevice.id);
-            const maxId = Math.max(deviceData.id, otherDevice.id);
-            const portKey =
-              deviceData.id < otherDevice.id ? `${sourcePort}-${targetPort}` : `${targetPort}-${sourcePort}`;
-            const edgeKey = `${minId}-${maxId}-${networkId}-${portKey}`;
-
-            if (!seen.has(edgeKey)) {
-              seen.add(edgeKey);
-              edges.push({
-                id: `edge-${edgeKey}`,
-                source: `device-${deviceData.id}`,
-                target: `device-${otherDevice.id}`,
-                sourceHandle: sourcePort,
-                targetHandle: targetPort,
-                type: "network",
-                data: {
-                  networkId,
-                  sourcePort,
-                  targetPort,
-                  sourceDeviceId: deviceData.id,
-                  targetDeviceId: otherDevice.id,
-                },
-              });
-            }
-          }
-        }
-      }
-    }
-
-    return edges;
-  }, [version]);
+    return buildChainEdges(builder, connectionOrder);
+  }, [version, connectionOrder]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -396,17 +344,4 @@ export function Editor() {
       )}
     </div>
   );
-}
-
-function resolvePortName(portName: string, deviceId: number, builder: import("@stationeers-ic/ic10").Builer): string {
-  if (portName !== "default") return portName;
-  const device = builder.Devices.get(deviceId);
-  if (!device) return "Data Input";
-  const portIndex = device.ports.getDataPortIndex();
-  if (portIndex < 0) return "Data Input";
-  const allPorts = device.ports.getAllPorts();
-  for (const [name, index] of allPorts) {
-    if (index === portIndex) return name;
-  }
-  return "Data Input";
 }

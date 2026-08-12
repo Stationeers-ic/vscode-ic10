@@ -342,7 +342,8 @@ async function validate(document: TextDocument): Promise<void> {
         severity = 4;
       }
 
-      const hasExactRange = error.start !== undefined && error.start > 0 && error.length !== undefined && error.length > 0;
+      const hasExactRange =
+        error.start !== undefined && error.start > 0 && error.length !== undefined && error.length > 0;
 
       if (hasExactRange) {
         const startChar = error.start;

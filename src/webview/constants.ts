@@ -10,11 +10,11 @@ export interface NetworkTypeInfo {
 }
 
 export const NETWORK_TYPES: NetworkTypeInfo[] = [
-  { value: "data", label: "Data", color: "#3b82f6" },
-  { value: "power", label: "Power", color: "#f97316" },
-  { value: "pipe", label: "Pipe", color: "#22c55e" },
-  { value: "chute", label: "Chute", color: "#a855f7" },
-  { value: "landing", label: "Landing", color: "#06b6d4" },
+  { value: "data", label: "Data", color: "#22c55e" },
+  { value: "power", label: "Power", color: "#f91616" },
+  { value: "pipe", label: "Pipe", color: "#e7f222" },
+  { value: "chute", label: "Chute", color: "#333333" },
+  { value: "landing", label: "Landing", color: "#f7f9fa" },
 ];
 
 // Lookup maps for fast access
@@ -27,23 +27,23 @@ export const NETWORK_LABELS: Record<string, string> = Object.fromEntries(NETWORK
 export const PORT_COLORS: Record<string, string> = {
   "Power Input": "#f97316",
   "Power Output": "#f97316",
-  "Data Input": "#3b82f6",
-  "Data Output": "#3b82f6",
-  "Landing Pad Input": "#3b82f6",
-  "Pipe Input": "#22c55e",
-  "Pipe Output": "#22c55e",
-  "Pipe Input 2": "#22c55e",
-  "Pipe Output 2": "#22c55e",
-  "Pipe Waste": "#22c55e",
+  "Data Input": "#22c55e",
+  "Data Output": "#22c55e",
+  "Landing Pad Input": "#22c55e",
+  "Pipe Input": "#e7f222",
+  "Pipe Output": "#e7f222",
+  "Pipe Input 2": "#e7f222",
+  "Pipe Output 2": "#e7f222",
+  "Pipe Waste": "#e7f222",
   "Pipe Liquid Input": "#06b6d4",
   "Pipe Liquid Output": "#06b6d4",
   "Pipe Liquid Input 2": "#06b6d4",
   "Pipe Liquid Output 2": "#06b6d4",
   "Pipe Liquid Waste": "#06b6d4",
-  "Chute Input": "#a855f7",
-  "Chute Input 2": "#a855f7",
-  "Chute Output": "#a855f7",
-  "Chute Output 2": "#a855f7",
+  "Chute Input": "#333333",
+  "Chute Input 2": "#333333",
+  "Chute Output": "#333333",
+  "Chute Output 2": "#333333",
   default: "#6b7280",
 };
 

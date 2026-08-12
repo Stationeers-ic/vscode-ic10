@@ -95,13 +95,7 @@
     {
       "id": 4,
       "PrefabName": "StructureAutolathe",
-      "name": "StructureAutolathe",
-      "ports": [
-        {
-          "port": "default",
-          "network": "network1"
-        }
-      ]
+      "name": "StructureAutolathe"
     }
   ],
   "networks": [
@@ -110,5 +104,5 @@
       "type": "data"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0xNSwieSI6LTEwNX0sIjIiOnsieCI6LTQ5NSwieSI6LTkwfSwiMyI6eyJ4IjotNDIwLCJ5Ijo3NX0sIjQiOnsieCI6LTE2NSwieSI6MTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsxIjp7IjMiOjE3ODY1MTYxNDc1NzksIjQiOjE3ODY1MTYxNDM0ODN9fX19"
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0yODUsInkiOjEwNX0sIjIiOnsieCI6LTQ5NSwieSI6LTkwfSwiMyI6eyJ4IjotMTUwLCJ5IjotMzAwfSwiNCI6eyJ4IjotNDgwLCJ5Ijo3NX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazEiOnsiMyI6MTc4NjUxNjE0NzU3OX19fX0="
 }

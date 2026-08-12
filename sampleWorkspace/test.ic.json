@@ -28,6 +28,20 @@
         }
       ],
       "chip": 1,
+      "pins": [
+        {
+          "pin": "d0",
+          "device": 2
+        },
+        {
+          "pin": "d1",
+          "device": 3
+        },
+        {
+          "pin": "d2",
+          "device": 3
+        }
+      ],
       "slots": [
         {
           "index": 0,
@@ -43,7 +57,7 @@
       "ports": [
         {
           "port": "default",
-          "network": "network2"
+          "network": "network1"
         }
       ],
       "props": [
@@ -68,7 +82,7 @@
       "ports": [
         {
           "port": "default",
-          "network": "network2"
+          "network": "network1"
         }
       ],
       "props": [
@@ -94,11 +108,7 @@
     {
       "id": "network1",
       "type": "data"
-    },
-    {
-      "id": "network2",
-      "type": "data"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi00MzUsInkiOjEyMH0sIjIiOnsieCI6LTkwLCJ5IjoxMjB9LCIzIjp7IngiOi05MCwieSI6LTE4MH0sIjQiOnsieCI6LTQyMCwieSI6LTkwfX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIxIjoxNzg2NDY5MDk1NDMyLCI0IjoxNzg2NDY5MTM4NzQ4fSwibmV0d29yazIiOnsiMiI6MTc4NjQ2OTE1MTQ1NywiMyI6MTc4NjQ2OTE1MTQ1OH19fX0="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0xNSwieSI6LTEwNX0sIjIiOnsieCI6LTQ5NSwieSI6LTkwfSwiMyI6eyJ4IjotNDIwLCJ5Ijo3NX0sIjQiOnsieCI6LTE2NSwieSI6MTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsxIjp7IjMiOjE3ODY1MTYxNDc1NzksIjQiOjE3ODY1MTYxNDM0ODN9fX19"
 }

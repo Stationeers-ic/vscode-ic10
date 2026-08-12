@@ -2,6 +2,7 @@ import { Housing } from "@stationeers-ic/ic10";
 import { useMemo, useState } from "react";
 import { useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
+import { PinsTab } from "./PinsTab";
 import { PortsTab } from "./PortsTab";
 import { PropsTab } from "./PropsTab";
 import { SlotsTab } from "./SlotsTab";
@@ -25,9 +26,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
     return getDevice(device.rawData.PrefabName);
   }, [device?.rawData.PrefabName, getDevice, device]);
 
-  const [activeTab, setActiveTab] = useState<"ports" | "props" | "slots">("ports");
+  const [activeTab, setActiveTab] = useState<"ports" | "props" | "slots" | "pins">("ports");
 
   const isHousing = device instanceof Housing;
+  const housing = isHousing ? device : null;
   const chipId = isHousing ? device.chip?.id : undefined;
   const chipFile = chipId !== undefined ? fileNames.get(chipId) : undefined;
 
@@ -69,6 +71,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
     { id: "ports", label: `Ports (${fixedPorts.length})` },
     { id: "props", label: "Props" },
     { id: "slots", label: "Slots" },
+    ...(isHousing && housing.pin_count > 0 ? [{ id: "pins", label: `Pins (${housing.pin_count})` }] : []),
   ];
 
   return (
@@ -105,7 +108,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as "ports" | "props" | "slots")}
+            onClick={() => setActiveTab(tab.id as "ports" | "props" | "slots" | "pins")}
             className={`property-editor__tab${activeTab === tab.id ? " property-editor__tab--active" : ""}`}
           >
             {tab.label}
@@ -125,6 +128,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         )}
         {activeTab === "props" && <PropsTab device={device} rawData={rawData} currentProps={currentProps} />}
         {activeTab === "slots" && <SlotsTab rawData={rawData} currentSlots={currentSlots} />}
+        {activeTab === "pins" && housing && <PinsTab housing={housing} builder={builder} />}
       </div>
 
       {rawData && (

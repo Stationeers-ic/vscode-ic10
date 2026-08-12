@@ -193,6 +193,9 @@ interface EditorState {
     targetPort: string,
   ) => void;
 
+  // Actions - Housing Pin Connections
+  connectPin: (housingId: number, pinNumber: number, deviceId: number | null) => void;
+
   // Actions - UI
   setActiveTab: (tab: "chips" | "devices" | "networks") => void;
   toggleSidePanel: () => void;
@@ -655,6 +658,40 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
       const newBuilder = Builer.from(JSON.stringify(data));
       return { builder: newBuilder, version: state.version + 1, connectionOrder: newConnectionOrder };
+    }),
+
+  // Connect a device to a housing pin (or disconnect by passing null)
+  connectPin: (housingId, pinNumber, deviceId) =>
+    set((state) => {
+      const data = state.builder.toData();
+      const housingData = data.devices.find((d) => d.id === housingId);
+      if (!housingData) return {};
+
+      const pinKey = `d${pinNumber}`;
+      let pins = (housingData as any).pins as Array<{ pin: string; device: number }> | undefined;
+
+      if (deviceId === null) {
+        // Disconnect: remove the pin entry
+        if (pins) {
+          pins = pins.filter((p) => p.pin !== pinKey);
+          (housingData as any).pins = pins.length > 0 ? pins : undefined;
+        }
+      } else {
+        // Connect: add or update pin entry
+        if (!pins) {
+          pins = [];
+          (housingData as any).pins = pins;
+        }
+        const existing = pins.find((p) => p.pin === pinKey);
+        if (existing) {
+          existing.device = deviceId;
+        } else {
+          pins.push({ pin: pinKey, device: deviceId });
+        }
+      }
+
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return { builder: newBuilder, version: state.version + 1 };
     }),
 
   // UI actions

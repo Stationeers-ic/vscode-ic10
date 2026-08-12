@@ -1,17 +1,18 @@
+import { Languages } from "@stationeers-ic/ic10";
+import i18next from "i18next";
 import * as vscode from "vscode";
 import en from "./en.json";
 import ru from "./ru.json";
+
+const guideI18n = i18next.createInstance();
 
 let initialized = false;
 
 export async function ensureI18n(): Promise<void> {
   if (initialized) return;
-
-  const { i18n, Languages } = await import("@stationeers-ic/ic10");
-
   const locale = vscode.env.language || "en";
 
-  await i18n.init({
+  await guideI18n.init({
     lng: locale,
     fallbackLng: "en",
     debug: false,
@@ -26,6 +27,8 @@ export async function ensureI18n(): Promise<void> {
 }
 
 export function t(key: string): string {
-  const { i18n } = require("@stationeers-ic/ic10");
-  return i18n.t(`guide.${key}`);
+  if (!initialized) {
+    return key;
+  }
+  return guideI18n.t(`guide.${key}`) as string;
 }

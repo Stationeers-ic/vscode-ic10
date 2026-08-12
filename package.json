@@ -263,7 +263,6 @@
     "fix": "bunx --bun biome check . --write --unsafe",
     "generate:grammar": "bun tools/generate-grammar.js",
     "generate:schema": "bun tools/generate-schema.js",
-    "generate:devices": "bun tools/generate-devices-data.js",
     "build:guide": "bun src/guide/build.tsx",
     "build:webview": "vite build --config src/webview/vite.config.ts",
     "dev": "VITE_WATCH=true vite build --watch --config src/webview/vite.config.ts"

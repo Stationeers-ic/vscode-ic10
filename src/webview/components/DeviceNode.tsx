@@ -20,22 +20,21 @@ const POSITION_MAP: Record<PortSide, Position> = {
 
 const SIDE_ORDER: PortSide[] = ["top", "left", "right", "bottom"];
 
-function getPortsBySide(connections: string[]): Map<PortSide, string[]> {
+function getPortsBySide(portNames: string[]): Map<PortSide, string[]> {
   const grouped = new Map<PortSide, string[]>();
-  for (const conn of connections) {
-    const side = getPortSide(conn);
+  for (const portName of portNames) {
+    const side = getPortSide(portName);
     if (!grouped.has(side)) grouped.set(side, []);
     const ports = grouped.get(side) ?? [];
-    if (!grouped.has(side)) grouped.set(side, ports);
-    if (!ports.includes(conn)) ports.push(conn);
+    if (!ports.includes(portName)) ports.push(portName);
   }
   return grouped;
 }
 
-function DevicePortHandles({ connections }: { connections: string[] }) {
-  const portsBySide = useMemo(() => getPortsBySide(connections), [connections]);
+function DevicePortHandles({ portNames }: { portNames: string[] }) {
+  const portsBySide = useMemo(() => getPortsBySide(portNames), [portNames]);
 
-  if (connections.length === 0) return null;
+  if (portNames.length === 0) return null;
 
   return (
     <>
@@ -145,10 +144,10 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const isHousing = device instanceof Housing;
   const hasChip = rawData?.hasChip || (isHousing && device.chip !== undefined);
 
-  // Get all available port names from device connections
-  const connections = useMemo(() => {
-    return (device.rawData?.connections as string[] | undefined) || [];
-  }, [device.rawData?.connections]);
+  // Get expanded port names from DevicePorts (matches toData() output)
+  const portNames = useMemo(() => {
+    return Array.from(device.ports.getAllPorts().keys());
+  }, [device.ports]);
 
   // Extract connected networks from DevicePorts iterator
   const connectedNetworks: string[] = [];
@@ -158,7 +157,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
 
   return (
     <div className={`device-node${selected ? " device-node--selected" : ""}`}>
-      <DevicePortHandles connections={connections} />
+      <DevicePortHandles portNames={portNames} />
       <DeviceImage imageUrl={imageUrl} title={title} fallbackName={prefabName || "Unknown"} />
       <DeviceName title={title} />
       <DeviceInfo id={device.id} hasChip={hasChip} />

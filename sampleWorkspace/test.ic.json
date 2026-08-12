@@ -19,20 +19,53 @@
         {
           "port": "Data Input",
           "network": "network1"
+        },
+        {
+          "port": "Power Input",
+          "network": "network2"
         }
       ]
     },
     {
       "id": 2,
       "PrefabName": "StructureCircuitHousingCompact",
-      "name": "StructureCircuitHousingCompact"
+      "name": "StructureCircuitHousingCompact",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "network1"
+        },
+        {
+          "port": "Power Input",
+          "network": "network2"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureAdvancedFurnace",
+      "name": "StructureAdvancedFurnace",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "network1"
+        },
+        {
+          "port": "Power Input",
+          "network": "network2"
+        }
+      ]
     }
   ],
   "networks": [
+    {
+      "id": "network2",
+      "type": "power"
+    },
     {
       "id": "network1",
       "type": "data"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjE5NSwieSI6MTV9LCIyIjp7IngiOjE1LCJ5IjoxNX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazEiOnsiMSI6MTc4NjUyNTI1Mzk4NCwiMiI6MTc4NjUyNTI1Mzk4NX19fX0="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjE1MCwieSI6MTV9LCIyIjp7IngiOi0zMCwieSI6MTV9LCIzIjp7IngiOjMwMCwieSI6MTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsyIjp7IjEiOjE3ODY1MjU0ODQwMDIsIjIiOjE3ODY1MjU0ODQwMDMsIjMiOjE3ODY1MjU0OTg0NTd9LCJuZXR3b3JrMSI6eyIxIjoxNzg2NTI1NTAzMTA3LCIyIjoxNzg2NTI1NTA1NzcwLCIzIjoxNzg2NTI1NTAzMTA2fX19fQ=="
 }

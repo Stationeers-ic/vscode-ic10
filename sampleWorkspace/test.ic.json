@@ -57,6 +57,10 @@
         {
           "port": "Power Input",
           "network": "network2"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network3"
         }
       ]
     },
@@ -68,6 +72,10 @@
         {
           "port": "Chute Output",
           "network": "network4"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network3"
         }
       ]
     }
@@ -84,7 +92,11 @@
     {
       "id": "network4",
       "type": "chute"
+    },
+    {
+      "id": "network3",
+      "type": "pipe"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjMzMCwieSI6LTE1fSwiMiI6eyJ4IjotMjQwLCJ5IjowfSwiMyI6eyJ4IjoxNSwieSI6MH0sIjQiOnsieCI6MTUsInkiOjE2NX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazIiOnsiMSI6MTc4NjUyNjA3ODY0OCwiMiI6MTc4NjUyNTQ4NDAwMywiMyI6MTc4NjUyNTQ5ODQ1N30sIm5ldHdvcmsxIjp7IjEiOjE3ODY1MjU1MDMxMDcsIjIiOjE3ODY1MjU1MDU3NzAsIjMiOjE3ODY1MjU1MDMxMDZ9LCJuZXR3b3JrNCI6eyIzIjoxNzg2NTI2NDUzMjQwLCI0IjoxNzg2NTI2NDUzMjQxfX19fQ=="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjMzMCwieSI6LTE1fSwiMiI6eyJ4IjotMjQwLCJ5IjowfSwiMyI6eyJ4IjoxNSwieSI6MH0sIjQiOnsieCI6MTUsInkiOjE2NX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazIiOnsiMSI6MTc4NjUyNjA3ODY0OCwiMiI6MTc4NjUyNTQ4NDAwMywiMyI6MTc4NjUyNTQ5ODQ1N30sIm5ldHdvcmsxIjp7IjEiOjE3ODY1MjU1MDMxMDcsIjIiOjE3ODY1MjU1MDU3NzAsIjMiOjE3ODY1MjU1MDMxMDZ9LCJuZXR3b3JrNCI6eyIzIjoxNzg2NTI2NDUzMjQwLCI0IjoxNzg2NTI2NDUzMjQxfSwibmV0d29yazMiOnsiMyI6MTc4NjUyNzIxNDk5MiwiNCI6MTc4NjUyNzIxNDk5MX19fX0="
 }

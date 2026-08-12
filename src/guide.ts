@@ -87,6 +87,38 @@ interface GuideStrings {
   snippetsTitle: string;
   snippetsDesc: string;
   linksTitle: string;
+  // Visual Editor
+  featureVisualEditor: string;
+  featureVisualEditorDesc: string;
+  visualEditorTitle: string;
+  visualEditorDesc: string;
+  visualEditorTabChips: string;
+  visualEditorTabDevices: string;
+  visualEditorTabNetworks: string;
+  visualEditorTabChipsDesc: string;
+  visualEditorTabDevicesDesc: string;
+  visualEditorTabNetworksDesc: string;
+  visualEditorFeatures: string;
+  visualEditorFeatureCanvas: string;
+  visualEditorFeatureCanvasDesc: string;
+  visualEditorFeaturePorts: string;
+  visualEditorFeaturePortsDesc: string;
+  visualEditorFeatureCatalog: string;
+  visualEditorFeatureCatalogDesc: string;
+  visualEditorFeatureProps: string;
+  visualEditorFeaturePropsDesc: string;
+  visualEditorFeatureAutoSave: string;
+  visualEditorFeatureAutoSaveDesc: string;
+  visualEditorNetworkTypes: string;
+  visualEditorSwitch: string;
+  // Status Bar
+  statusBarTitle: string;
+  statusBarDesc: string;
+  // Hover defines/labels
+  hoverDefine: string;
+  hoverDefineVal: string;
+  hoverLabel: string;
+  hoverLabelVal: string;
 }
 
 const translations: Record<Lang, GuideStrings> = {
@@ -174,6 +206,43 @@ const translations: Record<Lang, GuideStrings> = {
     snippetsTitle: "Snippets",
     snippetsDesc: "Type prefix and press Tab:",
     linksTitle: "Links",
+    featureVisualEditor: "Visual Editor",
+    featureVisualEditorDesc:
+      "Visual node-based editor for .ic.json environment files. Drag-and-drop devices, connect ports, configure networks.",
+    visualEditorTitle: "Visual Environment Editor",
+    visualEditorDesc:
+      "Open any <code>.ic.json</code> file to edit your device environment visually. The editor opens automatically, or use the toolbar icon / context menu.",
+    visualEditorTabChips: "Chips",
+    visualEditorTabDevices: "Devices",
+    visualEditorTabNetworks: "Networks",
+    visualEditorTabChipsDesc: "Manage chips linked to .ic10 code files.",
+    visualEditorTabDevicesDesc: "Add devices from the catalog, view and edit device properties.",
+    visualEditorTabNetworksDesc: "View and manage networks (Data, Power, Pipe, Chute, Landing).",
+    visualEditorFeatures: "Visual Editor Features",
+    visualEditorFeatureCanvas: "Node Canvas",
+    visualEditorFeatureCanvasDesc:
+      "Drag devices on the canvas. MiniMap for navigation, zoom controls, snap-to-grid positioning.",
+    visualEditorFeaturePorts: "Port Connections",
+    visualEditorFeaturePortsDesc:
+      "Drag from one port to another to create network connections. Incompatible ports are greyed out during drag.",
+    visualEditorFeatureCatalog: "Device Catalog",
+    visualEditorFeatureCatalogDesc:
+      "Browse all Stationeers devices with images, search by name, filter by tags (Logic, Power, Pipe, etc.).",
+    visualEditorFeatureProps: "Property Editor",
+    visualEditorFeaturePropsDesc:
+      "Select a device to edit its Ports (network mapping), Properties (logic values), and Slots (equipment).",
+    visualEditorFeatureAutoSave: "Auto-Save",
+    visualEditorFeatureAutoSaveDesc: "Changes are saved automatically to the .ic.json file with a short delay.",
+    visualEditorNetworkTypes: "Network Types",
+    visualEditorSwitch:
+      "Switch between visual editor and raw JSON: right-click tab → <strong>Open Visual Editor</strong> or <strong>Open as JSON</strong>.",
+    statusBarTitle: "Status Bar",
+    statusBarDesc:
+      "When an IC10 file is active, the status bar shows <code>$(code) IC10</code> with real-time error and warning counts.",
+    hoverDefine: "Defines",
+    hoverDefineVal: "Defined value (e.g. define MAX_TEMP 100)",
+    hoverLabel: "Labels",
+    hoverLabelVal: "Line number where the label is defined",
   },
   ru: {
     title: "IC10 Руководство",
@@ -261,6 +330,43 @@ const translations: Record<Lang, GuideStrings> = {
     snippetsTitle: "Сниппеты",
     snippetsDesc: "Введите префикс и нажмите Tab:",
     linksTitle: "Ссылки",
+    featureVisualEditor: "Визуальный редактор",
+    featureVisualEditorDesc:
+      "Визуальный нодовый редактор для файлов окружения .ic.json. Перетаскивайте устройства, подключайте порты, настраивайте сети.",
+    visualEditorTitle: "Визуальный редактор окружения",
+    visualEditorDesc:
+      "Откройте любой файл <code>.ic.json</code> для визуального редактирования конфигурации устройств. Редактор открывается автоматически или через иконку на панели / контекстное меню.",
+    visualEditorTabChips: "Чипы",
+    visualEditorTabDevices: "Устройства",
+    visualEditorTabNetworks: "Сети",
+    visualEditorTabChipsDesc: "Управление чипами, привязанными к файлам .ic10.",
+    visualEditorTabDevicesDesc: "Добавление устройств из каталога, просмотр и редактирование свойств.",
+    visualEditorTabNetworksDesc: "Просмотр и управление сетями (Data, Power, Pipe, Chute, Landing).",
+    visualEditorFeatures: "Возможности визуального редактора",
+    visualEditorFeatureCanvas: "Нодовый канвас",
+    visualEditorFeatureCanvasDesc:
+      "Перетаскивайте устройства по канвасу. MiniMap для навигации, контроль зума, привязка к сетке.",
+    visualEditorFeaturePorts: "Подключение портов",
+    visualEditorFeaturePortsDesc:
+      "Тяните от порта к порту для создания сетевого подключения. Несовместимые порты серые во время перетаскивания.",
+    visualEditorFeatureCatalog: "Каталог устройств",
+    visualEditorFeatureCatalogDesc:
+      "Просмотр всех устройств Stationeers с изображениями, поиск по имени, фильтрация по тегам (Logic, Power, Pipe и др.).",
+    visualEditorFeatureProps: "Редактор свойств",
+    visualEditorFeaturePropsDesc:
+      "Выберите устройство для редактирования Портов (привязка к сетям), Свойств (значения логики) и Слотов (снаряжение).",
+    visualEditorFeatureAutoSave: "Автосохранение",
+    visualEditorFeatureAutoSaveDesc: "Изменения автоматически сохраняются в файл .ic.json с небольшой задержкой.",
+    visualEditorNetworkTypes: "Типы сетей",
+    visualEditorSwitch:
+      "Переключение между визуальным редактором и JSON: правый клик по вкладке → <strong>Open Visual Editor</strong> или <strong>Open as JSON</strong>.",
+    statusBarTitle: "Статус-бар",
+    statusBarDesc:
+      "При открытии IC10 файла в статус-баре отображается <code>$(code) IC10</code> с количеством ошибок и предупреждений в реальном времени.",
+    hoverDefine: "Define",
+    hoverDefineVal: "Значениеdefine (напр. define MAX_TEMP 100)",
+    hoverLabel: "Label",
+    hoverLabelVal: "Номер строки, где определён label",
   },
 };
 
@@ -464,7 +570,7 @@ function buildGuideHtml(lang: Lang): string {
 </head>
 <body>
 
-<h1>${s.title} <span class="version">v3.1</span></h1>
+<h1>${s.title} <span class="version">v3.0</span></h1>
 <p class="subtitle">${s.subtitle}</p>
 
 <h2><span class="section-icon"> </span>${s.quickStart}</h2>
@@ -502,6 +608,10 @@ main:
     <h3>${s.featureDebugger}</h3>
     <p>${s.featureDebuggerDesc}</p>
   </div>
+  <div class="card" style="grid-column: 1 / -1;">
+    <h3>${s.featureVisualEditor}</h3>
+    <p>${s.featureVisualEditorDesc}</p>
+  </div>
 </div>
 
 <h2><span class="section-icon"> </span>${s.navTitle}</h2>
@@ -514,6 +624,9 @@ main:
   <div class="feature"><span class="icon"> </span><div><strong>${s.navActions}</strong> — ${s.navActionsDesc}</div></div>
 </div>
 
+<h2><span class="section-icon"> ️</span>${s.statusBarTitle}</h2>
+<p>${s.statusBarDesc}</p>
+
 <h2><span class="section-icon"> </span>${s.hoverTitle}</h2>
 <p>${s.hoverDesc}</p>
 <table>
@@ -523,6 +636,8 @@ main:
   <tr><td><code>Temperature</code></td><td>${s.hoverPropVal}</td></tr>
   <tr><td><code>HASH("...")</code></td><td>${s.hoverConstVal}</td></tr>
   <tr><td><code>r0</code>..r<code>r17</code></td><td>${s.hoverRegVal}</td></tr>
+  <tr><td><code>MAX_TEMP</code></td><td>${s.hoverDefineVal}</td></tr>
+  <tr><td><code>main</code></td><td>${s.hoverLabelVal}</td></tr>
 </table>
 
 <h2><span class="section-icon"> </span>${s.completionTitle}</h2>
@@ -553,6 +668,38 @@ main:
 }</code></pre>
 <p>${s.envGenerate}</p>
 
+<h2><span class="section-icon"> ️</span>${s.visualEditorTitle}</h2>
+<p>${s.visualEditorDesc}</p>
+<p>${s.visualEditorSwitch}</p>
+
+<h3>${lang === "ru" ? "Вкладки панели" : "Side Panel Tabs"}</h3>
+<table>
+  <tr><th>${lang === "ru" ? "Вкладка" : "Tab"}</th><th>${lang === "ru" ? "Описание" : "Description"}</th></tr>
+  <tr><td><strong>${s.visualEditorTabChips}</strong></td><td>${s.visualEditorTabChipsDesc}</td></tr>
+  <tr><td><strong>${s.visualEditorTabDevices}</strong></td><td>${s.visualEditorTabDevicesDesc}</td></tr>
+  <tr><td><strong>${s.visualEditorTabNetworks}</strong></td><td>${s.visualEditorTabNetworksDesc}</td></tr>
+</table>
+
+<h3>${s.visualEditorFeatures}</h3>
+<table>
+  <tr><th>${lang === "ru" ? "Функция" : "Feature"}</th><th>${lang === "ru" ? "Описание" : "Description"}</th></tr>
+  <tr><td>${s.visualEditorFeatureCanvas}</td><td>${s.visualEditorFeatureCanvasDesc}</td></tr>
+  <tr><td>${s.visualEditorFeaturePorts}</td><td>${s.visualEditorFeaturePortsDesc}</td></tr>
+  <tr><td>${s.visualEditorFeatureCatalog}</td><td>${s.visualEditorFeatureCatalogDesc}</td></tr>
+  <tr><td>${s.visualEditorFeatureProps}</td><td>${s.visualEditorFeaturePropsDesc}</td></tr>
+  <tr><td>${s.visualEditorFeatureAutoSave}</td><td>${s.visualEditorFeatureAutoSaveDesc}</td></tr>
+</table>
+
+<h3>${s.visualEditorNetworkTypes}</h3>
+<table>
+  <tr><th>${lang === "ru" ? "Тип" : "Type"}</th><th>${lang === "ru" ? "Цвет" : "Color"}</th><th>${lang === "ru" ? "Назначение" : "Purpose"}</th></tr>
+  <tr><td><code>data</code></td><td style="color: #22c55e;">${lang === "ru" ? "Зелёный" : "Green"}</td><td>${lang === "ru" ? "Передача данных" : "Data transfer"}</td></tr>
+  <tr><td><code>power</code></td><td style="color: #f91616;">${lang === "ru" ? "Красный" : "Red"}</td><td>${lang === "ru" ? "Электропитание" : "Power supply"}</td></tr>
+  <tr><td><code>pipe</code></td><td style="color: #e7f222;">${lang === "ru" ? "Жёлтый" : "Yellow"}</td><td>${lang === "ru" ? "Трубопроводы (газ)" : "Pipes (gas)"}</td></tr>
+  <tr><td><code>chute</code></td><td style="color: #ffffff;">${lang === "ru" ? "Белый" : "White"}</td><td>${lang === "ru" ? "Транспортные ленты" : "Conveyor belts"}</td></tr>
+  <tr><td><code>landing</code></td><td style="color: #eb91d2;">${lang === "ru" ? "Розовый" : "Pink"}</td><td>${lang === "ru" ? "Посадочные площадки" : "Landing pads"}</td></tr>
+</table>
+
 <h2><span class="section-icon"> ️</span>${s.debugTitle}</h2>
 <div class="card">
   <ol class="steps">
@@ -581,6 +728,7 @@ main:
   <tr><td><code>ic10.formatting.indentSize</code></td><td><code>4</code></td><td>${lang === "ru" ? "Размер отступа" : "Indent size"}</td></tr>
   <tr><td><code>ic10.completion.contextAware</code></td><td><code>true</code></td><td>${lang === "ru" ? "Контекстные подсказки" : "Context-aware hints"}</td></tr>
   <tr><td><code>ic10.debug.stopOnEntry</code></td><td><code>true</code></td><td>${lang === "ru" ? "Остановка на первой строке" : "Stop on first line"}</td></tr>
+  <tr><td><code>ic10.editor.autoOpen</code></td><td><code>false</code></td><td>${lang === "ru" ? "Автооткрытие визуального редактора для .ic.json" : "Auto-open visual editor for .ic.json files"}</td></tr>
 </table>
 
 <h2><span class="section-icon"> </span>${s.commandsTitle}</h2>
@@ -591,15 +739,27 @@ main:
   <tr><td><code>IC10: Validate All Files</code></td><td>${lang === "ru" ? "Проверить все .ic10 файлы" : "Validate all .ic10 files in workspace"}</td></tr>
   <tr><td><code>IC10: Toggle Linting</code></td><td>${lang === "ru" ? "Включить/выключить линтинг" : "Toggle linting on/off"}</td></tr>
   <tr><td><code>IC10: Show Guide</code></td><td>${lang === "ru" ? "Открыть это руководство" : "Open this guide"}</td></tr>
+  <tr><td><code>Open Visual Editor</code></td><td>${lang === "ru" ? "Открыть .ic.json в визуальном редакторе" : "Open .ic.json in the visual editor"}</td></tr>
+  <tr><td><code>Save Environment</code></td><td>${lang === "ru" ? "Сохранить из визуального редактора" : "Save from the visual editor"}</td></tr>
+  <tr><td><code>Open as JSON</code></td><td>${lang === "ru" ? "Переключить на JSON-редактор" : "Switch to raw JSON editor"}</td></tr>
 </table>
 
 <h2><span class="section-icon"> </span>${s.snippetsTitle}</h2>
 <p>${s.snippetsDesc}</p>
 <table>
   <tr><th>Prefix</th><th>Description</th></tr>
-  <tr><td><code>mainloop</code></td><td>${lang === "ru" ? "Шаблон основного цикла" : "Main loop template"}</td></tr>
-  <tr><td><code>device</code></td><td>${lang === "ru" ? "Настройка alias для устройства" : "Device alias setup"}</td></tr>
-  <tr><td><code>branch</code></td><td>${lang === "ru" ? "Условный переход" : "Conditional branch"}</td></tr>
+  <tr><td><code>loop</code></td><td>${lang === "ru" ? "Основной цикл с yield" : "Main loop with yield"}</td></tr>
+  <tr><td><code>ifeq</code></td><td>${lang === "ru" ? "Условный переход если равно" : "Conditional branch if equal"}</td></tr>
+  <tr><td><code>ifne</code></td><td>${lang === "ru" ? "Условный переход если не равно" : "Conditional branch if not equal"}</td></tr>
+  <tr><td><code>device</code></td><td>${lang === "ru" ? "Загрузка свойства устройства" : "Load device property"}</td></tr>
+  <tr><td><code>set</code></td><td>${lang === "ru" ? "Установка свойства устройства" : "Set device property"}</td></tr>
+  <tr><td><code>math</code></td><td>${lang === "ru" ? "Математическая операция (add, sub, mul, div)" : "Math operation (add, sub, mul, div)"}</td></tr>
+  <tr><td><code>compare</code></td><td>${lang === "ru" ? "Сравнение и сохранение результата" : "Compare and store result"}</td></tr>
+  <tr><td><code>hash</code></td><td>${lang === "ru" ? "Хеширование строки" : "Hash a string value"}</td></tr>
+  <tr><td><code>const</code></td><td>${lang === "ru" ? "Определение константы" : "Define a constant"}</td></tr>
+  <tr><td><code>alias</code></td><td>${lang === "ru" ? "Создание алиаса регистра" : "Create register alias"}</td></tr>
+  <tr><td><code>sleep</code></td><td>${lang === "ru" ? "Пауза на N секунд" : "Sleep for N seconds"}</td></tr>
+  <tr><td><code>batch</code></td><td>${lang === "ru" ? "Пакетная загрузка по хешу устройства" : "Batch load by device hash"}</td></tr>
 </table>
 
 <h2><span class="section-icon"> </span>${s.linksTitle}</h2>

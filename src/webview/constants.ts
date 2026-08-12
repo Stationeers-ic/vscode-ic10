@@ -13,7 +13,9 @@ export const NETWORK_TYPES: NetworkTypeInfo[] = [
   { value: "data", label: "Data", color: "#22c55e" },
   { value: "power", label: "Power", color: "#f91616" },
   { value: "pipe", label: "Pipe", color: "#e7f222" },
+  { value: "liquid", label: "Liquid", color: "#06b6d4" },
   { value: "chute", label: "Chute", color: "#ffffff" },
+  { value: "wireless", label: "Wireless", color: "#3b82f6" },
   { value: "landing", label: "Landing", color: "#eb91d2" },
 ];
 

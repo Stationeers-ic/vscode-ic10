@@ -297,7 +297,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return { builder: newBuilder, version: state.version + 1, connectionOrder: result.connectionOrder };
     }),
 
-  // Disconnect a specific edge (chain edge — removes only the target device's port)
+  // Disconnect a specific edge (chain edge — removes the source device's port)
   disconnectEdge: (networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort) =>
     set((state) => {
       const { builder, connectionOrder } = state;

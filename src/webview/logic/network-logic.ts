@@ -199,39 +199,49 @@ export function connectPortsLogic(
 }
 
 /**
- * Find connected components using CHAIN topology adjacency.
- * Two devices are adjacent only if they are consecutive in the
- * connectionOrder-sorted list for this network.
+ * Edge data needed for chain connectivity check.
+ */
+export interface ChainEdgeData {
+  networkId: string;
+  sourceDeviceId: number;
+  targetDeviceId: number;
+}
+
+/**
+ * Find connected components using actual edge topology.
+ * Adjacency is derived from the edges the user created, not from sorting.
  */
 export function findChainConnectedComponents(
   data: NetworkData,
   networkId: string,
-  connectionOrder: ConnectionOrderEntry,
+  edges: ChainEdgeData[],
 ): number[][] {
   const devicesOnNetwork = data.devices.filter((d) => d.ports?.some((p) => p.network === networkId));
+  const deviceIds = new Set(devicesOnNetwork.map((d) => d.id));
 
   if (devicesOnNetwork.length === 0) return [];
   if (devicesOnNetwork.length === 1) return [[devicesOnNetwork[0].id]];
 
-  // Sort by connectionOrder
-  const order = connectionOrder[networkId] || {};
-  const sorted = [...devicesOnNetwork].sort((a, b) => (order[a.id] ?? a.id) - (order[b.id] ?? b.id));
-
-  // Build adjacency: ONLY consecutive pairs are connected
+  // Build adjacency from actual edges on this network
   const adjacency = new Map<number, Set<number>>();
-  for (const dev of sorted) {
+  for (const dev of devicesOnNetwork) {
     adjacency.set(dev.id, new Set());
   }
-  for (let i = 0; i < sorted.length - 1; i++) {
-    adjacency.get(sorted[i].id)?.add(sorted[i + 1].id);
-    adjacency.get(sorted[i + 1].id)?.add(sorted[i].id);
+
+  const networkEdges = edges.filter(
+    (e) => e.networkId === networkId && deviceIds.has(e.sourceDeviceId) && deviceIds.has(e.targetDeviceId),
+  );
+
+  for (const edge of networkEdges) {
+    adjacency.get(edge.sourceDeviceId)?.add(edge.targetDeviceId);
+    adjacency.get(edge.targetDeviceId)?.add(edge.sourceDeviceId);
   }
 
-  // BFS on this linear graph
+  // BFS
   const visited = new Set<number>();
   const components: number[][] = [];
 
-  for (const dev of sorted) {
+  for (const dev of devicesOnNetwork) {
     if (visited.has(dev.id)) continue;
     const component: number[] = [];
     const queue = [dev.id];
@@ -252,24 +262,25 @@ export function findChainConnectedComponents(
 
 /**
  * Disconnect a chain edge.
- * Only removes the TARGET device's port (the more recently added one).
+ * Removes the SOURCE device's port (the one whose port the user grabbed first).
  * If chain breaks into segments, splits into separate networks.
  */
 export function disconnectEdgeLogic(
   data: NetworkData,
   connectionOrder: ConnectionOrderEntry,
   networkId: string,
-  _sourceDeviceId: number,
-  _sourcePort: string,
-  targetDeviceId: number,
-  targetPort: string,
+  sourceDeviceId: number,
+  sourcePort: string,
+  _targetDeviceId: number,
+  _targetPort: string,
+  edges: ChainEdgeData[],
 ): NetworkLogicResult {
   const newConnectionOrder: ConnectionOrderEntry = JSON.parse(JSON.stringify(connectionOrder));
 
-  // Remove only the TARGET device's specific port from the network
-  const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
-  if (targetDevice?.ports) {
-    targetDevice.ports = targetDevice.ports.filter((p) => !(p.port === targetPort && p.network === networkId));
+  // Remove only the SOURCE device's specific port from the network
+  const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
+  if (sourceDevice?.ports) {
+    sourceDevice.ports = sourceDevice.ports.filter((p) => !(p.port === sourcePort && p.network === networkId));
   }
 
   // Check if any devices still reference this network
@@ -281,7 +292,7 @@ export function disconnectEdgeLogic(
     delete newConnectionOrder[networkId];
   } else if (devicesOnNetwork.length > 1) {
     // Check chain connectivity — if chain is broken, split the network
-    const components = findChainConnectedComponents(data, networkId, newConnectionOrder);
+    const components = findChainConnectedComponents(data, networkId, edges);
     if (components.length > 1) {
       const networkType = data.networks.find((n) => n.id === networkId)?.type || "data";
       const oldOrder = newConnectionOrder[networkId] || {};

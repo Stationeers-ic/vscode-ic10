@@ -10,19 +10,50 @@
     {
       "id": 1,
       "PrefabName": "StructureCircuitHousingCompact",
-      "chip": 1,
+      "name": "StructureCircuitHousingCompact",
       "ports": [
         {
-          "port": "default",
-          "network": "base"
+          "port": "Data Input",
+          "network": "network1"
+        }
+      ],
+      "chip": 1,
+      "slots": [
+        {
+          "index": 0,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureAutolathe",
+      "name": "StructureAutolathe",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "network1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureHydraulicPipeBender",
+      "name": "StructureHydraulicPipeBender",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "network1"
         }
       ]
     }
   ],
   "networks": [
     {
-      "id": "base",
+      "id": "network1",
       "type": "data"
     }
-  ]
+  ],
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjEyMCwieSI6MTk1fSwiMiI6eyJ4IjozMzAsInkiOjE5NX0sIjMiOnsieCI6LTc1LCJ5IjoxOTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsxIjp7IjEiOjE3ODY3ODQyMTM2NjksIjIiOjE3ODY3ODQyMTcxOTIsIjMiOjE3ODY3ODM4OTg0NTh9fX19"
 }

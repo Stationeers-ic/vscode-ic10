@@ -73,7 +73,10 @@
                   "type": "number"
                 }
               },
-              "required": ["name", "value"],
+              "required": [
+                "name",
+                "value"
+              ],
               "additionalProperties": false
             }
           },
@@ -92,7 +95,9 @@
             "description": "Path to IC10 code file (relative to this JSON file)"
           }
         },
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "additionalProperties": false
       }
     },
@@ -188,7 +193,10 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["port", "network"],
+                  "required": [
+                    "port",
+                    "network"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -278,10 +286,16 @@
                           "const": "CompletionRatio"
                         },
                         {
+                          "const": "ContactSlotIndex"
+                        },
+                        {
                           "const": "ContactTypeId"
                         },
                         {
                           "const": "CurrentCode"
+                        },
+                        {
+                          "const": "CurrentNodeType"
                         },
                         {
                           "const": "CurrentResearchPodType"
@@ -297,6 +311,12 @@
                         },
                         {
                           "const": "Discover"
+                        },
+                        {
+                          "const": "Dispense"
+                        },
+                        {
+                          "const": "DispenseSlot"
                         },
                         {
                           "const": "DistanceAu"
@@ -318,6 +338,12 @@
                         },
                         {
                           "const": "ElevatorSpeed"
+                        },
+                        {
+                          "const": "EnergyConvected"
+                        },
+                        {
+                          "const": "EnergyRadiated"
                         },
                         {
                           "const": "EntityState"
@@ -371,7 +397,13 @@
                           "const": "Fuel"
                         },
                         {
+                          "const": "Gravity"
+                        },
+                        {
                           "const": "Harvest"
+                        },
+                        {
+                          "const": "HealthDamage"
                         },
                         {
                           "const": "Horizontal"
@@ -450,6 +482,9 @@
                         },
                         {
                           "const": "NextWeatherEventTime"
+                        },
+                        {
+                          "const": "NextWeatherHash"
                         },
                         {
                           "const": "None"
@@ -608,7 +643,79 @@
                           "const": "RatioCarbonDioxideOutput2"
                         },
                         {
+                          "const": "RatioHelium"
+                        },
+                        {
+                          "const": "RatioHeliumInput"
+                        },
+                        {
+                          "const": "RatioHeliumInput2"
+                        },
+                        {
+                          "const": "RatioHeliumOutput"
+                        },
+                        {
+                          "const": "RatioHeliumOutput2"
+                        },
+                        {
+                          "const": "RatioHydrazine"
+                        },
+                        {
+                          "const": "RatioHydrazineInput"
+                        },
+                        {
+                          "const": "RatioHydrazineInput2"
+                        },
+                        {
+                          "const": "RatioHydrazineOutput"
+                        },
+                        {
+                          "const": "RatioHydrazineOutput2"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcid"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidInput"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidInput2"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidOutput"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidOutput2"
+                        },
+                        {
                           "const": "RatioHydrogen"
+                        },
+                        {
+                          "const": "RatioHydrogenInput"
+                        },
+                        {
+                          "const": "RatioHydrogenInput2"
+                        },
+                        {
+                          "const": "RatioHydrogenOutput"
+                        },
+                        {
+                          "const": "RatioHydrogenOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidAlcohol"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholInput"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholInput2"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholOutput"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholOutput2"
                         },
                         {
                           "const": "RatioLiquidCarbonDioxide"
@@ -626,7 +733,64 @@
                           "const": "RatioLiquidCarbonDioxideOutput2"
                         },
                         {
+                          "const": "RatioLiquidHydrazine"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineInput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineInput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineOutput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcid"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidInput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidInput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidOutput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidOutput2"
+                        },
+                        {
                           "const": "RatioLiquidHydrogen"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenInput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenInput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenOutput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidMethane"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneInput"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneInput2"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneOutput"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneOutput2"
                         },
                         {
                           "const": "RatioLiquidNitrogen"
@@ -674,6 +838,21 @@
                           "const": "RatioLiquidOxygenOutput2"
                         },
                         {
+                          "const": "RatioLiquidOzone"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneInput"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneInput2"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneOutput"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneOutput2"
+                        },
+                        {
                           "const": "RatioLiquidPollutant"
                         },
                         {
@@ -689,19 +868,49 @@
                           "const": "RatioLiquidPollutantOutput2"
                         },
                         {
-                          "const": "RatioLiquidVolatiles"
+                          "const": "RatioLiquidSilanol"
                         },
                         {
-                          "const": "RatioLiquidVolatilesInput"
+                          "const": "RatioLiquidSilanolInput"
                         },
                         {
-                          "const": "RatioLiquidVolatilesInput2"
+                          "const": "RatioLiquidSilanolInput2"
                         },
                         {
-                          "const": "RatioLiquidVolatilesOutput"
+                          "const": "RatioLiquidSilanolOutput"
                         },
                         {
-                          "const": "RatioLiquidVolatilesOutput2"
+                          "const": "RatioLiquidSilanolOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChloride"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideInput"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideInput2"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideOutput"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideOutput2"
+                        },
+                        {
+                          "const": "RatioMethane"
+                        },
+                        {
+                          "const": "RatioMethaneInput"
+                        },
+                        {
+                          "const": "RatioMethaneInput2"
+                        },
+                        {
+                          "const": "RatioMethaneOutput"
+                        },
+                        {
+                          "const": "RatioMethaneOutput2"
                         },
                         {
                           "const": "RatioNitrogen"
@@ -749,6 +958,21 @@
                           "const": "RatioOxygenOutput2"
                         },
                         {
+                          "const": "RatioOzone"
+                        },
+                        {
+                          "const": "RatioOzoneInput"
+                        },
+                        {
+                          "const": "RatioOzoneInput2"
+                        },
+                        {
+                          "const": "RatioOzoneOutput"
+                        },
+                        {
+                          "const": "RatioOzoneOutput2"
+                        },
+                        {
                           "const": "RatioPollutant"
                         },
                         {
@@ -767,6 +991,33 @@
                           "const": "RatioPollutedWater"
                         },
                         {
+                          "const": "RatioPollutedWaterInput"
+                        },
+                        {
+                          "const": "RatioPollutedWaterInput2"
+                        },
+                        {
+                          "const": "RatioPollutedWaterOutput"
+                        },
+                        {
+                          "const": "RatioPollutedWaterOutput2"
+                        },
+                        {
+                          "const": "RatioSilanol"
+                        },
+                        {
+                          "const": "RatioSilanolInput"
+                        },
+                        {
+                          "const": "RatioSilanolInput2"
+                        },
+                        {
+                          "const": "RatioSilanolOutput"
+                        },
+                        {
+                          "const": "RatioSilanolOutput2"
+                        },
+                        {
                           "const": "RatioSteam"
                         },
                         {
@@ -780,21 +1031,6 @@
                         },
                         {
                           "const": "RatioSteamOutput2"
-                        },
-                        {
-                          "const": "RatioVolatiles"
-                        },
-                        {
-                          "const": "RatioVolatilesInput"
-                        },
-                        {
-                          "const": "RatioVolatilesInput2"
-                        },
-                        {
-                          "const": "RatioVolatilesOutput"
-                        },
-                        {
-                          "const": "RatioVolatilesOutput2"
                         },
                         {
                           "const": "RatioWater"
@@ -893,7 +1129,13 @@
                           "const": "Stress"
                         },
                         {
+                          "const": "StunDamage"
+                        },
+                        {
                           "const": "Survey"
+                        },
+                        {
+                          "const": "TargetNodeType"
                         },
                         {
                           "const": "TargetPadIndex"
@@ -1021,7 +1263,10 @@
                       "type": "number"
                     }
                   },
-                  "required": ["name", "value"],
+                  "required": [
+                    "name",
+                    "value"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -1133,6 +1378,12 @@
                           "const": "ItemBreadLoaf"
                         },
                         {
+                          "const": "ItemBurger"
+                        },
+                        {
+                          "const": "ItemBurgerBox"
+                        },
+                        {
                           "const": "ItemCableAnalyser"
                         },
                         {
@@ -1142,7 +1393,16 @@
                           "const": "ItemCableCoilHeavy"
                         },
                         {
+                          "const": "ItemCableCoilSuperHeavy"
+                        },
+                        {
                           "const": "ItemCableFuse"
+                        },
+                        {
+                          "const": "ItemCableGun"
+                        },
+                        {
+                          "const": "ItemCableToolBelt"
                         },
                         {
                           "const": "ItemCannedCondensedMilk"
@@ -1172,6 +1432,9 @@
                           "const": "ItemCharcoal"
                         },
                         {
+                          "const": "ItemCheeseWedge"
+                        },
+                        {
                           "const": "ItemChemLightBlue"
                         },
                         {
@@ -1194,6 +1457,54 @@
                         },
                         {
                           "const": "ItemChocolateCerealBar"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Aus"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Brazil"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Canada"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_China"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_EU"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_France"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Germany"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Japan"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Korea"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_NZ"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Paintable"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Russia"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_SouthAfrica"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_UK"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Ukraine"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_US"
                         },
                         {
                           "const": "ItemCoalOre"
@@ -1373,6 +1684,18 @@
                           "const": "ItemGasCanisterSmart"
                         },
                         {
+                          "const": "ItemGasFilterAlcohol"
+                        },
+                        {
+                          "const": "ItemGasFilterAlcoholInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterAlcoholL"
+                        },
+                        {
+                          "const": "ItemGasFilterAlcoholM"
+                        },
+                        {
                           "const": "ItemGasFilterCarbonDioxide"
                         },
                         {
@@ -1383,6 +1706,54 @@
                         },
                         {
                           "const": "ItemGasFilterCarbonDioxideM"
+                        },
+                        {
+                          "const": "ItemGasFilterHCl"
+                        },
+                        {
+                          "const": "ItemGasFilterHClInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHClL"
+                        },
+                        {
+                          "const": "ItemGasFilterHClM"
+                        },
+                        {
+                          "const": "ItemGasFilterHelium"
+                        },
+                        {
+                          "const": "ItemGasFilterHeliumInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHeliumL"
+                        },
+                        {
+                          "const": "ItemGasFilterHeliumM"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazine"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazineInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazineL"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazineM"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogen"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogenInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogenL"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogenM"
                         },
                         {
                           "const": "ItemGasFilterNitrogen"
@@ -1421,6 +1792,18 @@
                           "const": "ItemGasFilterOxygenM"
                         },
                         {
+                          "const": "ItemGasFilterOzone"
+                        },
+                        {
+                          "const": "ItemGasFilterOzoneInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterOzoneL"
+                        },
+                        {
+                          "const": "ItemGasFilterOzoneM"
+                        },
+                        {
                           "const": "ItemGasFilterPollutants"
                         },
                         {
@@ -1431,6 +1814,42 @@
                         },
                         {
                           "const": "ItemGasFilterPollutantsM"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWater"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWaterInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWaterL"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWaterM"
+                        },
+                        {
+                          "const": "ItemGasFilterSalt"
+                        },
+                        {
+                          "const": "ItemGasFilterSaltInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterSaltL"
+                        },
+                        {
+                          "const": "ItemGasFilterSaltM"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanol"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanolInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanolL"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanolM"
                         },
                         {
                           "const": "ItemGasFilterVolatiles"
@@ -1532,6 +1951,15 @@
                           "const": "ItemInconelIngot"
                         },
                         {
+                          "const": "ItemInjectorEpi"
+                        },
+                        {
+                          "const": "ItemInjectorHealth"
+                        },
+                        {
+                          "const": "ItemInjectorStun"
+                        },
+                        {
                           "const": "ItemInsulatedCanisterPackage"
                         },
                         {
@@ -1622,6 +2050,9 @@
                           "const": "ItemKitChuteUmbilical"
                         },
                         {
+                          "const": "ItemKitCombustionDeepMiner"
+                        },
+                        {
                           "const": "ItemKitCompositeCladding"
                         },
                         {
@@ -1643,6 +2074,21 @@
                           "const": "ItemKitCrateMount"
                         },
                         {
+                          "const": "ItemKitCrewModuleCableConnector"
+                        },
+                        {
+                          "const": "ItemKitCrewModuleChair"
+                        },
+                        {
+                          "const": "ItemKitCrewModuleElectronics"
+                        },
+                        {
+                          "const": "ItemKitCrewModuleScreen"
+                        },
+                        {
+                          "const": "ItemKitCrewParts"
+                        },
+                        {
                           "const": "ItemKitCryoTube"
                         },
                         {
@@ -1658,7 +2104,19 @@
                           "const": "ItemKitDrinkingFountain"
                         },
                         {
+                          "const": "ItemKitDynamicAFrameStripes"
+                        },
+                        {
+                          "const": "ItemKitDynamicAFrameWIP1"
+                        },
+                        {
+                          "const": "ItemKitDynamicBarrier"
+                        },
+                        {
                           "const": "ItemKitDynamicCanister"
+                        },
+                        {
+                          "const": "ItemKitDynamicChannelizer"
                         },
                         {
                           "const": "ItemKitDynamicGasTankAdvanced"
@@ -1674,6 +2132,9 @@
                         },
                         {
                           "const": "ItemKitDynamicMKIILiquidCanister"
+                        },
+                        {
+                          "const": "ItemKitDynamicWorkCone"
                         },
                         {
                           "const": "ItemKitElectricUmbilical"
@@ -1704,6 +2165,21 @@
                         },
                         {
                           "const": "ItemKitFuselage"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeA"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeB"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeC"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeD"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeE"
                         },
                         {
                           "const": "ItemKitGasGenerator"
@@ -1793,10 +2269,16 @@
                           "const": "ItemKitLaunchMount"
                         },
                         {
+                          "const": "ItemKitLaunchMountOrbital"
+                        },
+                        {
                           "const": "ItemKitLaunchTower"
                         },
                         {
                           "const": "ItemKitLinearRail"
+                        },
+                        {
+                          "const": "ItemKitLiquidFiltration"
                         },
                         {
                           "const": "ItemKitLiquidRegulator"
@@ -1838,6 +2320,9 @@
                           "const": "ItemKitMusicMachines"
                         },
                         {
+                          "const": "ItemKitOrbitalLaunchMountPayload"
+                        },
+                        {
                           "const": "ItemKitPassiveLargeRadiatorGas"
                         },
                         {
@@ -1845,6 +2330,9 @@
                         },
                         {
                           "const": "ItemKitPassthroughHeatExchanger"
+                        },
+                        {
+                          "const": "ItemKitPayloadDeliveryContainer"
                         },
                         {
                           "const": "ItemKitPictureFrame"
@@ -1880,6 +2368,9 @@
                           "const": "ItemKitPoweredVent"
                         },
                         {
+                          "const": "ItemKitPowerPylon"
+                        },
+                        {
                           "const": "ItemKitPowerTransmitter"
                         },
                         {
@@ -1889,7 +2380,13 @@
                           "const": "ItemKitPressureFedGasEngine"
                         },
                         {
+                          "const": "ItemKitPressureFedGasEngineHeavy"
+                        },
+                        {
                           "const": "ItemKitPressureFedLiquidEngine"
+                        },
+                        {
+                          "const": "ItemKitPressureFedLiquidEngineHeavy"
                         },
                         {
                           "const": "ItemKitPressurePlate"
@@ -1941,6 +2438,9 @@
                         },
                         {
                           "const": "ItemKitRocketGasFuelTank"
+                        },
+                        {
+                          "const": "ItemKitRocketLargePayloadBay"
                         },
                         {
                           "const": "ItemKitRocketLiquidFuelTank"
@@ -2034,6 +2534,9 @@
                         },
                         {
                           "const": "ItemKitTankInsulated"
+                        },
+                        {
+                          "const": "ItemKitToilet"
                         },
                         {
                           "const": "ItemKitToolManufactory"
@@ -2210,6 +2713,9 @@
                           "const": "ItemNVG"
                         },
                         {
+                          "const": "ItemOreDetector"
+                        },
+                        {
                           "const": "ItemOxite"
                         },
                         {
@@ -2318,10 +2824,25 @@
                           "const": "ItemPureIceCarbonDioxide"
                         },
                         {
+                          "const": "ItemPureIceHydrazine"
+                        },
+                        {
+                          "const": "ItemPureIceHydrochloricAcid"
+                        },
+                        {
                           "const": "ItemPureIceHydrogen"
                         },
                         {
+                          "const": "ItemPureIceLiquidAlcohol"
+                        },
+                        {
                           "const": "ItemPureIceLiquidCarbonDioxide"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidHydrazine"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidHydrochloricAcid"
                         },
                         {
                           "const": "ItemPureIceLiquidHydrogen"
@@ -2336,7 +2857,16 @@
                           "const": "ItemPureIceLiquidOxygen"
                         },
                         {
+                          "const": "ItemPureIceLiquidOzone"
+                        },
+                        {
                           "const": "ItemPureIceLiquidPollutant"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidSilanol"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidSodiumChloride"
                         },
                         {
                           "const": "ItemPureIceLiquidVolatiles"
@@ -2351,10 +2881,16 @@
                           "const": "ItemPureIceOxygen"
                         },
                         {
+                          "const": "ItemPureIceOzone"
+                        },
+                        {
                           "const": "ItemPureIcePollutant"
                         },
                         {
                           "const": "ItemPureIcePollutedWater"
+                        },
+                        {
+                          "const": "ItemPureIceSilanol"
                         },
                         {
                           "const": "ItemPureIceSteam"
@@ -2498,6 +3034,18 @@
                           "const": "ItemSprayCanKhaki"
                         },
                         {
+                          "const": "ItemSprayCanMetallicBronze"
+                        },
+                        {
+                          "const": "ItemSprayCanMetallicGold"
+                        },
+                        {
+                          "const": "ItemSprayCanMetallicObsidian"
+                        },
+                        {
+                          "const": "ItemSprayCanMetallicSilver"
+                        },
+                        {
                           "const": "ItemSprayCanOrange"
                         },
                         {
@@ -2543,6 +3091,15 @@
                           "const": "ItemSugarCane"
                         },
                         {
+                          "const": "ItemSuitHARM"
+                        },
+                        {
+                          "const": "ItemSuitHelmetHARM"
+                        },
+                        {
+                          "const": "ItemSurvivalBelt"
+                        },
+                        {
                           "const": "ItemTablet"
                         },
                         {
@@ -2579,6 +3136,12 @@
                           "const": "ItemWaspaloyIngot"
                         },
                         {
+                          "const": "ItemWasteBagEmpty"
+                        },
+                        {
+                          "const": "ItemWasteBagFilled"
+                        },
+                        {
                           "const": "ItemWaterBottle"
                         },
                         {
@@ -2589,6 +3152,9 @@
                         },
                         {
                           "const": "ItemWatermelon"
+                        },
+                        {
+                          "const": "ItemWaterPacket"
                         },
                         {
                           "const": "ItemWaterPipeDigitalValve"
@@ -2639,7 +3205,11 @@
                       "minimum": 1
                     }
                   },
-                  "required": ["index", "item", "amount"],
+                  "required": [
+                    "index",
+                    "item",
+                    "amount"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -2658,6 +3228,9 @@
                         },
                         {
                           "const": "Carbon"
+                        },
+                        {
+                          "const": "Cheese"
                         },
                         {
                           "const": "Cobalt"
@@ -2768,7 +3341,10 @@
                       "minimum": 1
                     }
                   },
-                  "required": ["name", "amount"],
+                  "required": [
+                    "name",
+                    "amount"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -2878,6 +3454,9 @@
                   },
                   {
                     "const": "StructureCableFuse1k"
+                  },
+                  {
+                    "const": "StructureCableFuse500k"
                   },
                   {
                     "const": "StructureCableFuse50k"
@@ -2997,6 +3576,12 @@
                     "const": "StructureConsoleLED1x2"
                   },
                   {
+                    "const": "StructureConsoleLED1x2Back"
+                  },
+                  {
+                    "const": "StructureConsoleLED1x2Side"
+                  },
+                  {
                     "const": "StructureConsoleLED1x3"
                   },
                   {
@@ -3007,6 +3592,18 @@
                   },
                   {
                     "const": "StructureCornerLocker"
+                  },
+                  {
+                    "const": "StructureCrewModuleActiveVent"
+                  },
+                  {
+                    "const": "StructureCrewModuleChair"
+                  },
+                  {
+                    "const": "StructureCrewModuleLight"
+                  },
+                  {
+                    "const": "StructureCrewModuleScreen"
                   },
                   {
                     "const": "StructureCryoTubeHorizontal"
@@ -3030,7 +3627,7 @@
                     "const": "StructureDiodeSlide"
                   },
                   {
-                    "const": "StructureDrinkingFountain"
+                    "const": "StructureDrinkingFountain2x1"
                   },
                   {
                     "const": "StructureElectronicsPrinter"
@@ -3213,18 +3810,6 @@
                     "const": "StructureLiquidPressureRegulator"
                   },
                   {
-                    "const": "StructureLiquidTankBig"
-                  },
-                  {
-                    "const": "StructureLiquidTankBigInsulated"
-                  },
-                  {
-                    "const": "StructureLiquidTankSmall"
-                  },
-                  {
-                    "const": "StructureLiquidTankSmallInsulated"
-                  },
-                  {
                     "const": "StructureLiquidTankStorage"
                   },
                   {
@@ -3300,6 +3885,9 @@
                     "const": "StructureLogicRocketUplink"
                   },
                   {
+                    "const": "StructureLogicRocketUplinkCompact"
+                  },
+                  {
                     "const": "StructureLogicSelect"
                   },
                   {
@@ -3358,6 +3946,9 @@
                   },
                   {
                     "const": "StructureOverheadShortLocker"
+                  },
+                  {
+                    "const": "StructurePacker"
                   },
                   {
                     "const": "StructurePassiveLargeRadiatorGas"
@@ -3444,7 +4035,13 @@
                     "const": "StructurePressureFedGasEngine"
                   },
                   {
+                    "const": "StructurePressureFedGasEngineHeavy"
+                  },
+                  {
                     "const": "StructurePressureFedLiquidEngine"
+                  },
+                  {
+                    "const": "StructurePressureFedLiquidEngineHeavy"
                   },
                   {
                     "const": "StructurePressurePlateLarge"
@@ -3493,6 +4090,9 @@
                   },
                   {
                     "const": "StructureRocketGasCollector"
+                  },
+                  {
+                    "const": "StructureRocketLargePayloadBay"
                   },
                   {
                     "const": "StructureRocketManufactory"
@@ -3576,6 +4176,18 @@
                     "const": "StructureSolarPanel"
                   },
                   {
+                    "const": "StructureSolarPanel1x5"
+                  },
+                  {
+                    "const": "StructureSolarPanel1x5Reinforced"
+                  },
+                  {
+                    "const": "StructureSolarPanel1x5ReinforcedSingle"
+                  },
+                  {
+                    "const": "StructureSolarPanel1x5Single"
+                  },
+                  {
                     "const": "StructureSolarPanel45"
                   },
                   {
@@ -3618,22 +4230,19 @@
                     "const": "StructureSuitStorage"
                   },
                   {
-                    "const": "StructureTankBig"
+                    "const": "StructureSuitStorageFrame"
                   },
                   {
-                    "const": "StructureTankBigInsulated"
+                    "const": "StructureSuitStorageLocker"
                   },
                   {
-                    "const": "StructureTankSmall"
+                    "const": "StructureSuperLargeDirectHeatExchangeGastoGas"
                   },
                   {
-                    "const": "StructureTankSmallAir"
+                    "const": "StructureSuperLargeDirectHeatExchangeGastoLiquid"
                   },
                   {
-                    "const": "StructureTankSmallFuel"
-                  },
-                  {
-                    "const": "StructureTankSmallInsulated"
+                    "const": "StructureSuperLargeDirectHeatExchangeLiquidToLiquid"
                   },
                   {
                     "const": "StructureToolManufactory"
@@ -3646,6 +4255,9 @@
                   },
                   {
                     "const": "StructureTransformerMedium"
+                  },
+                  {
+                    "const": "StructureTransformerMedium(Reversed)"
                   },
                   {
                     "const": "StructureTransformerSmall"
@@ -3729,6 +4341,9 @@
                     "const": "ItemBeacon"
                   },
                   {
+                    "const": "ItemCableGun"
+                  },
+                  {
                     "const": "ItemDrill"
                   },
                   {
@@ -3763,6 +4378,15 @@
                   },
                   {
                     "const": "ItemIcarusHelmet"
+                  },
+                  {
+                    "const": "ItemInjectorEpi"
+                  },
+                  {
+                    "const": "ItemInjectorHealth"
+                  },
+                  {
+                    "const": "ItemInjectorStun"
                   },
                   {
                     "const": "ItemIntegratedCircuit10"
@@ -3804,6 +4428,9 @@
                     "const": "ItemNVG"
                   },
                   {
+                    "const": "ItemOreDetector"
+                  },
+                  {
                     "const": "ItemPlantSampler"
                   },
                   {
@@ -3817,6 +4444,12 @@
                   },
                   {
                     "const": "ItemSpacepack"
+                  },
+                  {
+                    "const": "ItemSuitHARM"
+                  },
+                  {
+                    "const": "ItemSuitHelmetHARM"
                   },
                   {
                     "const": "ItemTablet"
@@ -3833,7 +4466,10 @@
                 ]
               }
             },
-            "required": ["id", "PrefabName"],
+            "required": [
+              "id",
+              "PrefabName"
+            ],
             "additionalProperties": false
           },
           {
@@ -3924,7 +4560,10 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["port", "network"],
+                  "required": [
+                    "port",
+                    "network"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -4014,10 +4653,16 @@
                           "const": "CompletionRatio"
                         },
                         {
+                          "const": "ContactSlotIndex"
+                        },
+                        {
                           "const": "ContactTypeId"
                         },
                         {
                           "const": "CurrentCode"
+                        },
+                        {
+                          "const": "CurrentNodeType"
                         },
                         {
                           "const": "CurrentResearchPodType"
@@ -4033,6 +4678,12 @@
                         },
                         {
                           "const": "Discover"
+                        },
+                        {
+                          "const": "Dispense"
+                        },
+                        {
+                          "const": "DispenseSlot"
                         },
                         {
                           "const": "DistanceAu"
@@ -4054,6 +4705,12 @@
                         },
                         {
                           "const": "ElevatorSpeed"
+                        },
+                        {
+                          "const": "EnergyConvected"
+                        },
+                        {
+                          "const": "EnergyRadiated"
                         },
                         {
                           "const": "EntityState"
@@ -4107,7 +4764,13 @@
                           "const": "Fuel"
                         },
                         {
+                          "const": "Gravity"
+                        },
+                        {
                           "const": "Harvest"
+                        },
+                        {
+                          "const": "HealthDamage"
                         },
                         {
                           "const": "Horizontal"
@@ -4186,6 +4849,9 @@
                         },
                         {
                           "const": "NextWeatherEventTime"
+                        },
+                        {
+                          "const": "NextWeatherHash"
                         },
                         {
                           "const": "None"
@@ -4344,7 +5010,79 @@
                           "const": "RatioCarbonDioxideOutput2"
                         },
                         {
+                          "const": "RatioHelium"
+                        },
+                        {
+                          "const": "RatioHeliumInput"
+                        },
+                        {
+                          "const": "RatioHeliumInput2"
+                        },
+                        {
+                          "const": "RatioHeliumOutput"
+                        },
+                        {
+                          "const": "RatioHeliumOutput2"
+                        },
+                        {
+                          "const": "RatioHydrazine"
+                        },
+                        {
+                          "const": "RatioHydrazineInput"
+                        },
+                        {
+                          "const": "RatioHydrazineInput2"
+                        },
+                        {
+                          "const": "RatioHydrazineOutput"
+                        },
+                        {
+                          "const": "RatioHydrazineOutput2"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcid"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidInput"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidInput2"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidOutput"
+                        },
+                        {
+                          "const": "RatioHydrochloricAcidOutput2"
+                        },
+                        {
                           "const": "RatioHydrogen"
+                        },
+                        {
+                          "const": "RatioHydrogenInput"
+                        },
+                        {
+                          "const": "RatioHydrogenInput2"
+                        },
+                        {
+                          "const": "RatioHydrogenOutput"
+                        },
+                        {
+                          "const": "RatioHydrogenOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidAlcohol"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholInput"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholInput2"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholOutput"
+                        },
+                        {
+                          "const": "RatioLiquidAlcoholOutput2"
                         },
                         {
                           "const": "RatioLiquidCarbonDioxide"
@@ -4362,7 +5100,64 @@
                           "const": "RatioLiquidCarbonDioxideOutput2"
                         },
                         {
+                          "const": "RatioLiquidHydrazine"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineInput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineInput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineOutput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrazineOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcid"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidInput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidInput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidOutput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrochloricAcidOutput2"
+                        },
+                        {
                           "const": "RatioLiquidHydrogen"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenInput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenInput2"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenOutput"
+                        },
+                        {
+                          "const": "RatioLiquidHydrogenOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidMethane"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneInput"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneInput2"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneOutput"
+                        },
+                        {
+                          "const": "RatioLiquidMethaneOutput2"
                         },
                         {
                           "const": "RatioLiquidNitrogen"
@@ -4410,6 +5205,21 @@
                           "const": "RatioLiquidOxygenOutput2"
                         },
                         {
+                          "const": "RatioLiquidOzone"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneInput"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneInput2"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneOutput"
+                        },
+                        {
+                          "const": "RatioLiquidOzoneOutput2"
+                        },
+                        {
                           "const": "RatioLiquidPollutant"
                         },
                         {
@@ -4425,19 +5235,49 @@
                           "const": "RatioLiquidPollutantOutput2"
                         },
                         {
-                          "const": "RatioLiquidVolatiles"
+                          "const": "RatioLiquidSilanol"
                         },
                         {
-                          "const": "RatioLiquidVolatilesInput"
+                          "const": "RatioLiquidSilanolInput"
                         },
                         {
-                          "const": "RatioLiquidVolatilesInput2"
+                          "const": "RatioLiquidSilanolInput2"
                         },
                         {
-                          "const": "RatioLiquidVolatilesOutput"
+                          "const": "RatioLiquidSilanolOutput"
                         },
                         {
-                          "const": "RatioLiquidVolatilesOutput2"
+                          "const": "RatioLiquidSilanolOutput2"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChloride"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideInput"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideInput2"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideOutput"
+                        },
+                        {
+                          "const": "RatioLiquidSodiumChlorideOutput2"
+                        },
+                        {
+                          "const": "RatioMethane"
+                        },
+                        {
+                          "const": "RatioMethaneInput"
+                        },
+                        {
+                          "const": "RatioMethaneInput2"
+                        },
+                        {
+                          "const": "RatioMethaneOutput"
+                        },
+                        {
+                          "const": "RatioMethaneOutput2"
                         },
                         {
                           "const": "RatioNitrogen"
@@ -4485,6 +5325,21 @@
                           "const": "RatioOxygenOutput2"
                         },
                         {
+                          "const": "RatioOzone"
+                        },
+                        {
+                          "const": "RatioOzoneInput"
+                        },
+                        {
+                          "const": "RatioOzoneInput2"
+                        },
+                        {
+                          "const": "RatioOzoneOutput"
+                        },
+                        {
+                          "const": "RatioOzoneOutput2"
+                        },
+                        {
                           "const": "RatioPollutant"
                         },
                         {
@@ -4503,6 +5358,33 @@
                           "const": "RatioPollutedWater"
                         },
                         {
+                          "const": "RatioPollutedWaterInput"
+                        },
+                        {
+                          "const": "RatioPollutedWaterInput2"
+                        },
+                        {
+                          "const": "RatioPollutedWaterOutput"
+                        },
+                        {
+                          "const": "RatioPollutedWaterOutput2"
+                        },
+                        {
+                          "const": "RatioSilanol"
+                        },
+                        {
+                          "const": "RatioSilanolInput"
+                        },
+                        {
+                          "const": "RatioSilanolInput2"
+                        },
+                        {
+                          "const": "RatioSilanolOutput"
+                        },
+                        {
+                          "const": "RatioSilanolOutput2"
+                        },
+                        {
                           "const": "RatioSteam"
                         },
                         {
@@ -4516,21 +5398,6 @@
                         },
                         {
                           "const": "RatioSteamOutput2"
-                        },
-                        {
-                          "const": "RatioVolatiles"
-                        },
-                        {
-                          "const": "RatioVolatilesInput"
-                        },
-                        {
-                          "const": "RatioVolatilesInput2"
-                        },
-                        {
-                          "const": "RatioVolatilesOutput"
-                        },
-                        {
-                          "const": "RatioVolatilesOutput2"
                         },
                         {
                           "const": "RatioWater"
@@ -4629,7 +5496,13 @@
                           "const": "Stress"
                         },
                         {
+                          "const": "StunDamage"
+                        },
+                        {
                           "const": "Survey"
+                        },
+                        {
+                          "const": "TargetNodeType"
                         },
                         {
                           "const": "TargetPadIndex"
@@ -4757,7 +5630,10 @@
                       "type": "number"
                     }
                   },
-                  "required": ["name", "value"],
+                  "required": [
+                    "name",
+                    "value"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -4869,6 +5745,12 @@
                           "const": "ItemBreadLoaf"
                         },
                         {
+                          "const": "ItemBurger"
+                        },
+                        {
+                          "const": "ItemBurgerBox"
+                        },
+                        {
                           "const": "ItemCableAnalyser"
                         },
                         {
@@ -4878,7 +5760,16 @@
                           "const": "ItemCableCoilHeavy"
                         },
                         {
+                          "const": "ItemCableCoilSuperHeavy"
+                        },
+                        {
                           "const": "ItemCableFuse"
+                        },
+                        {
+                          "const": "ItemCableGun"
+                        },
+                        {
+                          "const": "ItemCableToolBelt"
                         },
                         {
                           "const": "ItemCannedCondensedMilk"
@@ -4908,6 +5799,9 @@
                           "const": "ItemCharcoal"
                         },
                         {
+                          "const": "ItemCheeseWedge"
+                        },
+                        {
                           "const": "ItemChemLightBlue"
                         },
                         {
@@ -4930,6 +5824,54 @@
                         },
                         {
                           "const": "ItemChocolateCerealBar"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Aus"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Brazil"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Canada"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_China"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_EU"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_France"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Germany"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Japan"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Korea"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_NZ"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Paintable"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Russia"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_SouthAfrica"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_UK"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_Ukraine"
+                        },
+                        {
+                          "const": "ItemClothingBagOveralls_US"
                         },
                         {
                           "const": "ItemCoalOre"
@@ -5109,6 +6051,18 @@
                           "const": "ItemGasCanisterSmart"
                         },
                         {
+                          "const": "ItemGasFilterAlcohol"
+                        },
+                        {
+                          "const": "ItemGasFilterAlcoholInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterAlcoholL"
+                        },
+                        {
+                          "const": "ItemGasFilterAlcoholM"
+                        },
+                        {
                           "const": "ItemGasFilterCarbonDioxide"
                         },
                         {
@@ -5119,6 +6073,54 @@
                         },
                         {
                           "const": "ItemGasFilterCarbonDioxideM"
+                        },
+                        {
+                          "const": "ItemGasFilterHCl"
+                        },
+                        {
+                          "const": "ItemGasFilterHClInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHClL"
+                        },
+                        {
+                          "const": "ItemGasFilterHClM"
+                        },
+                        {
+                          "const": "ItemGasFilterHelium"
+                        },
+                        {
+                          "const": "ItemGasFilterHeliumInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHeliumL"
+                        },
+                        {
+                          "const": "ItemGasFilterHeliumM"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazine"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazineInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazineL"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrazineM"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogen"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogenInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogenL"
+                        },
+                        {
+                          "const": "ItemGasFilterHydrogenM"
                         },
                         {
                           "const": "ItemGasFilterNitrogen"
@@ -5157,6 +6159,18 @@
                           "const": "ItemGasFilterOxygenM"
                         },
                         {
+                          "const": "ItemGasFilterOzone"
+                        },
+                        {
+                          "const": "ItemGasFilterOzoneInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterOzoneL"
+                        },
+                        {
+                          "const": "ItemGasFilterOzoneM"
+                        },
+                        {
                           "const": "ItemGasFilterPollutants"
                         },
                         {
@@ -5167,6 +6181,42 @@
                         },
                         {
                           "const": "ItemGasFilterPollutantsM"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWater"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWaterInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWaterL"
+                        },
+                        {
+                          "const": "ItemGasFilterPollutedWaterM"
+                        },
+                        {
+                          "const": "ItemGasFilterSalt"
+                        },
+                        {
+                          "const": "ItemGasFilterSaltInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterSaltL"
+                        },
+                        {
+                          "const": "ItemGasFilterSaltM"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanol"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanolInfinite"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanolL"
+                        },
+                        {
+                          "const": "ItemGasFilterSilanolM"
                         },
                         {
                           "const": "ItemGasFilterVolatiles"
@@ -5268,6 +6318,15 @@
                           "const": "ItemInconelIngot"
                         },
                         {
+                          "const": "ItemInjectorEpi"
+                        },
+                        {
+                          "const": "ItemInjectorHealth"
+                        },
+                        {
+                          "const": "ItemInjectorStun"
+                        },
+                        {
                           "const": "ItemInsulatedCanisterPackage"
                         },
                         {
@@ -5358,6 +6417,9 @@
                           "const": "ItemKitChuteUmbilical"
                         },
                         {
+                          "const": "ItemKitCombustionDeepMiner"
+                        },
+                        {
                           "const": "ItemKitCompositeCladding"
                         },
                         {
@@ -5379,6 +6441,21 @@
                           "const": "ItemKitCrateMount"
                         },
                         {
+                          "const": "ItemKitCrewModuleCableConnector"
+                        },
+                        {
+                          "const": "ItemKitCrewModuleChair"
+                        },
+                        {
+                          "const": "ItemKitCrewModuleElectronics"
+                        },
+                        {
+                          "const": "ItemKitCrewModuleScreen"
+                        },
+                        {
+                          "const": "ItemKitCrewParts"
+                        },
+                        {
                           "const": "ItemKitCryoTube"
                         },
                         {
@@ -5394,7 +6471,19 @@
                           "const": "ItemKitDrinkingFountain"
                         },
                         {
+                          "const": "ItemKitDynamicAFrameStripes"
+                        },
+                        {
+                          "const": "ItemKitDynamicAFrameWIP1"
+                        },
+                        {
+                          "const": "ItemKitDynamicBarrier"
+                        },
+                        {
                           "const": "ItemKitDynamicCanister"
+                        },
+                        {
+                          "const": "ItemKitDynamicChannelizer"
                         },
                         {
                           "const": "ItemKitDynamicGasTankAdvanced"
@@ -5410,6 +6499,9 @@
                         },
                         {
                           "const": "ItemKitDynamicMKIILiquidCanister"
+                        },
+                        {
+                          "const": "ItemKitDynamicWorkCone"
                         },
                         {
                           "const": "ItemKitElectricUmbilical"
@@ -5440,6 +6532,21 @@
                         },
                         {
                           "const": "ItemKitFuselage"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeA"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeB"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeC"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeD"
+                        },
+                        {
+                          "const": "ItemKitFuselageTypeE"
                         },
                         {
                           "const": "ItemKitGasGenerator"
@@ -5529,10 +6636,16 @@
                           "const": "ItemKitLaunchMount"
                         },
                         {
+                          "const": "ItemKitLaunchMountOrbital"
+                        },
+                        {
                           "const": "ItemKitLaunchTower"
                         },
                         {
                           "const": "ItemKitLinearRail"
+                        },
+                        {
+                          "const": "ItemKitLiquidFiltration"
                         },
                         {
                           "const": "ItemKitLiquidRegulator"
@@ -5574,6 +6687,9 @@
                           "const": "ItemKitMusicMachines"
                         },
                         {
+                          "const": "ItemKitOrbitalLaunchMountPayload"
+                        },
+                        {
                           "const": "ItemKitPassiveLargeRadiatorGas"
                         },
                         {
@@ -5581,6 +6697,9 @@
                         },
                         {
                           "const": "ItemKitPassthroughHeatExchanger"
+                        },
+                        {
+                          "const": "ItemKitPayloadDeliveryContainer"
                         },
                         {
                           "const": "ItemKitPictureFrame"
@@ -5616,6 +6735,9 @@
                           "const": "ItemKitPoweredVent"
                         },
                         {
+                          "const": "ItemKitPowerPylon"
+                        },
+                        {
                           "const": "ItemKitPowerTransmitter"
                         },
                         {
@@ -5625,7 +6747,13 @@
                           "const": "ItemKitPressureFedGasEngine"
                         },
                         {
+                          "const": "ItemKitPressureFedGasEngineHeavy"
+                        },
+                        {
                           "const": "ItemKitPressureFedLiquidEngine"
+                        },
+                        {
+                          "const": "ItemKitPressureFedLiquidEngineHeavy"
                         },
                         {
                           "const": "ItemKitPressurePlate"
@@ -5677,6 +6805,9 @@
                         },
                         {
                           "const": "ItemKitRocketGasFuelTank"
+                        },
+                        {
+                          "const": "ItemKitRocketLargePayloadBay"
                         },
                         {
                           "const": "ItemKitRocketLiquidFuelTank"
@@ -5770,6 +6901,9 @@
                         },
                         {
                           "const": "ItemKitTankInsulated"
+                        },
+                        {
+                          "const": "ItemKitToilet"
                         },
                         {
                           "const": "ItemKitToolManufactory"
@@ -5946,6 +7080,9 @@
                           "const": "ItemNVG"
                         },
                         {
+                          "const": "ItemOreDetector"
+                        },
+                        {
                           "const": "ItemOxite"
                         },
                         {
@@ -6054,10 +7191,25 @@
                           "const": "ItemPureIceCarbonDioxide"
                         },
                         {
+                          "const": "ItemPureIceHydrazine"
+                        },
+                        {
+                          "const": "ItemPureIceHydrochloricAcid"
+                        },
+                        {
                           "const": "ItemPureIceHydrogen"
                         },
                         {
+                          "const": "ItemPureIceLiquidAlcohol"
+                        },
+                        {
                           "const": "ItemPureIceLiquidCarbonDioxide"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidHydrazine"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidHydrochloricAcid"
                         },
                         {
                           "const": "ItemPureIceLiquidHydrogen"
@@ -6072,7 +7224,16 @@
                           "const": "ItemPureIceLiquidOxygen"
                         },
                         {
+                          "const": "ItemPureIceLiquidOzone"
+                        },
+                        {
                           "const": "ItemPureIceLiquidPollutant"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidSilanol"
+                        },
+                        {
+                          "const": "ItemPureIceLiquidSodiumChloride"
                         },
                         {
                           "const": "ItemPureIceLiquidVolatiles"
@@ -6087,10 +7248,16 @@
                           "const": "ItemPureIceOxygen"
                         },
                         {
+                          "const": "ItemPureIceOzone"
+                        },
+                        {
                           "const": "ItemPureIcePollutant"
                         },
                         {
                           "const": "ItemPureIcePollutedWater"
+                        },
+                        {
+                          "const": "ItemPureIceSilanol"
                         },
                         {
                           "const": "ItemPureIceSteam"
@@ -6234,6 +7401,18 @@
                           "const": "ItemSprayCanKhaki"
                         },
                         {
+                          "const": "ItemSprayCanMetallicBronze"
+                        },
+                        {
+                          "const": "ItemSprayCanMetallicGold"
+                        },
+                        {
+                          "const": "ItemSprayCanMetallicObsidian"
+                        },
+                        {
+                          "const": "ItemSprayCanMetallicSilver"
+                        },
+                        {
                           "const": "ItemSprayCanOrange"
                         },
                         {
@@ -6279,6 +7458,15 @@
                           "const": "ItemSugarCane"
                         },
                         {
+                          "const": "ItemSuitHARM"
+                        },
+                        {
+                          "const": "ItemSuitHelmetHARM"
+                        },
+                        {
+                          "const": "ItemSurvivalBelt"
+                        },
+                        {
                           "const": "ItemTablet"
                         },
                         {
@@ -6315,6 +7503,12 @@
                           "const": "ItemWaspaloyIngot"
                         },
                         {
+                          "const": "ItemWasteBagEmpty"
+                        },
+                        {
+                          "const": "ItemWasteBagFilled"
+                        },
+                        {
                           "const": "ItemWaterBottle"
                         },
                         {
@@ -6325,6 +7519,9 @@
                         },
                         {
                           "const": "ItemWatermelon"
+                        },
+                        {
+                          "const": "ItemWaterPacket"
                         },
                         {
                           "const": "ItemWaterPipeDigitalValve"
@@ -6375,7 +7572,11 @@
                       "minimum": 1
                     }
                   },
-                  "required": ["index", "item", "amount"],
+                  "required": [
+                    "index",
+                    "item",
+                    "amount"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -6394,6 +7595,9 @@
                         },
                         {
                           "const": "Carbon"
+                        },
+                        {
+                          "const": "Cheese"
                         },
                         {
                           "const": "Cobalt"
@@ -6504,15 +7708,15 @@
                       "minimum": 1
                     }
                   },
-                  "required": ["name", "amount"],
+                  "required": [
+                    "name",
+                    "amount"
+                  ],
                   "additionalProperties": false
                 }
               },
               "PrefabName": {
                 "anyOf": [
-                  {
-                    "const": "H2Combustor"
-                  },
                   {
                     "const": "ItemAdvancedTablet"
                   },
@@ -6521,6 +7725,9 @@
                   },
                   {
                     "const": "ItemLaptop"
+                  },
+                  {
+                    "const": "ItemSurvivalBelt"
                   },
                   {
                     "const": "Robot"
@@ -6538,10 +7745,22 @@
                     "const": "StructureCombustionCentrifuge"
                   },
                   {
+                    "const": "StructureCombustionDeepMiner"
+                  },
+                  {
+                    "const": "StructureCombustor"
+                  },
+                  {
                     "const": "StructureElectrolyzer"
                   },
                   {
+                    "const": "StructureFermenter"
+                  },
+                  {
                     "const": "StructureFiltration"
+                  },
+                  {
+                    "const": "StructureFiltrationLiquid"
                   },
                   {
                     "const": "StructureNitrolyzer"
@@ -6592,12 +7811,18 @@
                       "minimum": 0
                     }
                   },
-                  "required": ["pin", "device"],
+                  "required": [
+                    "pin",
+                    "device"
+                  ],
                   "additionalProperties": false
                 }
               }
             },
-            "required": ["id", "PrefabName"],
+            "required": [
+              "id",
+              "PrefabName"
+            ],
             "additionalProperties": false
           }
         ]
@@ -6674,12 +7899,18 @@
                   "type": "number"
                 }
               },
-              "required": ["name", "value"],
+              "required": [
+                "name",
+                "value"
+              ],
               "additionalProperties": false
             }
           }
         },
-        "required": ["id", "type"],
+        "required": [
+          "id",
+          "type"
+        ],
         "additionalProperties": false
       }
     },
@@ -6688,6 +7919,11 @@
       "description": "Base64-encoded editor metadata (node positions, viewport state)"
     }
   },
-  "required": ["version", "chips", "devices", "networks"],
+  "required": [
+    "version",
+    "chips",
+    "devices",
+    "networks"
+  ],
   "$schema": "http://json-schema.org/draft-07/schema#"
 }

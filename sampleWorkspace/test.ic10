@@ -1,4 +1,1 @@
-define a111 5
-	push 1
-
-j 0
+clamp r0 10 5 15

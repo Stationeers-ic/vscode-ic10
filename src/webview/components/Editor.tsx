@@ -128,9 +128,35 @@ export function Editor() {
 
   const handleEdgesChange: OnEdgesChange = useCallback(
     (changes) => {
+      const removeChanges = changes.filter((c): c is { type: "remove"; id: string } => c.type === "remove");
+      if (removeChanges.length > 0) {
+        const chainEdges = edges
+          .filter((e) => e.data)
+          .map((e) => {
+            const d = e.data as {
+              networkId: string;
+              sourceDeviceId: number;
+              targetDeviceId: number;
+            };
+            return { networkId: d.networkId, sourceDeviceId: d.sourceDeviceId, targetDeviceId: d.targetDeviceId };
+          });
+        for (const change of removeChanges) {
+          const edgeData = edges.find((e) => e.id === change.id);
+          if (edgeData?.data) {
+            const { networkId, sourcePort, targetPort, sourceDeviceId, targetDeviceId } = edgeData.data as {
+              networkId: string;
+              sourcePort: string;
+              targetPort: string;
+              sourceDeviceId: number;
+              targetDeviceId: number;
+            };
+            disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort, chainEdges);
+          }
+        }
+      }
       onEdgesChange(changes);
     },
-    [onEdgesChange],
+    [onEdgesChange, edges, disconnectEdge],
   );
 
   const handleConnectStart: OnConnectStart = useCallback((_event, params) => {

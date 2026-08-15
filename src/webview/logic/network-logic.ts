@@ -1,6 +1,5 @@
 import { DevicePorts, type NetworkType } from "@stationeers-ic/ic10";
 import type { ConnectionOrderEntry } from "../meta";
-import console from "console";
 
 export interface NetworkData {
   networks: Array<{ id: string; type: string }>;
@@ -117,12 +116,9 @@ export function connectPortsLogic(
       [targetDeviceId]: timestamp + 1,
     };
   } else if (sourceNetworkId && sourceNetworkId === targetNetworkId) {
-    // Scenario 2: Both ports in same network → remove FIRST device's ports
+    // Scenario 2: Both ports in same network → disconnect the device whose port was grabbed first
     const networkId = sourceNetworkId;
-    const order = newConnectionOrder[networkId] || {};
-    const sourceOrder = order[sourceDeviceId] ?? Infinity;
-    const targetOrder = order[targetDeviceId] ?? Infinity;
-    const firstDeviceId = sourceOrder <= targetOrder ? sourceDeviceId : targetDeviceId;
+    const firstDeviceId = sourceDeviceId;
 
     const firstDevice = data.devices.find((d) => d.id === firstDeviceId);
     if (firstDevice?.ports) {

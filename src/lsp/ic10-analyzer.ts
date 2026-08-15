@@ -75,7 +75,7 @@ export async function analyzeCode(code: string, locale = "en"): Promise<AnalyzeR
     // Create execution environment
     const network = new Network();
     const chip = new Chip({ id: 0, ic10Code: code, register_length: 18, stack_length: 512 });
-    const housing = new Housing({ hash: 125, network, chip });
+    const housing = new Housing({ hash: 2037291645, network, chip });
     const runner = new Ic10Runner({ housing });
 
     // Run in sandbox first, then switch to real context

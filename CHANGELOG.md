@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.1.1] - 2026-08-15
+
+### Fixed
+
+- Fixed node disconnection order — edges now disconnect correctly without causing visual glitches
+
+### Changed
+
+- Updated game entity data (devices, connections, properties)
+
+### Added
+
+- Support for new IC10 instructions: `clamp`, `rol`, `ror`, `sgn`
+
 ## [3.1.0] - 2026-08-10
 
 ### Added

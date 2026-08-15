@@ -73,10 +73,7 @@
                   "type": "number"
                 }
               },
-              "required": [
-                "name",
-                "value"
-              ],
+              "required": ["name", "value"],
               "additionalProperties": false
             }
           },
@@ -95,9 +92,7 @@
             "description": "Path to IC10 code file (relative to this JSON file)"
           }
         },
-        "required": [
-          "id"
-        ],
+        "required": ["id"],
         "additionalProperties": false
       }
     },
@@ -193,10 +188,7 @@
                       "minLength": 1
                     }
                   },
-                  "required": [
-                    "port",
-                    "network"
-                  ],
+                  "required": ["port", "network"],
                   "additionalProperties": false
                 }
               },
@@ -1263,10 +1255,7 @@
                       "type": "number"
                     }
                   },
-                  "required": [
-                    "name",
-                    "value"
-                  ],
+                  "required": ["name", "value"],
                   "additionalProperties": false
                 }
               },
@@ -3205,11 +3194,7 @@
                       "minimum": 1
                     }
                   },
-                  "required": [
-                    "index",
-                    "item",
-                    "amount"
-                  ],
+                  "required": ["index", "item", "amount"],
                   "additionalProperties": false
                 }
               },
@@ -3341,10 +3326,7 @@
                       "minimum": 1
                     }
                   },
-                  "required": [
-                    "name",
-                    "amount"
-                  ],
+                  "required": ["name", "amount"],
                   "additionalProperties": false
                 }
               },
@@ -4466,10 +4448,7 @@
                 ]
               }
             },
-            "required": [
-              "id",
-              "PrefabName"
-            ],
+            "required": ["id", "PrefabName"],
             "additionalProperties": false
           },
           {
@@ -4560,10 +4539,7 @@
                       "minLength": 1
                     }
                   },
-                  "required": [
-                    "port",
-                    "network"
-                  ],
+                  "required": ["port", "network"],
                   "additionalProperties": false
                 }
               },
@@ -5630,10 +5606,7 @@
                       "type": "number"
                     }
                   },
-                  "required": [
-                    "name",
-                    "value"
-                  ],
+                  "required": ["name", "value"],
                   "additionalProperties": false
                 }
               },
@@ -7572,11 +7545,7 @@
                       "minimum": 1
                     }
                   },
-                  "required": [
-                    "index",
-                    "item",
-                    "amount"
-                  ],
+                  "required": ["index", "item", "amount"],
                   "additionalProperties": false
                 }
               },
@@ -7708,10 +7677,7 @@
                       "minimum": 1
                     }
                   },
-                  "required": [
-                    "name",
-                    "amount"
-                  ],
+                  "required": ["name", "amount"],
                   "additionalProperties": false
                 }
               },
@@ -7811,18 +7777,12 @@
                       "minimum": 0
                     }
                   },
-                  "required": [
-                    "pin",
-                    "device"
-                  ],
+                  "required": ["pin", "device"],
                   "additionalProperties": false
                 }
               }
             },
-            "required": [
-              "id",
-              "PrefabName"
-            ],
+            "required": ["id", "PrefabName"],
             "additionalProperties": false
           }
         ]
@@ -7899,18 +7859,12 @@
                   "type": "number"
                 }
               },
-              "required": [
-                "name",
-                "value"
-              ],
+              "required": ["name", "value"],
               "additionalProperties": false
             }
           }
         },
-        "required": [
-          "id",
-          "type"
-        ],
+        "required": ["id", "type"],
         "additionalProperties": false
       }
     },
@@ -7919,11 +7873,6 @@
       "description": "Base64-encoded editor metadata (node positions, viewport state)"
     }
   },
-  "required": [
-    "version",
-    "chips",
-    "devices",
-    "networks"
-  ],
+  "required": ["version", "chips", "devices", "networks"],
   "$schema": "http://json-schema.org/draft-07/schema#"
 }

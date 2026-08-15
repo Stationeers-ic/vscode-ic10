@@ -1,5 +1,6 @@
 import { DevicePorts, type NetworkType } from "@stationeers-ic/ic10";
 import type { ConnectionOrderEntry } from "../meta";
+import console from "console";
 
 export interface NetworkData {
   networks: Array<{ id: string; type: string }>;
@@ -211,11 +212,7 @@ export interface ChainEdgeData {
  * Find connected components using actual edge topology.
  * Adjacency is derived from the edges the user created, not from sorting.
  */
-export function findChainConnectedComponents(
-  data: NetworkData,
-  networkId: string,
-  edges: ChainEdgeData[],
-): number[][] {
+export function findChainConnectedComponents(data: NetworkData, networkId: string, edges: ChainEdgeData[]): number[][] {
   const devicesOnNetwork = data.devices.filter((d) => d.ports?.some((p) => p.network === networkId));
   const deviceIds = new Set(devicesOnNetwork.map((d) => d.id));
 

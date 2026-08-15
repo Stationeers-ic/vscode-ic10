@@ -1,6 +1,6 @@
 import { Builer } from "@stationeers-ic/ic10";
 import { create } from "zustand";
-import { connectPortsLogic, disconnectEdgeLogic } from "./logic/network-logic";
+import { type ChainEdgeData, connectPortsLogic, disconnectEdgeLogic } from "./logic/network-logic";
 import { type ConnectionOrderEntry, decodeMeta, encodeMeta } from "./meta";
 
 export interface NodePosition {
@@ -71,6 +71,7 @@ interface EditorState {
     sourcePort: string,
     targetDeviceId: number,
     targetPort: string,
+    edges: ChainEdgeData[],
   ) => void;
 
   // Actions - Housing Pin Connections
@@ -298,7 +299,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }),
 
   // Disconnect a specific edge (chain edge — removes the source device's port)
-  disconnectEdge: (networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort) =>
+  disconnectEdge: (networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort, edges) =>
     set((state) => {
       const { builder, connectionOrder } = state;
       const data = builder.toData();
@@ -311,6 +312,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         sourcePort,
         targetDeviceId,
         targetPort,
+        edges,
       );
 
       const newBuilder = Builer.from(JSON.stringify(result.data));

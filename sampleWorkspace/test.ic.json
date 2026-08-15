@@ -11,12 +11,6 @@
       "id": 1,
       "PrefabName": "StructureCircuitHousingCompact",
       "name": "StructureCircuitHousingCompact",
-      "ports": [
-        {
-          "port": "Data Input",
-          "network": "network1"
-        }
-      ],
       "chip": 1,
       "slots": [
         {
@@ -55,5 +49,5 @@
       "type": "data"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjEyMCwieSI6MTk1fSwiMiI6eyJ4IjozMzAsInkiOjE5NX0sIjMiOnsieCI6LTc1LCJ5IjoxOTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsxIjp7IjEiOjE3ODY3ODQyMTM2NjksIjIiOjE3ODY3ODQyMTcxOTIsIjMiOjE3ODY3ODM4OTg0NTh9fX19"
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjE1MCwieSI6MTk1fSwiMiI6eyJ4IjozOTAsInkiOjE5NX0sIjMiOnsieCI6LTc1LCJ5IjoxOTV9fSwiY29ubmVjdGlvbk9yZGVyIjp7Im5ldHdvcmsxIjp7IjIiOjE3ODY3ODQ2ODQ4OTksIjMiOjE3ODY3ODQ2MjEwNDd9fX19"
 }

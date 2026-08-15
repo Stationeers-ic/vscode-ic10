@@ -263,7 +263,17 @@ export function Editor() {
           sourceDeviceId: number;
           targetDeviceId: number;
         };
-        disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort);
+        const chainEdges = edges
+          .filter((e) => e.data)
+          .map((e) => {
+            const d = e.data as {
+              networkId: string;
+              sourceDeviceId: number;
+              targetDeviceId: number;
+            };
+            return { networkId: d.networkId, sourceDeviceId: d.sourceDeviceId, targetDeviceId: d.targetDeviceId };
+          });
+        disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort, chainEdges);
       }
     }
     setContextMenu(null);

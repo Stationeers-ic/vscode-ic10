@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.1.2] - 2026-12-12
+
+### Fixed
+
+- Start debugging the active `.ic10` or `.ic` file without requiring a `launch.json`
+- Synchronize debugger launch and configuration to prevent sessions hanging in the running state
+- Report missing chip files with their resolved paths instead of a schema validation error
+- Resolve `.ic` environment files correctly and honor the `stopOnEntry` setting
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.8
+
 ## [3.1.1] - 2026-08-15
 
 ### Fixed

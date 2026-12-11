@@ -79,7 +79,13 @@ export class IC10DebugSession {
           chipConfig.file = undefined;
           chipConfig.code = code;
         } else {
-          console.warn(`[SESSION] Chip file not found: ${chipFilePath} (chip ${chipConfig.id})`);
+          return {
+            errors: [
+              `Chip file not found for chip ${chipConfig.id}: ${chipFilePath}`,
+              `Check the "file" path in ${path.basename(envPath)}. Paths are relative to the environment file.`,
+            ],
+            env: null,
+          };
         }
       }
 

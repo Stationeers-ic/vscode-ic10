@@ -162,6 +162,30 @@ describe("IC10DebugSession - single chip", () => {
     // The session may succeed or fail depending on builder behavior
     expect(result).toBeDefined();
   });
+
+  test("reports a missing referenced chip file clearly", async () => {
+    fs.mkdirSync(TMP_DIR, { recursive: true });
+    const envPath = path.join(TMP_DIR, "bad.ic.json");
+    fs.writeFileSync(
+      envPath,
+      JSON.stringify({
+        version: 1,
+        chips: [{ id: 3, file: "missing.ic10" }],
+        devices: [],
+        networks: [],
+      }),
+      "utf-8",
+    );
+
+    const session = new IC10DebugSession();
+    const result = await session.start(path.join(TMP_DIR, "missing.ic10"), envPath);
+
+    expect(result.env).toBeNull();
+    expect(result.errors).toEqual([
+      `Chip file not found for chip 3: ${path.join(TMP_DIR, "missing.ic10")}`,
+      'Check the "file" path in bad.ic.json. Paths are relative to the environment file.',
+    ]);
+  });
 });
 
 describe("IC10DebugSession - multi chip", () => {

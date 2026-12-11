@@ -209,7 +209,7 @@ export function escapeRegex(str: string): string {
 // Find environment file (.ic.json) for a chip program
 export function findEnvForChip(programPath: string, startDir: string): string {
   const dir = path.dirname(programPath);
-  const base = path.basename(programPath, ".ic10");
+  const base = path.basename(programPath, path.extname(programPath));
   const defaultPath = path.join(dir, `${base}.ic.json`);
 
   // If default path exists, use it

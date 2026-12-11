@@ -35,6 +35,10 @@ export class IC10DebugAdapter extends DebugSession {
   private programPath = "";
   private variableObjects = new Map<number, Record<string, any>>();
   private nextVarRef = 100;
+  private configurationDone = false;
+  private launchCompleted = false;
+  private executionStarted = false;
+  private stopOnEntry = true;
 
   private getScopeOffset(threadId: number): number {
     return threadId * 1000;
@@ -76,32 +80,55 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.ConfigurationDoneResponse,
     _args: DebugProtocol.ConfigurationDoneArguments,
   ): Promise<void> {
+    this.configurationDone = true;
     this.sendResponse(response);
-    this.sendEvent(new StoppedEvent("entry", this.activeThreadId));
+    await this.startExecutionIfReady();
   }
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
     this.programPath = args.program;
+    this.stopOnEntry = args.stopOnEntry ?? true;
 
-    // Resolve env path - use provided environment if it exists, otherwise search
-    let envPath = args.environment;
-    if (!envPath || !fs.existsSync(envPath)) {
-      envPath = this.getDefaultEnvPath(args.program);
-    }
+    try {
+      // Resolve env path - use provided environment if it exists, otherwise search
+      let envPath = args.environment;
+      if (!envPath || !fs.existsSync(envPath)) {
+        envPath = this.getDefaultEnvPath(args.program);
+      }
 
-    // Start session
-    const result = await this.session.start(args.program, envPath);
+      // Start session
+      const result = await this.session.start(args.program, envPath);
 
-    if (result.errors.length > 0) {
-      this.sendEvent(new OutputEvent(`Errors:\n${result.errors.join("\n")}`, "stderr"));
-      this.sendEvent(new TerminatedEvent());
+      if (result.errors.length > 0) {
+        this.sendEvent(new OutputEvent(`Errors:\n${result.errors.join("\n")}`, "stderr"));
+        this.sendEvent(new TerminatedEvent());
+        this.sendResponse(response);
+        return;
+      }
+
+      this.activeThreadId = this.session.getMainChipId();
+      this.launchCompleted = true;
       this.sendResponse(response);
-      return;
+      await this.startExecutionIfReady();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.sendEvent(new OutputEvent(`Failed to start IC10 debugger: ${message}\n`, "stderr"));
+      this.sendEvent(new TerminatedEvent());
+      response.success = false;
+      response.message = message;
+      this.sendResponse(response);
     }
+  }
 
-    this.activeThreadId = this.session.getMainChipId();
+  private async startExecutionIfReady(): Promise<void> {
+    if (!this.configurationDone || !this.launchCompleted || this.executionStarted) return;
+    this.executionStarted = true;
 
-    this.sendResponse(response);
+    if (this.stopOnEntry) {
+      this.sendEvent(new StoppedEvent("entry", this.activeThreadId));
+    } else {
+      await this.continueExecution();
+    }
   }
 
   private getDefaultEnvPath(programPath: string): string {
@@ -113,6 +140,11 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.ContinueResponse,
     _args?: DebugProtocol.ContinueArguments,
   ): Promise<void> {
+    await this.continueExecution();
+    this.sendResponse(response);
+  }
+
+  private async continueExecution(): Promise<void> {
     const result = await this.session.continue();
 
     if (result) {
@@ -124,8 +156,6 @@ export class IC10DebugAdapter extends DebugSession {
         this.sendEvent(new TerminatedEvent());
       }
     }
-
-    this.sendResponse(response);
   }
 
   protected async nextRequest(

@@ -15,7 +15,13 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
     _token?: CancellationToken,
   ): ProviderResult<DebugConfiguration> {
     if (!config.program) {
-      return vscode.window.showErrorMessage("No IC10 file specified").then(() => undefined);
+      const activeFile = vscode.window.activeTextEditor?.document.uri.fsPath;
+      const extension = activeFile ? path.extname(activeFile).toLowerCase() : "";
+      if (activeFile && (extension === ".ic10" || extension === ".ic")) {
+        config.program = activeFile;
+      } else {
+        return vscode.window.showErrorMessage("No IC10 file specified").then(() => undefined);
+      }
     }
 
     // Auto-derive environment path from program path if not specified or file doesn't exist

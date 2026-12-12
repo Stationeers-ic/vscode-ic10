@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { Builer } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
+import { autoOpenGuard } from "./auto-open";
 
 /**
  * Custom Text Editor for .ic.json files
@@ -76,6 +77,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     // Track current panel and URI
     IC10CustomEditorProvider.currentPanel = webviewPanel;
     IC10CustomEditorProvider.currentUri = document.uri;
+    autoOpenGuard.markVisual(document.uri.toString());
 
     // Set context for keybindings
     vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", true);
@@ -162,11 +164,10 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
 
       webviewPanel.webview.postMessage({ type: "loadEnvironment", environment });
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       console.error("Failed to load environment:", error);
-      webviewPanel.webview.postMessage({
-        type: "loadEnvironment",
-        environment: { version: 1, chips: [], devices: [], networks: [] },
-      });
+      vscode.window.showErrorMessage(`Failed to load IC10 environment: ${message}`);
+      webviewPanel.webview.postMessage({ type: "loadError", error: message });
     }
   }
 
@@ -178,6 +179,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
   private async saveEnvironment(document: vscode.TextDocument, json: string): Promise<void> {
     if (IC10CustomEditorProvider.isSaving) return;
     IC10CustomEditorProvider.isSaving = true;
+    let saveError: string | undefined;
     try {
       const webviewEnv = JSON.parse(json);
 
@@ -253,9 +255,16 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       edit.replace(document.uri, fullRange, newContent);
       await vscode.workspace.applyEdit(edit);
     } catch (error) {
+      saveError = error instanceof Error ? error.message : String(error);
       console.error("Failed to save environment:", error);
+      vscode.window.showErrorMessage(`Failed to save IC10 environment: ${saveError}`);
     } finally {
       IC10CustomEditorProvider.isSaving = false;
+      IC10CustomEditorProvider.currentPanel?.webview.postMessage({
+        type: "saveResult",
+        success: !saveError,
+        error: saveError,
+      });
     }
   }
 

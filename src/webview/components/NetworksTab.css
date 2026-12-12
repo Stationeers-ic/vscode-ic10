@@ -73,3 +73,14 @@
   font-size: 10px;
   color: var(--vscode-descriptionForeground);
 }
+
+.networks-tab__item-select {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}

@@ -23,7 +23,7 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import "@xyflow/react/dist/style.css";
 import { DevicePorts } from "@stationeers-ic/ic10";
 import { parseDeviceId } from "../constants";
-import { buildChainEdges } from "../logic/chain-layout";
+import { buildNetworkEdges } from "../logic/chain-layout";
 import { useEditorStore } from "../store";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { DeviceNode } from "./DeviceNode";
@@ -49,7 +49,7 @@ export function Editor() {
   const removeDevice = useEditorStore((s) => s.removeDevice);
   const connectPorts = useEditorStore((s) => s.connectPorts);
   const disconnectEdge = useEditorStore((s) => s.disconnectEdge);
-  const connectionOrder = useEditorStore((s) => s.connectionOrder);
+  const connections = useEditorStore((s) => s.connections);
 
   const [contextMenu, setContextMenu] = useState<ContextMenuItem | null>(null);
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
@@ -92,8 +92,8 @@ export function Editor() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialEdges: Edge[] = useMemo(() => {
-    return buildChainEdges(builder, connectionOrder);
-  }, [version, connectionOrder]);
+    return buildNetworkEdges(builder, connections);
+  }, [version, connections]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -130,16 +130,6 @@ export function Editor() {
     (changes) => {
       const removeChanges = changes.filter((c): c is { type: "remove"; id: string } => c.type === "remove");
       if (removeChanges.length > 0) {
-        const chainEdges = edges
-          .filter((e) => e.data)
-          .map((e) => {
-            const d = e.data as {
-              networkId: string;
-              sourceDeviceId: number;
-              targetDeviceId: number;
-            };
-            return { networkId: d.networkId, sourceDeviceId: d.sourceDeviceId, targetDeviceId: d.targetDeviceId };
-          });
         for (const change of removeChanges) {
           const edgeData = edges.find((e) => e.id === change.id);
           if (edgeData?.data) {
@@ -150,7 +140,7 @@ export function Editor() {
               sourceDeviceId: number;
               targetDeviceId: number;
             };
-            disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort, chainEdges);
+            disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort);
           }
         }
       }
@@ -289,17 +279,7 @@ export function Editor() {
           sourceDeviceId: number;
           targetDeviceId: number;
         };
-        const chainEdges = edges
-          .filter((e) => e.data)
-          .map((e) => {
-            const d = e.data as {
-              networkId: string;
-              sourceDeviceId: number;
-              targetDeviceId: number;
-            };
-            return { networkId: d.networkId, sourceDeviceId: d.sourceDeviceId, targetDeviceId: d.targetDeviceId };
-          });
-        disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort, chainEdges);
+        disconnectEdge(networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort);
       }
     }
     setContextMenu(null);

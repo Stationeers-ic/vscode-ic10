@@ -4,12 +4,30 @@ import * as os from "node:os";
 import * as path from "node:path";
 
 let activeFile: string | undefined;
+let activeCustomFile: string | undefined;
 const errorMessages: string[] = [];
 
+class TabInputCustom {
+  constructor(
+    readonly uri: { fsPath: string },
+    readonly viewType: string,
+  ) {}
+}
+
 mock.module("vscode", () => ({
+  TabInputCustom,
   window: {
     get activeTextEditor() {
       return activeFile ? { document: { uri: { fsPath: activeFile } } } : undefined;
+    },
+    get tabGroups() {
+      return {
+        activeTabGroup: {
+          activeTab: activeCustomFile
+            ? { input: new TabInputCustom({ fsPath: activeCustomFile }, "ic10EnvironmentEditor") }
+            : undefined,
+        },
+      };
     },
     showErrorMessage: mock(async (message: string) => {
       errorMessages.push(message);
@@ -23,6 +41,7 @@ const temporaryDirectories: string[] = [];
 
 afterEach(() => {
   activeFile = undefined;
+  activeCustomFile = undefined;
   errorMessages.length = 0;
   while (temporaryDirectories.length > 0) {
     fs.rmSync(temporaryDirectories.pop()!, { recursive: true, force: true });
@@ -40,6 +59,29 @@ function makeWorkspace(extension: ".ic" | ".ic10") {
   return { program, environment };
 }
 
+function makeEnvironment(visual = false, firstChipFile?: string) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ic10-environment-launch-"));
+  temporaryDirectories.push(directory);
+  const environment = path.join(directory, "test.ic.json");
+  fs.writeFileSync(
+    environment,
+    JSON.stringify({
+      version: 1,
+      chips: [{ id: 4, ...(firstChipFile === undefined ? {} : { file: firstChipFile }) }, { id: 8, file: "second.ic10" }],
+      devices: [],
+      networks: [],
+    }),
+  );
+  fs.writeFileSync(path.join(directory, "first.ic10"), "yield\n");
+  fs.writeFileSync(path.join(directory, "second.ic10"), "yield\n");
+  if (visual) {
+    activeCustomFile = environment;
+  } else {
+    activeFile = environment;
+  }
+  return { environment, program: path.join(directory, "first.ic10") };
+}
+
 describe("IC10DebugProvider", () => {
   for (const extension of [".ic10", ".ic"] as const) {
     test(`uses the active ${extension} file without launch.json`, async () => {
@@ -48,11 +90,49 @@ describe("IC10DebugProvider", () => {
 
       const config = await provider.resolveDebugConfiguration(undefined, {});
 
-      expect(config?.program).toBe(program);
-      expect(config?.environment).toBe(environment);
+      expect(config).toMatchObject({
+        type: "ic10",
+        request: "launch",
+        name: "Debug IC10",
+        program,
+        environment,
+        stopOnEntry: true,
+      });
       expect(errorMessages).toHaveLength(0);
     });
   }
+
+  for (const visual of [false, true]) {
+    test(`launches the first chip from an active ${visual ? "visual" : "text"} environment editor`, async () => {
+      const { environment, program } = makeEnvironment(visual, "first.ic10");
+      const provider = new IC10DebugProvider();
+
+      const config = await provider.resolveDebugConfiguration(undefined, {});
+
+      expect(config).toMatchObject({ program, environment, type: "ic10", request: "launch" });
+      expect(errorMessages).toHaveLength(0);
+    });
+  }
+
+  test("handles launch.json when ${file} resolves to the environment itself", async () => {
+    const { environment, program } = makeEnvironment(false, "first.ic10");
+    const provider = new IC10DebugProvider();
+
+    const config = await provider.resolveDebugConfiguration(undefined, { program: environment });
+
+    expect(config).toMatchObject({ program, environment });
+    expect(errorMessages).toHaveLength(0);
+  });
+
+  test("reports an environment without a file on its first chip", async () => {
+    makeEnvironment(false, undefined);
+    const provider = new IC10DebugProvider();
+
+    const config = await provider.resolveDebugConfiguration(undefined, {});
+
+    expect(config).toBeUndefined();
+    expect(errorMessages).toEqual(["No chip file specified in test.ic.json"]);
+  });
 
   test("keeps the diagnostic when the active file is not IC10", async () => {
     activeFile = path.join(os.tmpdir(), "launch.json");

@@ -1,59 +1,65 @@
 import type { Builer } from "@stationeers-ic/ic10";
 import type { Edge } from "@xyflow/react";
-import type { ConnectionOrderEntry } from "../meta";
+import type { ConnectionOrderEntry, ConnectionRecord } from "../meta";
 import { resolvePortName, selectChainEdgePorts } from "./port-selection";
 
-/**
- * Build chain edges from the current builder state.
- * Each network's devices are sorted by connectionOrder (oldest first),
- * and edges connect consecutive pairs: [0]→[1], [1]→[2], ...
- *
- * Produces N-1 edges per network (linear), not O(N²).
- */
-export function buildChainEdges(builder: Builer, connectionOrder: ConnectionOrderEntry): Edge[] {
-  const edges: Edge[] = [];
+export function migrateLegacyConnections(builder: Builer, connectionOrder: ConnectionOrderEntry): ConnectionRecord[] {
+  const connections: ConnectionRecord[] = [];
   const data = builder.toData();
 
   for (const [networkId, network] of builder.Networks) {
-    const deviceIds = [...network.devices].map((d) => d.id);
-    if (deviceIds.length < 2) continue;
-
-    // Sort by connectionOrder timestamp (oldest first), fallback to device ID
     const order = connectionOrder[networkId] || {};
-    const sortedIds = [...deviceIds].sort((a, b) => (order[a] ?? a) - (order[b] ?? b));
+    const deviceIds = [...network.devices].map((device) => device.id).sort((a, b) => (order[a] ?? a) - (order[b] ?? b));
 
-    // Create edges between consecutive pairs
-    for (let i = 0; i < sortedIds.length - 1; i++) {
-      const srcId = sortedIds[i];
-      const tgtId = sortedIds[i + 1];
+    for (let i = 0; i < deviceIds.length - 1; i++) {
+      const sourceDeviceId = deviceIds[i];
+      const targetDeviceId = deviceIds[i + 1];
+      const sourceData = data.devices.find((device) => device.id === sourceDeviceId);
+      const targetData = data.devices.find((device) => device.id === targetDeviceId);
+      if (!sourceData || !targetData) continue;
 
-      const srcData = data.devices.find((d) => d.id === srcId);
-      const tgtData = data.devices.find((d) => d.id === tgtId);
-      if (!srcData || !tgtData) continue;
-
-      const ports = selectChainEdgePorts(srcData.ports || [], tgtData.ports || [], networkId);
+      const ports = selectChainEdgePorts(sourceData.ports || [], targetData.ports || [], networkId);
       if (!ports) continue;
-
-      const sourcePort = resolvePortName(ports.sourcePort, srcId, builder);
-      const targetPort = resolvePortName(ports.targetPort, tgtId, builder);
-
-      edges.push({
-        id: `edge-chain-${networkId}-${srcId}-${tgtId}`,
-        source: `device-${srcId}`,
-        target: `device-${tgtId}`,
-        sourceHandle: sourcePort,
-        targetHandle: targetPort,
-        type: "network",
-        data: {
-          networkId,
-          sourcePort,
-          targetPort,
-          sourceDeviceId: srcId,
-          targetDeviceId: tgtId,
+      connections.push({
+        networkId,
+        source: {
+          deviceId: sourceDeviceId,
+          port: resolvePortName(ports.sourcePort, sourceDeviceId, builder),
+        },
+        target: {
+          deviceId: targetDeviceId,
+          port: resolvePortName(ports.targetPort, targetDeviceId, builder),
         },
       });
     }
   }
 
-  return edges;
+  return connections;
+}
+
+export function buildNetworkEdges(builder: Builer, connections: ConnectionRecord[]): Edge[] {
+  return connections.flatMap((connection, index) => {
+    if (!builder.Networks.has(connection.networkId)) return [];
+    if (!builder.Devices.has(connection.source.deviceId) || !builder.Devices.has(connection.target.deviceId)) return [];
+
+    const sourcePort = resolvePortName(connection.source.port, connection.source.deviceId, builder);
+    const targetPort = resolvePortName(connection.target.port, connection.target.deviceId, builder);
+    return [
+      {
+        id: `edge-${connection.networkId}-${index}`,
+        source: `device-${connection.source.deviceId}`,
+        target: `device-${connection.target.deviceId}`,
+        sourceHandle: sourcePort,
+        targetHandle: targetPort,
+        type: "network",
+        data: {
+          networkId: connection.networkId,
+          sourcePort,
+          targetPort,
+          sourceDeviceId: connection.source.deviceId,
+          targetDeviceId: connection.target.deviceId,
+        },
+      },
+    ];
+  });
 }

@@ -85,6 +85,12 @@ export function NetworkDetails({ networkId }: NetworkDetailsProps) {
         type="button"
         className="btn-danger"
         onClick={() => {
+          if (
+            connectedDevices.length > 2 &&
+            !window.confirm(`Delete network "${network.id}" and all connections of ${connectedDevices.length} devices?`)
+          ) {
+            return;
+          }
           removeNetwork(network.id);
           useEditorStore.getState().setSelectedNode(null);
         }}

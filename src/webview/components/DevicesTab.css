@@ -68,3 +68,14 @@
   color: var(--vscode-terminal-ansiGreen);
   margin-top: 2px;
 }
+
+.devices-tab__item-select {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}

@@ -10,6 +10,7 @@ import {
   TransportKind,
 } from "vscode-languageclient/node";
 import { activateDebug } from "./debug/provider";
+import { autoOpenGuard } from "./editor/auto-open";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
 
@@ -111,6 +112,7 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("ic10.openWithBuiltInEditor", async () => {
       const uri = IC10CustomEditorProvider.getCurrentUri();
       if (!uri) return;
+      autoOpenGuard.suppress(uri.toString());
       // Close current custom editor tab, then open with default editor
       await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
       await vscode.commands.executeCommand("vscode.openWith", uri, "default");
@@ -128,6 +130,7 @@ export function activate(context: vscode.ExtensionContext) {
         }
       }
       if (!uri) return;
+      autoOpenGuard.clear(uri.toString());
       await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
       await vscode.commands.executeCommand("vscode.openWith", uri, IC10CustomEditorProvider.viewType);
     }),
@@ -155,6 +158,8 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     vscode.window.onDidChangeActiveTextEditor(async (editor) => {
       if (editor?.document.fileName.endsWith(".ic.json")) {
+        const uri = editor.document.uri.toString();
+        if (autoOpenGuard.consume(uri) || autoOpenGuard.wasVisual(uri)) return;
         const config = vscode.workspace.getConfiguration("ic10");
         if (config.get<boolean>("editor.autoOpen", false)) {
           await vscode.commands.executeCommand(

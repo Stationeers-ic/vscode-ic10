@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.1.3] - 2026-12-12
+
+### Added
+
+- Pipe Analyzer overlay connections to pipe networks, persisted in environment files
+- Chip assignment for Housing and Filtration devices, editable chip paths, and slot item editing
+- Initial editing of read-only device and gas properties with property filtering
+- Launching the first chip from an active text or visual `.ic.json` editor, including `${file}` in `launch.json`
+
+### Fixed
+
+- Complete debug configurations are now generated when no `launch.json` exists
+- Network connections use the exact selected ports and persist their actual topology; edge deletion, port disconnection, and network deletion are separate operations
+- Removing devices cleans up dependent pins and connections; environment load/save errors are visible
+- Switching between JSON and visual editors works through both the toolbar command and the built-in VS Code dropdown
+- Extension/LSP compilation preserves previously built webview and guide assets
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.9
+
 ## [3.1.2] - 2026-12-12
 
 ### Fixed

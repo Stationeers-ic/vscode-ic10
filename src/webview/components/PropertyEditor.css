@@ -150,3 +150,11 @@
   color: var(--vscode-descriptionForeground);
   margin-top: 2px;
 }
+
+.property-editor__chip-assignment {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}

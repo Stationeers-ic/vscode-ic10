@@ -77,23 +77,24 @@ export function DevicesTab() {
               connectedNetworks.add(entry.network.id);
             }
             return (
-              <button
-                key={device.id}
-                type="button"
-                onClick={() => handleDeviceClick(device.id)}
-                className={`devices-tab__item${isSelected ? " devices-tab__item--selected" : ""}`}
-              >
+              <div key={device.id} className={`devices-tab__item${isSelected ? " devices-tab__item--selected" : ""}`}>
                 <div className="devices-tab__item-content">
-                  <div className="devices-tab__item-info">
-                    <div className="devices-tab__item-name">{device.rawData.PrefabName}</div>
-                    <div className="devices-tab__item-meta">
-                      ID: {device.id}
-                      {chipId !== undefined && ` | Chip: ${chipId}`}
+                  <button
+                    type="button"
+                    className="devices-tab__item-select"
+                    onClick={() => handleDeviceClick(device.id)}
+                  >
+                    <div className="devices-tab__item-info">
+                      <div className="devices-tab__item-name">{device.rawData.PrefabName}</div>
+                      <div className="devices-tab__item-meta">
+                        ID: {device.id}
+                        {chipId !== undefined && ` | Chip: ${chipId}`}
+                      </div>
+                      {connectedNetworks.size > 0 && (
+                        <div className="devices-tab__item-networks">Networks: {[...connectedNetworks].join(", ")}</div>
+                      )}
                     </div>
-                    {connectedNetworks.size > 0 && (
-                      <div className="devices-tab__item-networks">Networks: {[...connectedNetworks].join(", ")}</div>
-                    )}
-                  </div>
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => {
@@ -106,7 +107,7 @@ export function DevicesTab() {
                     ✕
                   </button>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>

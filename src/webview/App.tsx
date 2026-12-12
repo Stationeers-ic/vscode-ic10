@@ -16,6 +16,8 @@ export function App() {
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);
   const version = useEditorStore((s) => s.version);
   const nodePositions = useEditorStore((s) => s.nodePositions);
+  const error = useEditorStore((s) => s.error);
+  const setError = useEditorStore((s) => s.setError);
 
   useKeyboardShortcuts();
 
@@ -24,6 +26,10 @@ export function App() {
       const message = event.data;
       if (message.type === "loadEnvironment") {
         setBuilderFromJson(JSON.stringify(message.environment));
+      } else if (message.type === "loadError") {
+        setError(message.error);
+      } else if (message.type === "saveResult") {
+        setError(message.success ? null : message.error);
       } else if (message.type === "reload") {
         window.location.reload();
       } else if (message.type === "requestSave") {
@@ -33,7 +39,7 @@ export function App() {
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setBuilderFromJson, getBuilderJson]);
+  }, [setBuilderFromJson, getBuilderJson, setError]);
 
   useEffect(() => {
     const vscode = getVsCodeApi();
@@ -61,6 +67,14 @@ export function App() {
   return (
     <ReactFlowProvider>
       <div className="app">
+        {error && (
+          <div className="app__error" role="alert">
+            <span>{error}</span>
+            <button type="button" onClick={() => setError(null)} aria-label="Dismiss error">
+              ×
+            </button>
+          </div>
+        )}
         <Editor />
         {sidePanelOpen && <SidePanel />}
         <button

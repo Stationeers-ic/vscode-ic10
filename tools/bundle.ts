@@ -1,8 +1,10 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { build } from "bun";
 
-// Clean old build output (removes stale tsc artifacts)
-rmSync("./out", { recursive: true, force: true });
+// Clean only extension/LSP output; webview and guide are built by separate commands
+rmSync("./out/extension.js", { force: true });
+rmSync("./out/extension.js.map", { force: true });
+rmSync("./out/lsp", { recursive: true, force: true });
 mkdirSync("./out", { recursive: true });
 
 const commonOptions = {

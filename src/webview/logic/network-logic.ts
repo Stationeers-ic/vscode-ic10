@@ -1,5 +1,5 @@
 import { DevicePorts, type NetworkType } from "@stationeers-ic/ic10";
-import type { ConnectionOrderEntry } from "../meta";
+import type { ConnectionOrderEntry, ConnectionRecord } from "../meta";
 
 export interface NetworkData {
   networks: Array<{ id: string; type: string }>;
@@ -9,62 +9,49 @@ export interface NetworkData {
 export interface NetworkLogicResult {
   data: NetworkData;
   connectionOrder: ConnectionOrderEntry;
+  connections: ConnectionRecord[];
 }
 
-// Get compatible network type for two ports
+export type ChainEdgeData = ConnectionRecord;
+
 function getCompatibleNetworkType(portA: string, portB: string): NetworkType | null {
   const typeA = DevicePorts.getPortTypes(portA as any);
   const typeB = DevicePorts.getPortTypes(portB as any);
   return typeA === typeB ? typeA : null;
 }
 
-// Find which network a device is connected to (by network type)
-function findNetworkForDevice(
-  devices: NetworkData["devices"],
-  networks: NetworkData["networks"],
-  deviceId: number,
-  networkType: NetworkType,
-): string | null {
-  const device = devices.find((d) => d.id === deviceId);
-  if (!device?.ports) return null;
-
-  for (const p of device.ports) {
-    const network = networks.find((n) => n.id === p.network);
-    if (network?.type === networkType) return p.network;
-  }
-  return null;
+function cloneConnections(connections: ConnectionRecord[]): ConnectionRecord[] {
+  return connections.map((connection) => ({
+    ...connection,
+    source: { ...connection.source },
+    target: { ...connection.target },
+  }));
 }
 
-// Remove networks with 1 or fewer devices and clean up connectionOrder
-export function cleanupEmptyNetworks(data: NetworkData, connectionOrder: ConnectionOrderEntry): void {
-  const devicesByNetwork = new Map<string, Set<number>>();
-  for (const device of data.devices) {
-    if (!device.ports) continue;
-    for (const p of device.ports) {
-      if (!devicesByNetwork.has(p.network)) devicesByNetwork.set(p.network, new Set());
-      devicesByNetwork.get(p.network)?.add(device.id);
+function findPortNetwork(data: NetworkData, deviceId: number, port: string): string | null {
+  const device = data.devices.find((d) => d.id === deviceId);
+  return device?.ports?.find((p) => p.port === port)?.network ?? null;
+}
+
+function setPortNetwork(data: NetworkData, deviceId: number, port: string, networkId: string | null): boolean {
+  const device = data.devices.find((d) => d.id === deviceId);
+  if (!device) return false;
+
+  const ports = device.ports ?? [];
+  const existing = ports.find((p) => p.port === port);
+  if (existing) {
+    if (networkId === null) {
+      device.ports = ports.filter((p) => p !== existing);
+    } else {
+      existing.network = networkId;
     }
+  } else if (networkId !== null) {
+    ports.push({ port, network: networkId });
+    device.ports = ports;
   }
-
-  const networkIdsToRemove = data.networks
-    .filter((n) => {
-      const count = devicesByNetwork.get(n.id)?.size ?? 0;
-      return count <= 1;
-    })
-    .map((n) => n.id);
-
-  for (const id of networkIdsToRemove) {
-    delete connectionOrder[id];
-  }
-  data.networks = data.networks.filter((n) => !networkIdsToRemove.includes(n.id));
-
-  for (const device of data.devices) {
-    if (!device.ports) continue;
-    device.ports = device.ports.filter((p) => !networkIdsToRemove.includes(p.network));
-  }
+  return true;
 }
 
-// Auto-increment network ID
 export function nextNetworkId(existingIds: string[]): string {
   let counter = 1;
   let id = `network${counter}`;
@@ -75,250 +62,245 @@ export function nextNetworkId(existingIds: string[]): string {
   return id;
 }
 
-/**
- * Connect two ports — adds the newer device to the network.
- * Returns null if ports are incompatible.
- */
+export function cleanupEmptyNetworks(
+  data: NetworkData,
+  connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[] = [],
+  onlyNetworkIds?: ReadonlySet<string>,
+): void {
+  const usedNetworks = new Set<string>();
+  for (const device of data.devices) {
+    for (const port of device.ports ?? []) {
+      usedNetworks.add(port.network);
+    }
+  }
+
+  const removedIds = new Set(
+    data.networks
+      .filter((network) => !usedNetworks.has(network.id) && (!onlyNetworkIds || onlyNetworkIds.has(network.id)))
+      .map((network) => network.id),
+  );
+  data.networks = data.networks.filter((network) => !removedIds.has(network.id));
+  for (const id of removedIds) {
+    delete connectionOrder[id];
+  }
+  for (let i = connections.length - 1; i >= 0; i--) {
+    if (removedIds.has(connections[i].networkId)) connections.splice(i, 1);
+  }
+}
+
+function sameConnection(connection: ConnectionRecord, other: ConnectionRecord): boolean {
+  const direct =
+    connection.source.deviceId === other.source.deviceId &&
+    connection.source.port === other.source.port &&
+    connection.target.deviceId === other.target.deviceId &&
+    connection.target.port === other.target.port;
+  const reverse =
+    connection.source.deviceId === other.target.deviceId &&
+    connection.source.port === other.target.port &&
+    connection.target.deviceId === other.source.deviceId &&
+    connection.target.port === other.source.port;
+  return direct || reverse;
+}
+
+function matchesSelectedEdge(
+  connection: ConnectionRecord,
+  networkId: string,
+  sourceDeviceId: number,
+  sourcePort: string,
+  targetDeviceId: number,
+  targetPort: string,
+): boolean {
+  return sameConnection(connection, {
+    networkId,
+    source: { deviceId: sourceDeviceId, port: sourcePort },
+    target: { deviceId: targetDeviceId, port: targetPort },
+  });
+}
+
+export function findChainConnectedComponents(
+  data: NetworkData,
+  networkId: string,
+  connections: ChainEdgeData[],
+): number[][] {
+  const devicesOnNetwork = data.devices.filter((device) => device.ports?.some((p) => p.network === networkId));
+  const deviceIds = new Set(devicesOnNetwork.map((device) => device.id));
+  const adjacency = new Map<number, Set<number>>();
+
+  for (const id of deviceIds) adjacency.set(id, new Set());
+  for (const connection of connections) {
+    if (connection.networkId !== networkId) continue;
+    const sourceId = connection.source.deviceId;
+    const targetId = connection.target.deviceId;
+    if (!deviceIds.has(sourceId) || !deviceIds.has(targetId)) continue;
+    adjacency.get(sourceId)?.add(targetId);
+    adjacency.get(targetId)?.add(sourceId);
+  }
+
+  const visited = new Set<number>();
+  const components: number[][] = [];
+  for (const device of devicesOnNetwork) {
+    if (visited.has(device.id)) continue;
+    const component: number[] = [];
+    const queue = [device.id];
+    visited.add(device.id);
+
+    while (queue.length > 0) {
+      const current = queue.shift();
+      if (current === undefined) continue;
+      component.push(current);
+      for (const neighbor of adjacency.get(current) ?? []) {
+        if (!visited.has(neighbor)) {
+          visited.add(neighbor);
+          queue.push(neighbor);
+        }
+      }
+    }
+    components.push(component);
+  }
+  return components;
+}
+
+function splitDisconnectedNetwork(
+  data: NetworkData,
+  connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[],
+  networkId: string,
+): void {
+  const components = findChainConnectedComponents(data, networkId, connections);
+  if (components.length <= 1) return;
+
+  const networkType = data.networks.find((network) => network.id === networkId)?.type ?? "data";
+  const oldOrder = connectionOrder[networkId] ?? {};
+  const firstComponent = new Set(components[0]);
+  connectionOrder[networkId] = Object.fromEntries(
+    Object.entries(oldOrder).filter(([deviceId]) => firstComponent.has(Number(deviceId))),
+  );
+
+  for (let i = 1; i < components.length; i++) {
+    const componentIds = new Set(components[i]);
+    const newNetworkId = nextNetworkId(data.networks.map((network) => network.id));
+    data.networks.push({ id: newNetworkId, type: networkType });
+
+    for (const device of data.devices) {
+      if (!componentIds.has(device.id)) continue;
+      for (const port of device.ports ?? []) {
+        if (port.network === networkId) port.network = newNetworkId;
+      }
+    }
+    for (const connection of connections) {
+      if (connection.networkId === networkId && componentIds.has(connection.source.deviceId)) {
+        connection.networkId = newNetworkId;
+      }
+    }
+
+    connectionOrder[newNetworkId] = Object.fromEntries(
+      Object.entries(oldOrder).filter(([deviceId]) => componentIds.has(Number(deviceId))),
+    );
+  }
+}
+
 export function connectPortsLogic(
   data: NetworkData,
   connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[],
   sourceDeviceId: number,
   sourcePort: string,
   targetDeviceId: number,
   targetPort: string,
 ): NetworkLogicResult | null {
   const networkType = getCompatibleNetworkType(sourcePort, targetPort);
-  if (!networkType) return null;
+  if (!networkType || sourceDeviceId === targetDeviceId) return null;
 
-  const timestamp = Date.now();
   const newConnectionOrder: ConnectionOrderEntry = JSON.parse(JSON.stringify(connectionOrder));
-
-  const sourceNetworkId = findNetworkForDevice(data.devices, data.networks, sourceDeviceId, networkType);
-  const targetNetworkId = findNetworkForDevice(data.devices, data.networks, targetDeviceId, networkType);
+  const newConnections = cloneConnections(connections);
+  const sourceNetworkId = findPortNetwork(data, sourceDeviceId, sourcePort);
+  const targetNetworkId = findPortNetwork(data, targetDeviceId, targetPort);
+  let networkId: string;
 
   if (!sourceNetworkId && !targetNetworkId) {
-    // Scenario 1: Both ports have no network → create new
-    const newId = nextNetworkId(data.networks.map((n) => n.id));
-    data.networks.push({ id: newId, type: networkType });
-
-    const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
-    if (!sourceDevice) return null;
-    if (!sourceDevice.ports) sourceDevice.ports = [];
-    sourceDevice.ports.push({ port: sourcePort, network: newId });
-
-    const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
-    if (!targetDevice) return null;
-    if (!targetDevice.ports) targetDevice.ports = [];
-    targetDevice.ports.push({ port: targetPort, network: newId });
-
-    newConnectionOrder[newId] = {
-      [sourceDeviceId]: timestamp,
-      [targetDeviceId]: timestamp + 1,
-    };
-  } else if (sourceNetworkId && sourceNetworkId === targetNetworkId) {
-    // Scenario 2: Both ports in same network → disconnect the device whose port was grabbed first
-    const networkId = sourceNetworkId;
-    const firstDeviceId = sourceDeviceId;
-
-    const firstDevice = data.devices.find((d) => d.id === firstDeviceId);
-    if (firstDevice?.ports) {
-      firstDevice.ports = firstDevice.ports.filter((p) => p.network !== networkId);
-    }
-
-    if (newConnectionOrder[networkId]) {
-      delete newConnectionOrder[networkId][firstDeviceId];
-    }
-
-    const devicesStillOnNetwork = data.devices.filter((d) => d.ports?.some((p) => p.network === networkId));
-    if (devicesStillOnNetwork.length === 0) {
-      data.networks = data.networks.filter((n) => n.id !== networkId);
-      delete newConnectionOrder[networkId];
-    }
-  } else if (sourceNetworkId && !targetNetworkId) {
-    // Scenario 3: Source has network, target doesn't → add target to source's network
-    const targetDevice = data.devices.find((d) => d.id === targetDeviceId);
-    if (!targetDevice) return null;
-    if (!targetDevice.ports) targetDevice.ports = [];
-    targetDevice.ports.push({ port: targetPort, network: sourceNetworkId });
-
-    if (!newConnectionOrder[sourceNetworkId]) newConnectionOrder[sourceNetworkId] = {};
-    newConnectionOrder[sourceNetworkId][targetDeviceId] = timestamp;
-  } else if (!sourceNetworkId && targetNetworkId) {
-    // Scenario 4: Target has network, source doesn't → add source to target's network
-    const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
-    if (!sourceDevice) return null;
-    if (!sourceDevice.ports) sourceDevice.ports = [];
-    sourceDevice.ports.push({ port: sourcePort, network: targetNetworkId });
-
-    if (!newConnectionOrder[targetNetworkId]) newConnectionOrder[targetNetworkId] = {};
-    newConnectionOrder[targetNetworkId][sourceDeviceId] = timestamp;
-  } else {
-    // Scenario 5: Different networks → merge source into target
-    const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
-    if (!sourceDevice) return null;
-    if (!sourceDevice.ports) sourceDevice.ports = [];
-
-    sourceDevice.ports = sourceDevice.ports.filter((p) => !(p.port === sourcePort && p.network === sourceNetworkId));
-    sourceDevice.ports.push({ port: sourcePort, network: targetNetworkId });
-
+    networkId = nextNetworkId(data.networks.map((network) => network.id));
+    data.networks.push({ id: networkId, type: networkType });
+    setPortNetwork(data, sourceDeviceId, sourcePort, networkId);
+    setPortNetwork(data, targetDeviceId, targetPort, networkId);
+  } else if (sourceNetworkId && targetNetworkId && sourceNetworkId !== targetNetworkId) {
+    networkId = targetNetworkId;
     for (const device of data.devices) {
-      if (device.id === sourceDeviceId) continue;
-      if (!device.ports) continue;
-      const hasSourceNet = device.ports.some((p) => p.network === sourceNetworkId);
-      if (!hasSourceNet) continue;
-
-      device.ports = device.ports.map((p) => (p.network === sourceNetworkId ? { ...p, network: targetNetworkId } : p));
-    }
-
-    const sourceOrder = newConnectionOrder[sourceNetworkId] || {};
-    const targetOrder = newConnectionOrder[targetNetworkId] || {};
-
-    targetOrder[sourceDeviceId] = timestamp;
-
-    for (const [devId, ts] of Object.entries(sourceOrder)) {
-      if (Number(devId) === sourceDeviceId) continue;
-      if (targetOrder[Number(devId)] === undefined) {
-        targetOrder[Number(devId)] = ts;
+      for (const port of device.ports ?? []) {
+        if (port.network === sourceNetworkId) port.network = targetNetworkId;
       }
     }
-
-    newConnectionOrder[targetNetworkId] = targetOrder;
+    for (const connection of newConnections) {
+      if (connection.networkId === sourceNetworkId) connection.networkId = targetNetworkId;
+    }
+    newConnectionOrder[targetNetworkId] = {
+      ...(newConnectionOrder[sourceNetworkId] ?? {}),
+      ...(newConnectionOrder[targetNetworkId] ?? {}),
+    };
     delete newConnectionOrder[sourceNetworkId];
-
-    const devicesStillOnSource = data.devices.filter((d) => d.ports?.some((p) => p.network === sourceNetworkId));
-    if (devicesStillOnSource.length === 0) {
-      data.networks = data.networks.filter((n) => n.id !== sourceNetworkId);
-    }
+    data.networks = data.networks.filter((network) => network.id !== sourceNetworkId);
+  } else {
+    const existingNetworkId = sourceNetworkId ?? targetNetworkId;
+    if (!existingNetworkId) return null;
+    networkId = existingNetworkId;
+    setPortNetwork(data, sourceDeviceId, sourcePort, networkId);
+    setPortNetwork(data, targetDeviceId, targetPort, networkId);
   }
 
-  cleanupEmptyNetworks(data, newConnectionOrder);
-  return { data, connectionOrder: newConnectionOrder };
+  const timestamp = Date.now();
+  newConnectionOrder[networkId] ??= {};
+  newConnectionOrder[networkId][sourceDeviceId] ??= timestamp;
+  newConnectionOrder[networkId][targetDeviceId] ??= timestamp + 1;
+
+  const newConnection: ConnectionRecord = {
+    networkId,
+    source: { deviceId: sourceDeviceId, port: sourcePort },
+    target: { deviceId: targetDeviceId, port: targetPort },
+  };
+  if (!newConnections.some((connection) => sameConnection(connection, newConnection))) {
+    newConnections.push(newConnection);
+  }
+
+  return { data, connectionOrder: newConnectionOrder, connections: newConnections };
 }
 
-/**
- * Edge data needed for chain connectivity check.
- */
-export interface ChainEdgeData {
-  networkId: string;
-  sourceDeviceId: number;
-  targetDeviceId: number;
-}
-
-/**
- * Find connected components using actual edge topology.
- * Adjacency is derived from the edges the user created, not from sorting.
- */
-export function findChainConnectedComponents(data: NetworkData, networkId: string, edges: ChainEdgeData[]): number[][] {
-  const devicesOnNetwork = data.devices.filter((d) => d.ports?.some((p) => p.network === networkId));
-  const deviceIds = new Set(devicesOnNetwork.map((d) => d.id));
-
-  if (devicesOnNetwork.length === 0) return [];
-  if (devicesOnNetwork.length === 1) return [[devicesOnNetwork[0].id]];
-
-  // Build adjacency from actual edges on this network
-  const adjacency = new Map<number, Set<number>>();
-  for (const dev of devicesOnNetwork) {
-    adjacency.set(dev.id, new Set());
-  }
-
-  const networkEdges = edges.filter(
-    (e) => e.networkId === networkId && deviceIds.has(e.sourceDeviceId) && deviceIds.has(e.targetDeviceId),
-  );
-
-  for (const edge of networkEdges) {
-    adjacency.get(edge.sourceDeviceId)?.add(edge.targetDeviceId);
-    adjacency.get(edge.targetDeviceId)?.add(edge.sourceDeviceId);
-  }
-
-  // BFS
-  const visited = new Set<number>();
-  const components: number[][] = [];
-
-  for (const dev of devicesOnNetwork) {
-    if (visited.has(dev.id)) continue;
-    const component: number[] = [];
-    const queue = [dev.id];
-    while (queue.length > 0) {
-      const current = queue.shift();
-      if (current === undefined || visited.has(current)) continue;
-      visited.add(current);
-      component.push(current);
-      for (const neighbor of adjacency.get(current) || []) {
-        if (!visited.has(neighbor)) queue.push(neighbor);
-      }
-    }
-    components.push(component);
-  }
-
-  return components;
-}
-
-/**
- * Disconnect a chain edge.
- * Removes the SOURCE device's port (the one whose port the user grabbed first).
- * If chain breaks into segments, splits into separate networks.
- */
 export function disconnectEdgeLogic(
   data: NetworkData,
   connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[],
   networkId: string,
   sourceDeviceId: number,
   sourcePort: string,
-  _targetDeviceId: number,
-  _targetPort: string,
-  edges: ChainEdgeData[],
+  targetDeviceId: number,
+  targetPort: string,
 ): NetworkLogicResult {
   const newConnectionOrder: ConnectionOrderEntry = JSON.parse(JSON.stringify(connectionOrder));
+  const newConnections = connections.filter(
+    (connection) => !matchesSelectedEdge(connection, networkId, sourceDeviceId, sourcePort, targetDeviceId, targetPort),
+  );
 
-  // Remove only the SOURCE device's specific port from the network
-  const sourceDevice = data.devices.find((d) => d.id === sourceDeviceId);
-  if (sourceDevice?.ports) {
-    sourceDevice.ports = sourceDevice.ports.filter((p) => !(p.port === sourcePort && p.network === networkId));
-  }
+  splitDisconnectedNetwork(data, newConnectionOrder, newConnections, networkId);
+  cleanupEmptyNetworks(data, newConnectionOrder, newConnections, new Set([networkId]));
+  return { data, connectionOrder: newConnectionOrder, connections: newConnections };
+}
 
-  // Check if any devices still reference this network
-  const devicesOnNetwork = data.devices.filter((d) => d.ports?.some((p) => p.network === networkId));
+export function disconnectPortLogic(
+  data: NetworkData,
+  connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[],
+  deviceId: number,
+  port: string,
+): NetworkLogicResult {
+  const networkId = findPortNetwork(data, deviceId, port);
+  const newConnectionOrder: ConnectionOrderEntry = JSON.parse(JSON.stringify(connectionOrder));
+  const newConnections = connections.filter(
+    (connection) =>
+      !(connection.source.deviceId === deviceId && connection.source.port === port) &&
+      !(connection.target.deviceId === deviceId && connection.target.port === port),
+  );
+  setPortNetwork(data, deviceId, port, null);
 
-  if (devicesOnNetwork.length === 0) {
-    // No devices left — remove the network entirely
-    data.networks = data.networks.filter((n) => n.id !== networkId);
-    delete newConnectionOrder[networkId];
-  } else if (devicesOnNetwork.length > 1) {
-    // Check chain connectivity — if chain is broken, split the network
-    const components = findChainConnectedComponents(data, networkId, edges);
-    if (components.length > 1) {
-      const networkType = data.networks.find((n) => n.id === networkId)?.type || "data";
-      const oldOrder = newConnectionOrder[networkId] || {};
-
-      // First component keeps the original network ID
-      const firstComponentDevices = new Set(components[0]);
-      newConnectionOrder[networkId] = {};
-      for (const [devId, ts] of Object.entries(oldOrder)) {
-        if (firstComponentDevices.has(Number(devId))) {
-          newConnectionOrder[networkId][Number(devId)] = ts;
-        }
-      }
-
-      // Additional components get new networks
-      for (let i = 1; i < components.length; i++) {
-        const existingIds = data.networks.map((n) => n.id);
-        const newNetworkId = nextNetworkId(existingIds);
-        data.networks.push({ id: newNetworkId, type: networkType });
-
-        newConnectionOrder[newNetworkId] = {};
-        for (const deviceId of components[i]) {
-          const device = data.devices.find((d) => d.id === deviceId);
-          if (device?.ports) {
-            device.ports = device.ports.map((p) => (p.network === networkId ? { ...p, network: newNetworkId } : p));
-          }
-          if (oldOrder[deviceId] !== undefined) {
-            newConnectionOrder[newNetworkId][deviceId] = oldOrder[deviceId];
-          }
-        }
-      }
-    }
-  }
-
-  cleanupEmptyNetworks(data, newConnectionOrder);
-  return { data, connectionOrder: newConnectionOrder };
+  if (networkId) splitDisconnectedNetwork(data, newConnectionOrder, newConnections, networkId);
+  cleanupEmptyNetworks(data, newConnectionOrder, newConnections, new Set(networkId ? [networkId] : []));
+  return { data, connectionOrder: newConnectionOrder, connections: newConnections };
 }

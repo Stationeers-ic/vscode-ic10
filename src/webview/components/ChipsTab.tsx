@@ -10,6 +10,7 @@ export function ChipsTab() {
   const fileNames = useEditorStore((s) => s.fileNames);
   const addChip = useEditorStore((s) => s.addChip);
   const removeChip = useEditorStore((s) => s.removeChip);
+  const renameChipFile = useEditorStore((s) => s.renameChipFile);
 
   const chips = Array.from(builder.Chips.values());
   const devices = Array.from(builder.Devices.values());
@@ -61,10 +62,9 @@ export function ChipsTab() {
                     id={`chip-file-${chip.id}`}
                     type="text"
                     value={fileName}
-                    readOnly
+                    onChange={(event) => renameChipFile(chip.id, event.target.value)}
                     placeholder="e.g., main.ic10"
                     className="text-input"
-                    style={{ opacity: 0.7 }}
                   />
                 </div>
 

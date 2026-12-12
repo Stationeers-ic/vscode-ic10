@@ -280,7 +280,7 @@ runner.init();
 
 ### Network split on disconnect
 
-When disconnecting an edge, the store checks if the network graph is still connected. If disconnected, it splits into separate networks with the same type but new IDs. See `disconnectEdge` in `store.ts`.
+When disconnecting an explicitly stored edge, the store removes that record and checks graph connectivity without it. If disconnected, it splits into separate networks with the same type but new IDs. See `disconnectEdgeLogic` in `webview/logic/network-logic.ts`.
 
 ### Port compatibility
 
@@ -345,7 +345,7 @@ npm run generate:devices
 1. Connecting lines between nodes must be straight (use `getSmoothStepPath` with `borderRadius: 10`)
 2. Port placement: data ports top, inputs left, outputs right, power bottom. Equal spacing with flex.
 3. One handle can have multiple edges. During connection, incompatible handles become disabled (grey).
-4. Network search on connect: check target network first, then source. If only one has a network, use it. If both, pick higher ID.
-5. Network splitting: every edge segment can be removed. If removal disconnects the graph, create new network with same type, new ID.
+4. Network lookup on connect uses the exact selected `device + port`, never another network of the same type on that device. If neither port is connected, create a network; if both use different networks, merge source into target.
+5. Persist actual edges as `ConnectionRecord[]` in `meta.editor.connections`. Legacy `connectionOrder` is only a migration fallback. Removing an edge recomputes graph components and splits only disconnected components.
 6. A port can have two types simultaneously (e.g. data + power). Each type gets its own unique network.
 7. Port direction does not affect connection logic.

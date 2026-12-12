@@ -39,29 +39,39 @@ export function NetworksTab() {
             const isSelected = selectedNodeId === `network-${network.id}`;
 
             return (
-              <button
+              <div
                 key={network.id}
-                type="button"
-                onClick={() => handleNetworkClick(network.id)}
                 className={`networks-tab__item${isSelected ? " networks-tab__item--selected" : ""}`}
               >
                 <div className="networks-tab__item-content">
-                  <div className="networks-tab__item-info">
-                    <div className="networks-tab__item-header">
-                      <div className="networks-tab__item-dot" style={{ backgroundColor: typeInfo.color }} />
-                      <span className="networks-tab__item-id">{network.id}</span>
-                      <span className="badge" style={{ backgroundColor: typeInfo.color }}>
-                        {typeInfo.label}
-                      </span>
+                  <button
+                    type="button"
+                    className="networks-tab__item-select"
+                    onClick={() => handleNetworkClick(network.id)}
+                  >
+                    <div className="networks-tab__item-info">
+                      <div className="networks-tab__item-header">
+                        <div className="networks-tab__item-dot" style={{ backgroundColor: typeInfo.color }} />
+                        <span className="networks-tab__item-id">{network.id}</span>
+                        <span className="badge" style={{ backgroundColor: typeInfo.color }}>
+                          {typeInfo.label}
+                        </span>
+                      </div>
+                      <div className="networks-tab__item-count">
+                        {deviceCount} device{deviceCount !== 1 ? "s" : ""} connected
+                      </div>
                     </div>
-                    <div className="networks-tab__item-count">
-                      {deviceCount} device{deviceCount !== 1 ? "s" : ""} connected
-                    </div>
-                  </div>
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (
+                        deviceCount > 2 &&
+                        !window.confirm(`Delete network "${network.id}" and all connections of ${deviceCount} devices?`)
+                      ) {
+                        return;
+                      }
                       removeNetwork(network.id);
                     }}
                     className="btn-delete"
@@ -70,7 +80,7 @@ export function NetworksTab() {
                     ✕
                   </button>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>

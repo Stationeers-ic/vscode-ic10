@@ -1,4 +1,4 @@
-import { Housing } from "@stationeers-ic/ic10";
+import { Chip, Housing, Items } from "@stationeers-ic/ic10";
 import { useMemo, useState } from "react";
 import { useDeviceData } from "../hooks/useDeviceData";
 import { useEditorStore } from "../store";
@@ -14,8 +14,8 @@ interface PropertyEditorProps {
 
 export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const builder = useEditorStore((st) => st.builder);
-  const version = useEditorStore((st) => st.version);
   const fileNames = useEditorStore((st) => st.fileNames);
+  const assignChip = useEditorStore((st) => st.assignChip);
 
   const { getDevice } = useDeviceData();
 
@@ -32,6 +32,9 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const housing = isHousing ? device : null;
   const chipId = isHousing ? device.chip?.id : undefined;
   const chipFile = chipId !== undefined ? fileNames.get(chipId) : undefined;
+  const availableChips = Array.from(builder.Chips.values()).filter(
+    (chip) => chip.housing === undefined || chip.housing.id === deviceId,
+  );
 
   if (!device) {
     return <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>Device not found</div>;
@@ -55,13 +58,17 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
     }
   }
 
-  const currentSlots = new Map<number, { item: string; count: number }>();
+  const currentSlots = new Map<number, { item: string; count: number; chipId?: number }>();
   if (device.slots) {
     for (const [slotIndex, slot] of device.slots) {
       if (slot.hasItem()) {
         const item = slot.getItem();
         if (item) {
-          currentSlots.set(slotIndex, { item: String(item.hash), count: item.count });
+          currentSlots.set(slotIndex, {
+            item: Items.getByKey(item.hash) ?? String(item.hash),
+            count: item.count,
+            chipId: item instanceof Chip ? item.id : undefined,
+          });
         }
       }
     }
@@ -103,6 +110,25 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         </div>
       </div>
 
+      {isHousing && (
+        <div className="property-editor__chip-assignment">
+          <label htmlFor={`device-chip-${device.id}`}>Assigned chip</label>
+          <select
+            id={`device-chip-${device.id}`}
+            value={chipId ?? ""}
+            onChange={(event) => assignChip(device.id, event.target.value ? Number(event.target.value) : null)}
+            className="select-input"
+          >
+            <option value="">No chip</option>
+            {availableChips.map((chip) => (
+              <option key={chip.id} value={chip.id}>
+                Chip #{chip.id} — {fileNames.get(chip.id) || `chip${chip.id}.ic10`}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="property-editor__tabs">
         {tabs.map((tab) => (
           <button
@@ -118,16 +144,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
 
       <div className="property-editor__content">
         {activeTab === "ports" && (
-          <PortsTab
-            device={device}
-            fixedPorts={fixedPorts}
-            portNetworkMap={portNetworkMap}
-            builder={builder}
-            version={version}
-          />
+          <PortsTab device={device} fixedPorts={fixedPorts} portNetworkMap={portNetworkMap} builder={builder} />
         )}
         {activeTab === "props" && <PropsTab device={device} rawData={rawData} currentProps={currentProps} />}
-        {activeTab === "slots" && <SlotsTab rawData={rawData} currentSlots={currentSlots} />}
+        {activeTab === "slots" && <SlotsTab device={device} rawData={rawData} currentSlots={currentSlots} />}
         {activeTab === "pins" && housing && <PinsTab housing={housing} builder={builder} />}
       </div>
 

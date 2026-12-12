@@ -3,6 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider, ProviderResult } from "vscode";
 import * as vscode from "vscode";
+import { IC10CustomEditorProvider } from "../editor/ic10-editor";
 import { findEnvForChip } from "../lsp/helpers";
 import { IC10DebugAdapter } from "./adapter";
 
@@ -14,11 +15,31 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
     config: DebugConfiguration,
     _token?: CancellationToken,
   ): ProviderResult<DebugConfiguration> {
+    config.type ??= "ic10";
+    config.request ??= "launch";
+    config.name ??= "Debug IC10";
+    config.stopOnEntry ??= true;
+
+    if (typeof config.program === "string" && config.program.toLowerCase().endsWith(".ic.json")) {
+      const result = this.applyEnvironment(config, config.program);
+      if (result) return result;
+    }
+
     if (!config.program) {
       const activeFile = vscode.window.activeTextEditor?.document.uri.fsPath;
-      const extension = activeFile ? path.extname(activeFile).toLowerCase() : "";
-      if (activeFile && (extension === ".ic10" || extension === ".ic")) {
-        config.program = activeFile;
+      const tabInput = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      const customFile =
+        tabInput instanceof vscode.TabInputCustom && tabInput.viewType === IC10CustomEditorProvider.viewType
+          ? tabInput.uri.fsPath
+          : undefined;
+      const activePath = activeFile ?? customFile;
+      const extension = activePath ? path.extname(activePath).toLowerCase() : "";
+
+      if (activePath && extension === ".json" && activePath.toLowerCase().endsWith(".ic.json")) {
+        const result = this.applyEnvironment(config, activePath);
+        if (result) return result;
+      } else if (activePath && (extension === ".ic10" || extension === ".ic")) {
+        config.program = activePath;
       } else {
         return vscode.window.showErrorMessage("No IC10 file specified").then(() => undefined);
       }
@@ -31,6 +52,24 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
     }
 
     return config;
+  }
+
+  private applyEnvironment(config: DebugConfiguration, environmentPath: string): Thenable<undefined> | undefined {
+    try {
+      const environment = JSON.parse(fs.readFileSync(environmentPath, "utf-8"));
+      const chipFile = environment.chips?.[0]?.file;
+      if (typeof chipFile !== "string" || chipFile.trim() === "") {
+        return vscode.window
+          .showErrorMessage(`No chip file specified in ${path.basename(environmentPath)}`)
+          .then(() => undefined);
+      }
+      config.program = path.resolve(path.dirname(environmentPath), chipFile);
+      config.environment = environmentPath;
+      return undefined;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return vscode.window.showErrorMessage(`Could not launch IC10 environment: ${message}`).then(() => undefined);
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useEditorStore } from "../store";
 import "./PropertyEditor.css";
 
@@ -9,41 +9,58 @@ interface PropsTabProps {
 }
 
 export function PropsTab({ device, rawData, currentProps }: PropsTabProps) {
-  const version = useEditorStore((st) => st.version);
+  const version = useEditorStore((state) => state.version);
+  const setError = useEditorStore((state) => state.setError);
+  const [query, setQuery] = useState("");
 
   const handlePropChange = useCallback(
     (propName: string, value: number) => {
-      if (device.props) {
-        device.props.forceWrite(propName, value);
-        useEditorStore.setState({ version: version + 1 });
+      try {
+        device.props?.forceWrite(propName, value);
+        useEditorStore.setState({ version: version + 1, error: null });
+      } catch (error) {
+        setError(`Could not update ${propName}: ${error instanceof Error ? error.message : String(error)}`);
       }
     },
-    [device, version],
+    [device, version, setError],
   );
 
   if (!rawData?.logics || rawData.logics.length === 0) {
     return <div className="tab-content__empty">No properties available for this device</div>;
   }
 
+  const logics = rawData.logics.filter((logic) => logic.name.toLowerCase().includes(query.trim().toLowerCase()));
+
   return (
     <div className="tab-content">
-      <div className="tab-content__hint">Device properties are fixed. Set initial values for writable properties.</div>
+      <div className="tab-content__hint">
+        Initial values can be set for every property. Read-only permissions still apply to IC10 instructions.
+      </div>
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder="Filter properties, e.g. Pressure or RatioOxygen"
+        className="text-input"
+        aria-label="Filter properties"
+      />
 
-      {rawData.logics.map((logic) => {
+      {logics.map((logic) => {
         const currentValue = currentProps.get(logic.name) ?? 0;
         const canWrite = logic.permissions.includes("Write");
 
         return (
-          <div key={logic.name} className={`prop-card${canWrite ? "" : " prop-card--readonly"}`}>
+          <div key={logic.name} className="prop-card">
             <div className="prop-card__header">
               <span className="prop-card__name">{logic.name}</span>
-              <span className="prop-card__meta">{logic.permissions.join(", ")}</span>
+              <span className="prop-card__meta">
+                {logic.permissions.join(", ")} in IC10{canWrite ? "" : "; initial only"}
+              </span>
             </div>
             <input
               type="number"
               value={currentValue}
-              disabled={!canWrite}
-              onChange={(e) => handlePropChange(logic.name, Number.parseFloat(e.target.value) || 0)}
+              onChange={(event) => handlePropChange(logic.name, Number.parseFloat(event.target.value) || 0)}
               className="prop-card__number-input"
             />
           </div>

@@ -12,38 +12,25 @@
       "PrefabName": "StructureCircuitHousingCompact",
       "chip": 1,
       "ports": [{ "port": "default", "network": "base" }],
-      "pins": [
-        { "pin": "d0", "device": 2 },
-        { "pin": "d1", "device": 3 },
-        { "pin": "d2", "device": 4 }
-      ]
+      "pins": [{ "pin": "d0", "device": 2 }, { "pin": "d1", "device": 3 }, { "pin": "d2", "device": 4 }]
     },
     {
       "id": 2,
       "PrefabName": "StructurePipeAnalysizer",
       "name": "Gas analyzer",
-      "ports": [
-        { "port": "Data Input", "network": "base" },
-        { "port": "Pipe Input", "network": "gas" }
-      ]
+      "ports": [{ "port": "Data Input", "network": "base" }, { "port": "Pipe Input", "network": "gas" }]
     },
     {
       "id": 3,
       "PrefabName": "StructureLiquidPipeAnalyzer",
       "name": "Liquid analyzer",
-      "ports": [
-        { "port": "Data Input", "network": "base" },
-        { "port": "Pipe Liquid Input", "network": "liquid" }
-      ]
+      "ports": [{ "port": "Data Input", "network": "base" }, { "port": "Pipe Liquid Input", "network": "liquid" }]
     },
     {
       "id": 4,
       "PrefabName": "StructureCableAnalysizer",
       "name": "Cable analyzer",
-      "ports": [
-        { "port": "Data Input", "network": "base" },
-        { "port": "Power Input", "network": "power" }
-      ]
+      "ports": [{ "port": "Data Input", "network": "base" }, { "port": "Power Input", "network": "power" }]
     }
   ],
   "networks": [

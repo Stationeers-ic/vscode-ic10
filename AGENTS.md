@@ -25,6 +25,15 @@ bun test
 
 **CI order**: `lint` → `format:check` → `compile` → `test` → `package`
 
+## Release Rules
+
+- Release `ic10` and `IcX` first. Confirm the required `ic10` version is available on npm, then update `package.json`, `bun.lock`, and `package-lock.json`; keep the local `icx` dependency as `link:../IcX` during development.
+- Update `version` in `package.json` according to Semantic Versioning and synchronize the root versions in `package-lock.json`.
+- Add a dated entry for the same version at the top of `CHANGELOG.md`, grouped under `Added`, `Changed`, and `Fixed` as applicable. Include all user-visible extension and bundled-IcX changes since the previous release.
+- Run `bun run fix`, inspect the diff, and run the full `bun run build:sh`. It must pass lint, format check, extension bundling, tests, webview/guide builds, and VSIX packaging.
+- Commit and push `master`. The current branch-based CI workflow targets `main`, so a push to `master` does not trigger it; the local full build is the required pre-push gate.
+- To publish, create a GitHub release for the new version and monitor `Publish to VS Code Marketplace` to completion. A Git push alone does not create a Marketplace release.
+
 ## Architecture
 
 ```

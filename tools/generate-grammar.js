@@ -197,9 +197,7 @@ const icxGrammar = {
       ],
     },
     punctuation: {
-      patterns: [
-        { name: "punctuation.definition.array.brackets.icx", match: "\\[|\\]" },
-      ],
+      patterns: [{ name: "punctuation.definition.array.brackets.icx", match: "\\[|\\]" }],
     },
     operators: {
       patterns: [
@@ -215,4 +213,6 @@ const icxGrammar = {
 fs.writeFileSync(path.join(ROOT, "syntaxes", "ic10.tmLanguage.json"), `${JSON.stringify(grammar, null, 2)}\n`);
 fs.writeFileSync(path.join(ROOT, "syntaxes", "icx.tmLanguage.json"), `${JSON.stringify(icxGrammar, null, 2)}\n`);
 
-console.log(`Generated IC10 and IcX grammars with ${instructionNames.length} instructions and ${constantNames.length} constants`);
+console.log(
+  `Generated IC10 and IcX grammars with ${instructionNames.length} instructions and ${constantNames.length} constants`,
+);

@@ -5,7 +5,7 @@
     "": {
       "name": "vscode-ic10",
       "dependencies": {
-        "@stationeers-ic/ic10": "^0.3.10",
+        "@stationeers-ic/ic10": "^0.3.11",
         "@xyflow/react": "^12.11.3",
         "icx": "link:../IcX",
         "react": "^19.2.8",
@@ -150,7 +150,7 @@
 
     "@stationeers-ic/exact-ic10-math": ["@stationeers-ic/exact-ic10-math@1.1.1", "", {}, "sha512-A8JnGRNMpi5RDa8ybeHCv9Ea7nOz4uy4J6D8wCOF97ia14+9raoVDWPjvHna23tMjsAiK9NBrUBPyEMiNnTndw=="],
 
-    "@stationeers-ic/ic10": ["@stationeers-ic/ic10@0.3.10", "", { "dependencies": { "@stationeers-ic/exact-ic10-math": "^1.1.1", "eventemitter3": "^5.0.4", "i18next": "^26.3.6", "uuid": "^14.0.1", "valibot": "^1.4.2" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-Cwsz/1dVBW2rLyIK4MmWckCMVjlSnsSN/A/AuM7yh9dDc7FLvi35uhB+pVciFvtrjs1IySSTmRdb6RucZ4XlxQ=="],
+    "@stationeers-ic/ic10": ["@stationeers-ic/ic10@0.3.11", "", { "dependencies": { "@stationeers-ic/exact-ic10-math": "^1.1.1", "eventemitter3": "^5.0.4", "i18next": "^26.3.6", "uuid": "^14.0.1", "valibot": "^1.4.2" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-q9UPD23UbtrufmtI0xPvftmDFjhapcSYgOqTM+D+Oyd+xpEsDVavROiD3LgKgjwT/CSlhWpDeZvdcMi3vxHRgg=="],
 
     "@textlint/ast-node-types": ["@textlint/ast-node-types@15.8.0", "", {}, "sha512-5CiH9COYmovWmExQgs7763DzX6Gy9zjkjJ7JxCC95wyTcjwQn/8poNF6fv3qzRlmx8CRRde8DHr9FcgAAiPzgw=="],
 

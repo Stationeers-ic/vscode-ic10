@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.1.5] - 2026-12-13
+
+### Added
+
+- IcX language support with syntax highlighting, snippets, localized diagnostics, completion, hover, semantic tokens, formatting, and compile-on-save
+- IcX debugging with generated source maps, original-source breakpoints, stack frames, and multi-housing launch selection
+- Environment-aware IcX device validation, shared-memory variables, and arrays through the bundled IcX compiler
+- IC10/IcX file icon themes and optional `vscode-icons` integration
+- English and Russian IcX guide sections, settings documentation, and feature badges
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.11 and bundled IcX to 0.1.1
+- Raw IC10 completion and hover are shared with the IcX language server and support English and Russian
+
+### Fixed
+
+- `define` accepts zero through the updated IC10 emulator
+
 ## [3.1.4] - 2026-12-13
 
 ### Added

@@ -1,0 +1,241 @@
+{
+  "source": "simplified_filtration.icx",
+  "outputs": [
+    {
+      "name": "simplified_filtration",
+      "file": "simplified_filtration.ic10",
+      "sourceMap": [
+        {
+          "outputLine": 0,
+          "sourceStart": 0,
+          "sourceEnd": 938
+        },
+        {
+          "outputLine": 1,
+          "sourceStart": 0,
+          "sourceEnd": 19
+        },
+        {
+          "outputLine": 2,
+          "sourceStart": 21,
+          "sourceEnd": 44
+        },
+        {
+          "outputLine": 3,
+          "sourceStart": 45,
+          "sourceEnd": 68
+        },
+        {
+          "outputLine": 4,
+          "sourceStart": 69,
+          "sourceEnd": 91
+        },
+        {
+          "outputLine": 5,
+          "sourceStart": 173,
+          "sourceEnd": 174
+        },
+        {
+          "outputLine": 6,
+          "sourceStart": 172,
+          "sourceEnd": 174
+        },
+        {
+          "outputLine": 7,
+          "sourceStart": 153,
+          "sourceEnd": 175
+        },
+        {
+          "outputLine": 8,
+          "sourceStart": 177,
+          "sourceEnd": 937
+        },
+        {
+          "outputLine": 9,
+          "sourceStart": 210,
+          "sourceEnd": 234
+        },
+        {
+          "outputLine": 10,
+          "sourceStart": 256,
+          "sourceEnd": 281
+        },
+        {
+          "outputLine": 11,
+          "sourceStart": 304,
+          "sourceEnd": 330
+        },
+        {
+          "outputLine": 12,
+          "sourceStart": 349,
+          "sourceEnd": 364
+        },
+        {
+          "outputLine": 13,
+          "sourceStart": 384,
+          "sourceEnd": 393
+        },
+        {
+          "outputLine": 14,
+          "sourceStart": 467,
+          "sourceEnd": 480
+        },
+        {
+          "outputLine": 15,
+          "sourceStart": 467,
+          "sourceEnd": 511
+        },
+        {
+          "outputLine": 16,
+          "sourceStart": 484,
+          "sourceEnd": 497
+        },
+        {
+          "outputLine": 17,
+          "sourceStart": 500,
+          "sourceEnd": 511
+        },
+        {
+          "outputLine": 18,
+          "sourceStart": 484,
+          "sourceEnd": 511
+        },
+        {
+          "outputLine": 19,
+          "sourceStart": 467,
+          "sourceEnd": 511
+        },
+        {
+          "outputLine": 20,
+          "sourceStart": 467,
+          "sourceEnd": 511
+        },
+        {
+          "outputLine": 21,
+          "sourceStart": 530,
+          "sourceEnd": 531
+        },
+        {
+          "outputLine": 22,
+          "sourceStart": 464,
+          "sourceEnd": 535
+        },
+        {
+          "outputLine": 23,
+          "sourceStart": 619,
+          "sourceEnd": 632
+        },
+        {
+          "outputLine": 24,
+          "sourceStart": 635,
+          "sourceEnd": 645
+        },
+        {
+          "outputLine": 25,
+          "sourceStart": 619,
+          "sourceEnd": 645
+        },
+        {
+          "outputLine": 26,
+          "sourceStart": 671,
+          "sourceEnd": 684
+        },
+        {
+          "outputLine": 27,
+          "sourceStart": 652,
+          "sourceEnd": 685
+        },
+        {
+          "outputLine": 28,
+          "sourceStart": 702,
+          "sourceEnd": 703
+        },
+        {
+          "outputLine": 29,
+          "sourceStart": 616,
+          "sourceEnd": 707
+        },
+        {
+          "outputLine": 30,
+          "sourceStart": 714,
+          "sourceEnd": 726
+        },
+        {
+          "outputLine": 31,
+          "sourceStart": 729,
+          "sourceEnd": 739
+        },
+        {
+          "outputLine": 32,
+          "sourceStart": 714,
+          "sourceEnd": 739
+        },
+        {
+          "outputLine": 33,
+          "sourceStart": 765,
+          "sourceEnd": 777
+        },
+        {
+          "outputLine": 34,
+          "sourceStart": 746,
+          "sourceEnd": 778
+        },
+        {
+          "outputLine": 35,
+          "sourceStart": 795,
+          "sourceEnd": 796
+        },
+        {
+          "outputLine": 36,
+          "sourceStart": 711,
+          "sourceEnd": 800
+        },
+        {
+          "outputLine": 37,
+          "sourceStart": 859,
+          "sourceEnd": 868
+        },
+        {
+          "outputLine": 38,
+          "sourceStart": 872,
+          "sourceEnd": 881
+        },
+        {
+          "outputLine": 39,
+          "sourceStart": 859,
+          "sourceEnd": 881
+        },
+        {
+          "outputLine": 40,
+          "sourceStart": 906,
+          "sourceEnd": 915
+        },
+        {
+          "outputLine": 41,
+          "sourceStart": 888,
+          "sourceEnd": 915
+        },
+        {
+          "outputLine": 42,
+          "sourceStart": 856,
+          "sourceEnd": 919
+        },
+        {
+          "outputLine": 43,
+          "sourceStart": 923,
+          "sourceEnd": 928
+        },
+        {
+          "outputLine": 44,
+          "sourceStart": 177,
+          "sourceEnd": 937
+        },
+        {
+          "outputLine": 45,
+          "sourceStart": 177,
+          "sourceEnd": 937
+        }
+      ]
+    }
+  ]
+}

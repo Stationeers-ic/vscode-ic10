@@ -1,0 +1,40 @@
+alias filtration db
+
+define MinDeltaKPa 1000
+define HighMaxKPa 15000
+define TankMaxKPa 5000
+
+# Инициализация выполняется один раз перед основным циклом.
+filtration.Setting(-1)
+
+while true
+  var inputPressure = filtration.PressureInput
+  var tankPressure = filtration.PressureOutput
+  var wastePressure = filtration.PressureOutput2
+  var isRunning = filtration.Mode
+
+  var runDemand = isRunning
+
+  # Запускаем фильтрацию только при достаточном перепаде давления.
+  if inputPressure >= wastePressure + MinDeltaKPa {
+    runDemand = 1
+  }
+
+  # При превышении давления показываем аварийное значение и останавливаемся.
+  if wastePressure > HighMaxKPa {
+    filtration.Setting(wastePressure)
+    runDemand = 0
+  }
+
+  if tankPressure > TankMaxKPa {
+    filtration.Setting(tankPressure)
+    runDemand = 0
+  }
+
+  # Записываем Mode только при изменении состояния.
+  if isRunning != runDemand {
+    filtration.Mode = runDemand
+  }
+
+  yield
+endwhile

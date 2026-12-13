@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>IC source file</title>
+  <path fill="#2563eb" d="M6 2h13l7 7v21H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/>
+  <path fill="#1e40af" d="M19 2v5a2 2 0 0 0 2 2h5Z"/>
+  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M8 14h4m-2 0v9m-2 0h4m9-9h-3a3 3 0 0 0-3 3v3a3 3 0 0 0 3 3h3"/>
+</svg>

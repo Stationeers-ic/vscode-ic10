@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { compile, type Diagnostic as IcxCompilerDiagnostic, loadIcxEnvironmentForFile } from "icx/src/index";
+import { compile, formatIcx, type Diagnostic as IcxCompilerDiagnostic, loadIcxEnvironmentForFile } from "icx/src/index";
 import * as vscode from "vscode";
 import {
   LanguageClient,
@@ -40,6 +40,20 @@ export function activateIcx(context: vscode.ExtensionContext): void {
         reportIcxError(cause);
       }
     }),
+    vscode.workspace.onWillSaveTextDocument((event) => {
+      const document = event.document;
+      const enabled = vscode.workspace.getConfiguration("icx", document.uri).get<boolean>("formatOnSave", false);
+      if (!enabled || document.languageId !== "icx" || document.uri.scheme !== "file") return;
+      const editorConfig = vscode.workspace.getConfiguration("editor", document.uri);
+      const formatted = formatIcx(document.getText(), {
+        tabSize: editorConfig.get<number>("tabSize", 2),
+        insertSpaces: editorConfig.get<boolean>("insertSpaces", true),
+      });
+      if (formatted === document.getText()) return;
+      const lastLine = document.lineAt(document.lineCount - 1);
+      const fullRange = new vscode.Range(0, 0, lastLine.lineNumber, lastLine.text.length);
+      event.waitUntil(Promise.resolve([vscode.TextEdit.replace(fullRange, formatted)]));
+    }),
     vscode.workspace.onDidSaveTextDocument(async (document) => {
       const enabled = vscode.workspace.getConfiguration("icx", document.uri).get<boolean>("compileOnSave", true);
       if (!enabled || document.languageId !== "icx" || document.uri.scheme !== "file") return;
@@ -68,7 +82,8 @@ async function compileActiveDocument(): Promise<void> {
 
 async function compileDocument(document: vscode.TextDocument, interactive: boolean): Promise<void> {
   const environment = loadIcxEnvironmentForFile(document.uri.fsPath);
-  const result = await compile(document.getText(), { environment });
+  const sourceName = path.basename(document.uri.fsPath, path.extname(document.uri.fsPath));
+  const result = await compile(document.getText(), { environment, sourceName });
   logDiagnostics(document, result.diagnostics);
   if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     if (interactive) {

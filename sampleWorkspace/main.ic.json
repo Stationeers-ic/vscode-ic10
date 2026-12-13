@@ -3,7 +3,7 @@
   "chips": [
     {
       "id": 1,
-      "file": "Main.ic10"
+      "file": "main.ic10"
     }
   ],
   "devices": [

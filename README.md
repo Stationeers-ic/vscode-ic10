@@ -198,6 +198,7 @@ Open the command palette with `Ctrl+Shift+P`:
 | **IC10: Validate All Files** | Validate every IC10 file in the workspace |
 | **IC10: Toggle Linting** | Quickly enable or disable linting |
 | **IC10: Show Guide** | Open the built-in guide |
+| **IC10: Configure vscode-icons File Icons** | Add IC10 icons to `vscode-icons` and apply its customization; visible when `vscode-icons` is installed |
 | **IC10: Open Visual Editor** | Open `.ic.json` in the visual editor |
 | **IC10: Save Environment** | Save from the visual editor |
 | **IC10: Open With Built-In Editor** | Switch to raw JSON editor |

@@ -43,8 +43,46 @@ describe("Package.json", () => {
     expect(pkg.contributes?.commands?.some((command: any) => command.command === "icx.compile")).toBe(true);
     expect(pkg.dependencies?.icx).toBe("link:../IcX");
     expect(pkg.contributes?.configuration?.properties?.["icx.compileOnSave"]?.default).toBe(true);
+    expect(pkg.contributes?.configuration?.properties?.["icx.formatOnSave"]?.default).toBe(false);
     expect(fs.lstatSync(path.join(ROOT, "node_modules", "icx")).isSymbolicLink()).toBe(true);
     expect(require.resolve("icx/src/lsp/server.ts")).toBe(path.join(ROOT, "..", "IcX", "src", "lsp", "server.ts"));
+  });
+
+  test("registers vscode-icons integration only when it is installed", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.activationEvents).toContain("onStartupFinished");
+    expect(pkg.contributes?.commands).toContainEqual({
+      command: "ic10.configureVscodeIcons",
+      title: "IC10: Configure vscode-icons File Icons",
+      icon: "$(file)",
+    });
+    expect(pkg.contributes?.menus?.commandPalette).toContainEqual({
+      command: "ic10.configureVscodeIcons",
+      when: "!isWeb && ic10.vscodeIconsInstalled",
+    });
+  });
+
+  test("registers distinct file icons for IC10-related extensions", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.iconThemes).toContainEqual({
+      id: "ic10-file-icons",
+      label: "IC10 File Icons",
+      path: "./icons/ic10-icon-theme.json",
+    });
+
+    const theme = loadJson("icons/ic10-icon-theme.json");
+    expect(theme.fileExtensions).toEqual({
+      ic: "ic10-file-ic",
+      ic10: "ic10-file-ic10",
+      icx: "ic10-file-icx",
+      "ic.json": "ic10-file-ic-json",
+      "m.json": "ic10-file-m-json",
+    });
+    for (const iconName of Object.values(theme.fileExtensions)) {
+      const iconPath = theme.iconDefinitions[iconName]?.iconPath;
+      expect(iconPath).toBeString();
+      assertFileExists(path.join("icons", iconPath));
+    }
   });
 
   test("has contributes.grammars with ic10", () => {
@@ -97,6 +135,10 @@ describe("Language files", () => {
   test("language/icx.json exists and is valid", () => {
     assertFileExists("language/icx.json");
     assertJsonValid("language/icx.json");
+    const language = loadJson("language/icx.json");
+    expect(language.indentationRules.increaseIndentPattern).toBeDefined();
+    expect(language.indentationRules.decreaseIndentPattern).toBeDefined();
+    expect(language.onEnterRules.length).toBeGreaterThan(0);
   });
 
   test("biome.json exists and is valid", () => {

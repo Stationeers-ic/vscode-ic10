@@ -11,6 +11,6 @@ d0.Activate()
 d0.Setting = value
 
 while a < 10
-a = a + 1
-d0.Setting = value + a
+   a = a + 1
+   d0.Setting = value + a
 endwhile

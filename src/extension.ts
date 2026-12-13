@@ -13,6 +13,7 @@ import { activateDebug } from "./debug/provider";
 import { autoOpenGuard } from "./editor/auto-open";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
+import { activateVscodeIconsIntegration } from "./icons/vscode-icons";
 import { activateIcx, deactivateIcx } from "./icx/client";
 
 // Language client instance
@@ -81,6 +82,7 @@ export function activate(context: vscode.ExtensionContext) {
   client = new LanguageClient("ic10LanguageServer", "IC10 Language Server", serverOptions, clientOptions);
   client.start();
   activateIcx(context);
+  activateVscodeIconsIntegration(context);
 
   // Create output channel for approximate errors (no exact position)
   warningsChannel = vscode.window.createOutputChannel("IC10 Warnings");

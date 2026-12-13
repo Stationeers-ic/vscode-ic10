@@ -10,6 +10,25 @@
     { "open": "'", "close": "'" }
   ],
   "surroundingPairs": [["{", "}"], ["(", ")"], ["\"", "\""], ["'", "'"]],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(?:(?:if|while|for|else)\\b(?!.*\\b(?:endif|endwhile|endfor)\\b).*|housing\\b.*\\{|\\{)\\s*(?:#.*)?$",
+    "decreaseIndentPattern": "^\\s*(?:}|else\\b|endif\\b|endwhile\\b|endfor\\b).*$"
+  },
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*(?:if|while|for|else)\\b(?!.*\\b(?:endif|endwhile|endfor)\\b).*$",
+      "action": { "indent": "indent" }
+    },
+    {
+      "beforeText": "^\\s*.*\\{\\s*(?:#.*)?$",
+      "afterText": "^\\s*}",
+      "action": { "indent": "indentOutdent" }
+    },
+    {
+      "beforeText": "^\\s*.*\\{\\s*(?:#.*)?$",
+      "action": { "indent": "indent" }
+    }
+  ],
   "folding": {
     "markers": {
       "start": "^\\s*#\\s*region\\b",

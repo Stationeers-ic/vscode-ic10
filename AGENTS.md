@@ -79,7 +79,7 @@ src/
 
 ### IcX integration
 
-`src/icx/client.ts` starts the bundled IcX language server through Node IPC and invokes `compile()` directly through the IcX API. During local development, `icx` is a `link:../IcX` dependency; `tools/bundle.ts` bundles its TypeScript compiler and server into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens.
+`src/icx/client.ts` starts the bundled IcX language server through Node IPC and invokes `compile()` directly through the IcX API. During local development, `icx` is a `link:../IcX` dependency; `tools/bundle.ts` bundles its TypeScript compiler and server into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens. Document formatting uses IcX's token-aware formatter with VS Code indentation options; `icx.formatOnSave` optionally applies it before compilation on save.
 
 ### Generated Files (DO NOT EDIT)
 
@@ -334,6 +334,7 @@ npm run generate:devices
 | `ic10.openWithBuiltInEditor` | Switch to JSON editor |
 | `ic10.openWithVisualEditor` | Switch to visual editor |
 | `ic10.debugEnvironment` | Debug the first chip of the active `.ic.json` environment |
+| `ic10.configureVscodeIcons` | Install IC10 file-icon overrides into the optional `vscode-icons` extension and apply its customization |
 | `icx.compile` | Compile the active `.icx` file beside the source with a `<source-name>.m.json` manifest |
 
 ## Dependencies

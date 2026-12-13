@@ -1,0 +1,26 @@
+{
+  "iconDefinitions": {
+    "ic10-file-ic": {
+      "iconPath": "./file-ic.svg"
+    },
+    "ic10-file-ic10": {
+      "iconPath": "./file-ic10.svg"
+    },
+    "ic10-file-icx": {
+      "iconPath": "./file-icx.svg"
+    },
+    "ic10-file-ic-json": {
+      "iconPath": "./file-ic-json.svg"
+    },
+    "ic10-file-m-json": {
+      "iconPath": "./file-m-json.svg"
+    }
+  },
+  "fileExtensions": {
+    "ic": "ic10-file-ic",
+    "ic10": "ic10-file-ic10",
+    "icx": "ic10-file-icx",
+    "ic.json": "ic10-file-ic-json",
+    "m.json": "ic10-file-m-json"
+  }
+}

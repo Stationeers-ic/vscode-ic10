@@ -18,12 +18,20 @@
     "Snippets"
   ],
   "activationEvents": [
+    "onStartupFinished",
     "onLanguage:ic10",
     "onLanguage:icx",
     "onCommand:icx.compile"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "iconThemes": [
+      {
+        "id": "ic10-file-icons",
+        "label": "IC10 File Icons",
+        "path": "./icons/ic10-icon-theme.json"
+      }
+    ],
     "configuration": {
       "title": "IC10",
       "properties": {
@@ -76,6 +84,11 @@
           "type": "boolean",
           "default": true,
           "description": "Automatically compile IcX files when they are saved"
+        },
+        "icx.formatOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Format IcX files before they are saved"
         }
       }
     },
@@ -218,6 +231,11 @@
         "title": "IC10: Show Guide"
       },
       {
+        "command": "ic10.configureVscodeIcons",
+        "title": "IC10: Configure vscode-icons File Icons",
+        "icon": "$(file)"
+      },
+      {
         "command": "ic10.openEditor",
         "title": "Open Visual Editor",
         "icon": "$(edit)"
@@ -248,6 +266,12 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "ic10.configureVscodeIcons",
+          "when": "!isWeb && ic10.vscodeIconsInstalled"
+        }
+      ],
       "editor/context": [
         {
           "command": "icx.compile",

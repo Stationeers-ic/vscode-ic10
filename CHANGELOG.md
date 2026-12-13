@@ -4,8 +4,13 @@
 
 ### Changed
 
-- Switched the bundled IcX compiler and language server to the published `@stationeers-ic/icx` 0.1.2 npm package
+- Switched the bundled IcX compiler and language server to the published `@stationeers-ic/icx` 0.1.3 npm package
 - IcX imports now use the public package entry point and compiled `dist` artifacts, removing the sibling-repository requirement
+- Updated `@stationeers-ic/ic10` to 0.3.12
+
+### Fixed
+
+- IcX compilation and IC10 validation work on Node.js 20 without Iterator Helpers
 
 ## [3.1.5] - 2026-12-13
 

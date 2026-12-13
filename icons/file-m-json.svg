@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
   <title>IcX manifest file</title>
-  <path fill="#d97706" d="M6 2h13l7 7v21H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/>
-  <path fill="#92400e" d="M19 2v5a2 2 0 0 0 2 2h5Z"/>
-  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M8 24V13l7 7 7-7v11"/>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M6 2 L19 2 L26 9 L26 30 L6 30 C4.895 30 4 29.105 4 28 L4 4 C4 2.895 4.895 2 6 2 Z" fill="#d97706"/>
+    <path d="M19 2 L19 7 C19 8.105 19.895 9 21 9 L26 9 Z" fill="#92400e"/>
+    <polyline points="8,24.03 8,13.03 15,20.03 22,13.03 22,24.03" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
   <title>IC10 source file</title>
-  <path fill="#0891b2" d="M6 2h13l7 7v21H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/>
-  <path fill="#155e75" d="M19 2v5a2 2 0 0 0 2 2h5Z"/>
-  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="m7 16 3-2v9m-3 0h6m6-9h1a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3h-1a3 3 0 0 1-3-3v-3a3 3 0 0 1 3-3Z"/>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M6 2 L19 2 L26 9 L26 30 L6 30 C4.895 30 4 29.105 4 28 L4 4 C4 2.895 4.895 2 6 2 Z" fill="#0891b2"/>
+    <path d="M19 2 L19 7 C19 8.105 19.895 9 21 9 L26 9 Z" fill="#155e75"/>
+    <path d="M7 15.989 L10 13.989 L10 22.989 M7 22.989 L13 22.989 M19 13.989 L20 13.989 C21.657 13.989 23 15.332 23 16.989 L23 19.989 C23 21.646 21.657 22.989 20 22.989 L19 22.989 C17.343 22.989 16 21.646 16 19.989 L16 16.989 C16 15.332 17.343 13.989 19 13.989 Z" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

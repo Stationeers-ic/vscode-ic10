@@ -1,6 +1,7 @@
 import { Housing } from "@stationeers-ic/ic10";
 import { useCallback, useState } from "react";
 import { useDeviceData } from "../hooks/useDeviceData";
+import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
 import { DeviceCatalog } from "./DeviceCatalog";
 import "./DevicesTab.css";
@@ -21,14 +22,12 @@ export function DevicesTab() {
   const [filterTag, setFilterTag] = useState("");
 
   const handleAddDevice = useCallback(
-    (catalogItem: { PrefabName: string; connections: string[] }) => {
+    (catalogItem: { PrefabName: string; Title: string; connections: string[] }) => {
       addDevice({
         PrefabName: catalogItem.PrefabName,
+        Title: catalogItem.Title,
         connections: catalogItem.connections,
       });
-      setShowCatalog(false);
-      setSearchQuery("");
-      setFilterTag("");
     },
     [addDevice],
   );
@@ -85,7 +84,7 @@ export function DevicesTab() {
                     onClick={() => handleDeviceClick(device.id)}
                   >
                     <div className="devices-tab__item-info">
-                      <div className="devices-tab__item-name">{device.rawData.PrefabName}</div>
+                      <div className="devices-tab__item-name">{getDeviceDisplayName(device)}</div>
                       <div className="devices-tab__item-meta">
                         ID: {device.id}
                         {chipId !== undefined && ` | Chip: ${chipId}`}

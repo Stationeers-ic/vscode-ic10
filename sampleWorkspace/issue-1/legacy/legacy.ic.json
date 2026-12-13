@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "chips": [],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Legacy tank A",
+      "ports": [{ "port": "Pipe Input", "network": "network1" }]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Legacy tank B",
+      "ports": [{ "port": "Pipe Input", "network": "network1" }]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Legacy tank C",
+      "ports": [{ "port": "Pipe Input", "network": "network1" }]
+    }
+  ],
+  "networks": [{ "id": "network1", "type": "pipe" }],
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjAsInkiOjB9LCIyIjp7IngiOjIyMCwieSI6MH0sIjMiOnsieCI6NDQwLCJ5IjowfX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIxIjoxLCIyIjoyLCIzIjozfX19fQ=="
+}

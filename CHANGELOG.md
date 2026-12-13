@@ -1,5 +1,34 @@
 # Changelog
 
+## [3.1.4] - 2026-12-13
+
+### Added
+
+- Liquid Pipe Analyzer and Cable Analyzer overlay connections, with regression fixtures for all analyzer types
+- Typed network creation, editable device names, persistent device catalog filters, and visual editor opening after environment generation
+- Register alias labels, alias values in debugger hovers, and instruction documentation during debug hovers
+- Workspace `.ic`/`.ic10` file pickers in Assigned chip, chip slots, and chip file fields
+- Isolated issue #1 test workspace covering Filtration, legacy metadata, analyzers, sleep, and launching without `launch.json`
+
+### Fixed
+
+- Filtration chips use the Programmable Chip slot declared by the device; legacy IC entries no longer appear as Gas Filters
+- Chips in pipe-only Filtration environments execute without requiring a data network
+- `sleep` converts seconds to milliseconds exactly once
+- Missing runners and step exceptions produce visible diagnostics and terminate instead of leaving the debugger silently running
+- Missing chip paths resolve through a unique workspace filename match; ambiguous matches are reported instead of selected arbitrarily
+- Continue responds immediately, yields to the event loop, and supports Pause/Stop on infinite programs
+- F5 from text or visual `.ic.json` starts the first chip without requiring `launch.json`
+- Graph click-to-connect is disabled; drag connections remain available
+- Deleting an edge removes only that edge, and multi-device deletion is persisted atomically instead of nodes reappearing
+- Sequential device placement is deterministic and non-overlapping, and new devices are revealed in the viewport
+- Save/Undo document synchronization no longer reloads stale editor metadata or triggers a save after an external Undo
+- Save operations are isolated per document and reject stale document versions instead of overwriting newer edits
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.10
+
 ## [3.1.3] - 2026-12-12
 
 ### Added

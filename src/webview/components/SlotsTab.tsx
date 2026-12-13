@@ -1,5 +1,6 @@
 import { ITEMS } from "@stationeers-ic/ic10";
 import { useEditorStore } from "../store";
+import { ChipAssignmentSelect } from "./ChipAssignmentSelect";
 import "./PropertyEditor.css";
 
 interface SlotsTabProps {
@@ -13,12 +14,7 @@ function normalizeSlotType(value: string): string {
 }
 
 export function SlotsTab({ device, rawData, currentSlots }: SlotsTabProps) {
-  const builder = useEditorStore((state) => state.builder);
-  const assignChip = useEditorStore((state) => state.assignChip);
   const setSlotItem = useEditorStore((state) => state.setSlotItem);
-  const availableChips = Array.from(builder.Chips.values()).filter(
-    (chip) => chip.housing === undefined || chip.housing.id === device.id,
-  );
 
   if (!rawData?.slots || rawData.slots.length === 0) {
     return <div className="tab-content__empty">No slots available for this device</div>;
@@ -49,19 +45,12 @@ export function SlotsTab({ device, rawData, currentSlots }: SlotsTabProps) {
             </div>
 
             {isChipSlot ? (
-              <select
-                value={currentChipId ?? ""}
-                onChange={(event) => assignChip(device.id, event.target.value ? Number(event.target.value) : null)}
-                className="select-input"
-                aria-label={`Chip for slot ${slotDef.SlotIndex}`}
-              >
-                <option value="">Empty</option>
-                {availableChips.map((chip) => (
-                  <option key={chip.id} value={chip.id}>
-                    Chip #{chip.id}
-                  </option>
-                ))}
-              </select>
+              <ChipAssignmentSelect
+                deviceId={device.id}
+                currentChipId={currentChipId}
+                emptyLabel="Empty"
+                ariaLabel={`Chip for slot ${slotDef.SlotIndex}`}
+              />
             ) : (
               <>
                 <select
@@ -77,23 +66,24 @@ export function SlotsTab({ device, rawData, currentSlots }: SlotsTabProps) {
                     </option>
                   ))}
                 </select>
-                {currentSlot && (
-                  <input
-                    type="number"
-                    min={1}
-                    value={currentSlot.count}
-                    onChange={(event) =>
-                      setSlotItem(
-                        device.id,
-                        slotDef.SlotIndex,
-                        currentSlot.item,
-                        Math.max(1, Number.parseInt(event.target.value, 10) || 1),
-                      )
-                    }
-                    className="prop-card__number-input"
-                    aria-label={`Amount for slot ${slotDef.SlotIndex}`}
-                  />
-                )}
+                {currentSlot &&
+                  ITEMS.find((item) => item.PrefabName === currentSlot.item)?.tags.includes("Stackable") && (
+                    <input
+                      type="number"
+                      min={1}
+                      value={currentSlot.count}
+                      onChange={(event) =>
+                        setSlotItem(
+                          device.id,
+                          slotDef.SlotIndex,
+                          currentSlot.item,
+                          Math.max(1, Number.parseInt(event.target.value, 10) || 1),
+                        )
+                      }
+                      className="prop-card__number-input"
+                      aria-label={`Amount for slot ${slotDef.SlotIndex}`}
+                    />
+                  )}
               </>
             )}
             <div className="slot-card__info">

@@ -4,7 +4,6 @@ import { useEditorStore } from "../store";
 export function useKeyboardShortcuts() {
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
-  const removeDevice = useEditorStore((s) => s.removeDevice);
   const _removeChip = useEditorStore((s) => s.removeChip);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
@@ -37,23 +36,13 @@ export function useKeyboardShortcuts() {
         return;
       }
 
-      // Delete/Backspace - Delete selected element
-      if (event.key === "Delete" || event.key === "Backspace") {
-        if (selectedNodeId) {
-          event.preventDefault();
-
-          if (selectedNodeId.startsWith("device-")) {
-            const deviceId = Number.parseInt(selectedNodeId.replace("device-", ""), 10);
-            if (!Number.isNaN(deviceId)) {
-              removeDevice(deviceId);
-              setSelectedNode(null);
-            }
-          } else if (selectedNodeId.startsWith("network-")) {
-            const networkId = selectedNodeId.replace("network-", "");
-            removeNetwork(networkId);
-            setSelectedNode(null);
-          }
-        }
+      // Delete/Backspace - Delete a network selected in the Networks tab.
+      // Graph nodes and edges are deleted atomically through React Flow's onBeforeDelete.
+      if ((event.key === "Delete" || event.key === "Backspace") && selectedNodeId?.startsWith("network-")) {
+        event.preventDefault();
+        const networkId = selectedNodeId.replace("network-", "");
+        removeNetwork(networkId);
+        setSelectedNode(null);
         return;
       }
 
@@ -63,24 +52,7 @@ export function useKeyboardShortcuts() {
         return;
       }
 
-      // Ctrl+S - Save is handled by VS Code keybinding
-      // The keybinding triggers ic10.saveEnvironment command
-      // which sends requestSave message to webview
-
-      // Ctrl+Z - Undo (placeholder, would need undo stack)
-      if ((event.ctrlKey || event.metaKey) && event.key === "z" && !event.shiftKey) {
-        // Undo not implemented yet
-        return;
-      }
-
-      // Ctrl+Shift+Z or Ctrl+Y - Redo (placeholder)
-      if (
-        ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === "z") ||
-        ((event.ctrlKey || event.metaKey) && event.key === "y")
-      ) {
-        // Redo not implemented yet
-        return;
-      }
+      // Ctrl+S, Ctrl+Z and Redo are handled by VS Code's document commands.
 
       // Arrow keys - Navigate between devices
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -117,7 +89,7 @@ export function useKeyboardShortcuts() {
         setSelectedNode(`device-${devices[nextIndex].id}`);
       }
     },
-    [toggleSidePanel, selectedNodeId, removeDevice, removeNetwork, setSelectedNode, builder],
+    [toggleSidePanel, selectedNodeId, removeNetwork, setSelectedNode, builder],
   );
 
   useEffect(() => {

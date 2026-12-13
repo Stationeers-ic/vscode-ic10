@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "chips": [{ "id": 1, "file": "main.ic10" }],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "ports": [{ "port": "default", "network": "base" }]
+    }
+  ],
+  "networks": [{ "id": "base", "type": "data" }]
+}

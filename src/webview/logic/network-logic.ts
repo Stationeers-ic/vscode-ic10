@@ -3,7 +3,11 @@ import type { ConnectionOrderEntry, ConnectionRecord } from "../meta";
 
 export interface NetworkData {
   networks: Array<{ id: string; type: string }>;
-  devices: Array<{ id: number; ports?: Array<{ port: string; network: string }> }>;
+  devices: Array<{
+    id: number;
+    ports?: Array<{ port: string; network: string }>;
+    pins?: Array<{ pin: string; device: number }>;
+  }>;
 }
 
 export interface NetworkLogicResult {
@@ -161,7 +165,7 @@ export function findChainConnectedComponents(
   return components;
 }
 
-function splitDisconnectedNetwork(
+export function splitDisconnectedNetwork(
   data: NetworkData,
   connectionOrder: ConnectionOrderEntry,
   connections: ConnectionRecord[],
@@ -302,5 +306,61 @@ export function disconnectPortLogic(
 
   if (networkId) splitDisconnectedNetwork(data, newConnectionOrder, newConnections, networkId);
   cleanupEmptyNetworks(data, newConnectionOrder, newConnections, new Set(networkId ? [networkId] : []));
+  return { data, connectionOrder: newConnectionOrder, connections: newConnections };
+}
+
+export interface EdgeSelection {
+  networkId: string;
+  sourceDeviceId: number;
+  sourcePort: string;
+  targetDeviceId: number;
+  targetPort: string;
+}
+
+export function deleteSelectionLogic(
+  data: NetworkData,
+  connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[],
+  deviceIds: number[],
+  edges: EdgeSelection[],
+): NetworkLogicResult {
+  const removedDevices = new Set(deviceIds);
+  const affectedNetworks = new Set(edges.map((edge) => edge.networkId));
+  for (const device of data.devices) {
+    if (removedDevices.has(device.id)) {
+      for (const port of device.ports ?? []) affectedNetworks.add(port.network);
+    }
+  }
+
+  const newConnectionOrder: ConnectionOrderEntry = JSON.parse(JSON.stringify(connectionOrder));
+  for (const order of Object.values(newConnectionOrder)) {
+    for (const id of removedDevices) delete order[id];
+  }
+
+  const newConnections = cloneConnections(connections).filter((connection) => {
+    if (removedDevices.has(connection.source.deviceId) || removedDevices.has(connection.target.deviceId)) return false;
+    return !edges.some((edge) =>
+      matchesSelectedEdge(
+        connection,
+        edge.networkId,
+        edge.sourceDeviceId,
+        edge.sourcePort,
+        edge.targetDeviceId,
+        edge.targetPort,
+      ),
+    );
+  });
+
+  data.devices = data.devices.filter((device) => !removedDevices.has(device.id));
+  for (const device of data.devices) {
+    if (device.pins) device.pins = device.pins.filter((pin) => !removedDevices.has(pin.device));
+  }
+
+  for (const networkId of affectedNetworks) {
+    if (data.networks.some((network) => network.id === networkId)) {
+      splitDisconnectedNetwork(data, newConnectionOrder, newConnections, networkId);
+    }
+  }
+  cleanupEmptyNetworks(data, newConnectionOrder, newConnections, affectedNetworks);
   return { data, connectionOrder: newConnectionOrder, connections: newConnections };
 }

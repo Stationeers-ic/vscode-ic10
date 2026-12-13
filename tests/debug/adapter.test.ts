@@ -46,12 +46,36 @@ class TestAdapter extends IC10DebugAdapter {
   }
 
   launch(args: { stopOnEntry?: boolean } = {}): Promise<void> {
-    const dir = path.join(__dirname, "..", "..", "sampleWorkspace");
+    const dir = path.join(__dirname, "..", "..", "sampleWorkspace", "issue-1", "no-launch");
     return this.launchRequest(makeResponse("launch"), {
-      program: path.join(dir, "test.ic10"),
-      environment: path.join(dir, "test.ic.json"),
+      program: path.join(dir, "main.ic10"),
+      environment: path.join(dir, "main.ic.json"),
       ...args,
     });
+  }
+
+  next(): Promise<void> {
+    return this.nextRequest(makeResponse("next"), {});
+  }
+
+  continue(): void {
+    this.continueRequest(makeResponse("continue"), {});
+  }
+
+  pause(): void {
+    this.pauseRequest(makeResponse("pause"), {});
+  }
+
+  async variables(variablesReference: number): Promise<any> {
+    const response = makeResponse("variables");
+    await this.variablesRequest(response, { variablesReference });
+    return response;
+  }
+
+  evaluate(expression: string, context: "hover" | "watch" | "repl" = "hover"): any {
+    const response = makeResponse("evaluate");
+    this.evaluateRequest(response, { expression, context } as DebugProtocol.EvaluateArguments);
+    return response;
   }
 
   stoppedEvents() {
@@ -131,5 +155,89 @@ describe("IC10DebugAdapter launch synchronization", () => {
     expect(adapter.responses.find((response) => response.command === "launch")?.success).toBe(true);
     expect(adapter.stoppedEvents()).toHaveLength(1);
     expect(adapter.stoppedEvents()[0].body).toMatchObject({ reason: "entry", threadId: 1 });
+  });
+
+  test("reports a step exception and terminates", async () => {
+    const session = makeSession({
+      step: mock(async () => {
+        throw new Error("step exploded");
+      }),
+    });
+    const adapter = new TestAdapter(session);
+
+    await adapter.next();
+
+    expect(adapter.responses.at(-1)).toMatchObject({ command: "next", success: false, message: "step exploded" });
+    expect(
+      adapter.events.some((event) => event.event === "output" && event.body?.output?.includes("step exploded")),
+    ).toBe(true);
+    expect(adapter.events.some((event) => event.event === "terminated")).toBe(true);
+  });
+
+  test("terminates instead of leaving the client running when a step returns null", async () => {
+    const adapter = new TestAdapter(makeSession({ step: mock(async () => null) }));
+
+    await adapter.next();
+
+    expect(adapter.responses.at(-1)).toMatchObject({ command: "next", success: true });
+    expect(adapter.events.some((event) => event.event === "terminated")).toBe(true);
+  });
+
+  test("responds to Continue immediately and supports Pause in an infinite run", async () => {
+    let cycles = 0;
+    const session = makeSession({
+      continue: mock(async (shouldPause: () => boolean) => {
+        while (!shouldPause()) {
+          cycles++;
+          await new Promise<void>((resolve) => setImmediate(resolve));
+        }
+        return { line: 1, stopped: true, reason: "pause", env: {}, errors: [] };
+      }),
+    });
+    const adapter = new TestAdapter(session);
+
+    adapter.continue();
+    expect(adapter.responses.at(-1)).toMatchObject({ command: "continue", success: true });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    expect(cycles).toBeGreaterThan(0);
+
+    adapter.pause();
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    await new Promise<void>((resolve) => setImmediate(resolve));
+
+    expect(adapter.responses.at(-1)).toMatchObject({ command: "pause", success: true });
+    expect(adapter.stoppedEvents().at(-1)?.body).toMatchObject({ reason: "pause" });
+  });
+});
+
+
+describe("IC10DebugAdapter variables and hovers", () => {
+  test("shows aliases beside registers and resolves alias hover values", async () => {
+    const session = makeSession({
+      getRegisters: () => ({ r0: 1013, sp: 0, ra: 0 }),
+      getAliases: () => ({ InputPressure: "r0" }),
+    });
+    const adapter = new TestAdapter(session);
+
+    const variables = await adapter.variables(1001);
+    expect(variables.body.variables).toContainEqual({
+      name: "r0 (InputPressure)",
+      value: "1013",
+      type: "number",
+      variablesReference: 0,
+    });
+
+    const hover = adapter.evaluate("InputPressure");
+    expect(hover.body.result).toBe("InputPressure → r0 = 1013");
+  });
+
+  test("returns instruction documentation instead of undefined while debugging", () => {
+    const adapter = new TestAdapter(makeSession());
+
+    const hover = adapter.evaluate("add");
+
+    expect(hover.body.result).toContain("**add**");
+    expect(hover.body.result).toContain("```ic10");
+    expect(hover.body.type).toBe("markdown");
   });
 });

@@ -1,0 +1,44 @@
+alias InputPressure r0
+alias WastePressure r1
+alias TankPressure r2
+alias RunDemand r9
+alias IsRunning r12
+alias PressureTarget r15
+alias self db
+define MinDeltaKPa 1000
+define HighMaxKPa 15000
+define TankMaxKPa 5000
+
+s db Setting -1
+
+main:
+l InputPressure self PressureInput
+l TankPressure self PressureOutput
+l WastePressure self PressureOutput2
+l IsRunning self Mode
+
+move RunDemand IsRunning
+
+add PressureTarget WastePressure MinDeltaKPa
+
+blt InputPressure PressureTarget low_done
+move RunDemand 1
+
+low_done:
+ble WastePressure HighMaxKPa high_safe
+s db Setting WastePressure
+move RunDemand 0
+
+high_safe:
+ble TankPressure TankMaxKPa tank_safe
+s db Setting TankPressure
+move RunDemand 0
+
+tank_safe:
+beq IsRunning RunDemand skip_low
+s self Mode RunDemand
+
+skip_low:
+
+yield
+j main

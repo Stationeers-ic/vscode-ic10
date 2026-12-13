@@ -7,8 +7,8 @@ import {
   type EdgeTypes,
   MiniMap,
   type Node,
-  type NodePositionChange,
   type NodeTypes,
+  type OnBeforeDelete,
   type OnConnect,
   type OnConnectEnd,
   type OnConnectStart,
@@ -45,8 +45,11 @@ export function Editor() {
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
   const nodePositions = useEditorStore((s) => s.nodePositions);
-  const setNodePosition = useEditorStore((s) => s.setNodePosition);
+  const commitNodePositions = useEditorStore((s) => s.commitNodePositions);
+  const lastAddedDeviceId = useEditorStore((s) => s.lastAddedDeviceId);
+  const clearLastAddedDevice = useEditorStore((s) => s.clearLastAddedDevice);
   const removeDevice = useEditorStore((s) => s.removeDevice);
+  const deleteSelection = useEditorStore((s) => s.deleteSelection);
   const connectPorts = useEditorStore((s) => s.connectPorts);
   const disconnectEdge = useEditorStore((s) => s.disconnectEdge);
   const connections = useEditorStore((s) => s.connections);
@@ -61,34 +64,16 @@ export function Editor() {
 
   const devices = Array.from(builder.Devices.values());
 
-  const getDefaultPosition = useCallback(
-    (deviceId: number, _index: number) => {
-      if (nodePositions[deviceId]) {
-        return nodePositions[deviceId];
-      }
-      const existingCount = devices.filter((d) => d.id !== deviceId && nodePositions[d.id]).length;
-      const cols = Math.ceil(Math.sqrt(Math.max(existingCount + 1, 4)));
-      const nodeWidth = 140;
-      const nodeHeight = 120;
-      const gapX = 40;
-      const gapY = 40;
-      const col = existingCount % cols;
-      const row = Math.floor(existingCount / cols);
-      return { x: col * (nodeWidth + gapX), y: row * (nodeHeight + gapY) };
-    },
-    [nodePositions, devices],
-  );
-
   // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialNodes: Node[] = useMemo(() => {
     return devices.map((device, index) => ({
       id: `device-${device.id}`,
       type: "device",
-      position: getDefaultPosition(device.id, index),
+      position: nodePositions[device.id] ?? { x: (index % 4) * 180, y: Math.floor(index / 4) * 160 },
       data: { device },
-      selected: selectedNodeId === `device-${device.id}`,
+      selected: selectedNodeId === `device-${device.id}` || lastAddedDeviceId === device.id,
     }));
-  }, [version, selectedNodeId, nodePositions]);
+  }, [version, selectedNodeId, nodePositions, lastAddedDeviceId]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialEdges: Edge[] = useMemo(() => {
@@ -110,20 +95,67 @@ export function Editor() {
     setEdges(initialEdges);
   }, [initialEdges, setEdges]);
 
+  useEffect(() => {
+    if (lastAddedDeviceId === null || !reactFlowInstance) return;
+    const position = nodePositions[lastAddedDeviceId];
+    if (!position) return;
+    const timer = setTimeout(() => {
+      void reactFlowInstance.setCenter(position.x + 70, position.y + 60, {
+        zoom: reactFlowInstance.getZoom(),
+        duration: 150,
+      });
+      clearLastAddedDevice();
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [lastAddedDeviceId, reactFlowInstance, nodePositions, clearLastAddedDevice]);
+
   const handleNodesChange: OnNodesChange = useCallback(
     (changes) => {
       onNodesChange(changes);
-      changes.forEach((change) => {
-        if (change.type === "position" && change.position !== undefined) {
-          const positionChange = change as NodePositionChange;
-          const deviceId = Number.parseInt(positionChange.id.replace("device-", ""), 10);
-          if (!Number.isNaN(deviceId) && positionChange.position) {
-            setNodePosition(deviceId, positionChange.position);
-          }
-        }
-      });
     },
-    [onNodesChange, setNodePosition],
+    [onNodesChange],
+  );
+
+  const handleNodeDragStop = useCallback(
+    (_event: React.MouseEvent, node: Node, draggedNodes: Node[]) => {
+      const movedNodes = draggedNodes.length > 0 ? draggedNodes : [node];
+      const positions = Object.fromEntries(
+        movedNodes.map((movedNode) => [
+          Number.parseInt(movedNode.id.replace("device-", ""), 10),
+          { ...movedNode.position },
+        ]),
+      );
+      commitNodePositions(positions);
+    },
+    [commitNodePositions],
+  );
+
+  const handleBeforeDelete: OnBeforeDelete = useCallback(
+    ({ nodes: deletedNodes, edges: deletedEdges }) => {
+      const deviceIds = deletedNodes.map((node) => parseDeviceId(node.id)).filter((id): id is number => id !== null);
+      const edgeSelections = deletedEdges.flatMap((edge) => {
+        if (!edge.data) return [];
+        const data = edge.data as {
+          networkId: string;
+          sourcePort: string;
+          targetPort: string;
+          sourceDeviceId: number;
+          targetDeviceId: number;
+        };
+        return [
+          {
+            networkId: data.networkId,
+            sourceDeviceId: data.sourceDeviceId,
+            sourcePort: data.sourcePort,
+            targetDeviceId: data.targetDeviceId,
+            targetPort: data.targetPort,
+          },
+        ];
+      });
+      deleteSelection(deviceIds, edgeSelections);
+      return false;
+    },
+    [deleteSelection],
   );
 
   const handleEdgesChange: OnEdgesChange = useCallback(
@@ -228,11 +260,8 @@ export function Editor() {
   );
 
   const handleEdgeClick = useCallback(
-    (_: React.MouseEvent, edge: Edge) => {
-      const networkId = (edge.data as { networkId?: string })?.networkId;
-      if (networkId) {
-        setSelectedNode(`network-${networkId}`);
-      }
+    (_: React.MouseEvent, _edge: Edge) => {
+      setSelectedNode(null);
       setContextMenu(null);
     },
     [setSelectedNode],
@@ -299,6 +328,8 @@ export function Editor() {
         edges={edges}
         onNodesChange={handleNodesChange}
         onEdgesChange={handleEdgesChange}
+        onBeforeDelete={handleBeforeDelete}
+        onNodeDragStop={handleNodeDragStop}
         onConnect={handleConnect}
         onConnectStart={handleConnectStart}
         onConnectEnd={handleConnectEnd}
@@ -312,6 +343,7 @@ export function Editor() {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
+        connectOnClick={false}
         fitView
         snapToGrid
         snapGrid={[15, 15]}

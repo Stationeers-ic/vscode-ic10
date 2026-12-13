@@ -3,6 +3,7 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { memo, useEffect, useMemo, useState } from "react";
 import { getPortColor, getPortSide, type PortSide } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";
+import { getDeviceDisplayName } from "../logic/device-name";
 import "./DeviceNode.css";
 
 interface DeviceNodeData {
@@ -140,7 +141,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const rawData = getDevice(prefabName);
 
   const imageUrl = rawData?.image || null;
-  const title = rawData?.Title || prefabName || "Unknown";
+  const title = getDeviceDisplayName(device);
   const isHousing = device instanceof Housing;
   const hasChip = rawData?.hasChip || (isHousing && device.chip !== undefined);
 

@@ -11,6 +11,7 @@ import {
   Thread,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
+import { buildInstructionMarkdown } from "../lsp/documentation";
 import { findEnvForChip } from "../lsp/helpers";
 import { IC10DebugSession } from "./session";
 
@@ -30,6 +31,8 @@ const SCOPE_DEFINES = 5;
 const SCOPE_STACK = 6;
 
 export class IC10DebugAdapter extends DebugSession {
+  public static workspaceChipFilesProvider: ((resourcePath: string) => Promise<string[]>) | undefined;
+
   private session: IC10DebugSession = new IC10DebugSession();
   private activeThreadId: number = 0;
   private programPath = "";
@@ -39,6 +42,10 @@ export class IC10DebugAdapter extends DebugSession {
   private launchCompleted = false;
   private executionStarted = false;
   private stopOnEntry = true;
+  private continuing = false;
+  private pauseRequested = false;
+  private executionVersion = 0;
+  private disposed = false;
 
   private getScopeOffset(threadId: number): number {
     return threadId * 1000;
@@ -96,8 +103,15 @@ export class IC10DebugAdapter extends DebugSession {
         envPath = this.getDefaultEnvPath(args.program);
       }
 
+      let workspaceChipFiles: string[] = [];
+      try {
+        workspaceChipFiles = (await IC10DebugAdapter.workspaceChipFilesProvider?.(envPath)) ?? [];
+      } catch (error) {
+        console.warn("Could not list workspace IC10 files", error);
+      }
+
       // Start session
-      const result = await this.session.start(args.program, envPath);
+      const result = await this.session.start(args.program, envPath, workspaceChipFiles);
 
       if (result.errors.length > 0) {
         this.sendEvent(new OutputEvent(`Errors:\n${result.errors.join("\n")}`, "stderr"));
@@ -127,7 +141,7 @@ export class IC10DebugAdapter extends DebugSession {
     if (this.stopOnEntry) {
       this.sendEvent(new StoppedEvent("entry", this.activeThreadId));
     } else {
-      await this.continueExecution();
+      this.continueExecution();
     }
   }
 
@@ -136,26 +150,63 @@ export class IC10DebugAdapter extends DebugSession {
     return findEnvForChip(programPath, dir);
   }
 
-  protected async continueRequest(
-    response: DebugProtocol.ContinueResponse,
-    _args?: DebugProtocol.ContinueArguments,
-  ): Promise<void> {
-    await this.continueExecution();
+  protected continueRequest(response: DebugProtocol.ContinueResponse, _args?: DebugProtocol.ContinueArguments): void {
+    response.body = { allThreadsContinued: true };
+    this.sendResponse(response);
+    this.continueExecution();
+  }
+
+  private continueExecution(): void {
+    if (this.continuing || this.disposed) return;
+    this.continuing = true;
+    this.pauseRequested = false;
+    const execution = ++this.executionVersion;
+    void this.runContinue(execution);
+  }
+
+  private async runContinue(execution: number): Promise<void> {
+    try {
+      const result = await this.session.continue(
+        () => this.pauseRequested || execution !== this.executionVersion || this.disposed,
+      );
+      if (execution !== this.executionVersion || this.disposed) return;
+
+      if (!result) {
+        this.sendEvent(new TerminatedEvent());
+        return;
+      }
+
+      this.sendErrors(result.errors);
+      if (result.stopped) {
+        this.sendEvent(new StoppedEvent(result.reason ?? "breakpoint", this.activeThreadId));
+      } else {
+        this.sendEvent(new TerminatedEvent());
+      }
+    } catch (error) {
+      if (execution !== this.executionVersion || this.disposed) return;
+      const message = error instanceof Error ? error.message : String(error);
+      this.sendEvent(new OutputEvent(`Debugger execution failed: ${message}\n`, "stderr"));
+      this.sendEvent(new TerminatedEvent());
+    } finally {
+      if (execution === this.executionVersion) this.continuing = false;
+    }
+  }
+
+  protected pauseRequest(response: DebugProtocol.PauseResponse, _args?: DebugProtocol.PauseArguments): void {
+    this.pauseRequested = true;
     this.sendResponse(response);
   }
 
-  private async continueExecution(): Promise<void> {
-    const result = await this.session.continue();
-
-    if (result) {
-      this.sendErrors(result.errors);
-
-      if (result.stopped) {
-        this.sendEvent(new StoppedEvent("breakpoint", this.activeThreadId));
-      } else if (this.session.isFinished()) {
-        this.sendEvent(new TerminatedEvent());
-      }
-    }
+  protected disconnectRequest(
+    response: DebugProtocol.DisconnectResponse,
+    _args?: DebugProtocol.DisconnectArguments,
+  ): void {
+    this.disposed = true;
+    this.pauseRequested = true;
+    this.executionVersion++;
+    this.continuing = false;
+    this.sendEvent(new TerminatedEvent());
+    this.sendResponse(response);
   }
 
   protected async nextRequest(
@@ -180,19 +231,36 @@ export class IC10DebugAdapter extends DebugSession {
   }
 
   private async executeStep(response: DebugProtocol.Response): Promise<void> {
-    const result = await this.session.step();
+    if (this.continuing) {
+      response.success = false;
+      response.message = "Pause execution before stepping";
+      this.sendResponse(response);
+      return;
+    }
 
-    if (result) {
+    try {
+      const result = await this.session.step();
+
+      if (!result) {
+        this.sendEvent(new TerminatedEvent());
+        return;
+      }
+
       this.sendErrors(result.errors);
-
       if (this.session.isFinished()) {
         this.sendEvent(new TerminatedEvent());
       } else {
         this.sendEvent(new StoppedEvent("step", this.activeThreadId));
       }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      response.success = false;
+      response.message = message;
+      this.sendEvent(new OutputEvent(`Debugger step failed: ${message}\n`, "stderr"));
+      this.sendEvent(new TerminatedEvent());
+    } finally {
+      this.sendResponse(response);
     }
-
-    this.sendResponse(response);
   }
 
   protected async setBreakPointsRequest(
@@ -262,13 +330,21 @@ export class IC10DebugAdapter extends DebugSession {
 
     if (scopeId === SCOPE_REGISTERS) {
       const registers = this.session.getRegisters(chipId);
+      const aliases = this.session.getAliases(chipId);
+      const aliasesByRegister = new Map<string, string[]>();
+      for (const [alias, target] of Object.entries(aliases)) {
+        aliasesByRegister.set(target, [...(aliasesByRegister.get(target) ?? []), alias]);
+      }
       response.body = {
-        variables: Object.entries(registers).map(([name, value]) => ({
-          name,
-          value: String(value),
-          type: "number",
-          variablesReference: 0,
-        })),
+        variables: Object.entries(registers).map(([name, value]) => {
+          const names = aliasesByRegister.get(name) ?? [];
+          return {
+            name: names.length > 0 ? `${name} (${names.join(", ")})` : name,
+            value: String(value),
+            type: "number",
+            variablesReference: 0,
+          };
+        }),
       };
     } else if (scopeId === SCOPE_DEVICES) {
       const devices = this.session.getDevices(chipId);
@@ -286,10 +362,11 @@ export class IC10DebugAdapter extends DebugSession {
       response.body = { variables };
     } else if (scopeId === SCOPE_ALIASES) {
       const aliases = this.session.getAliases(chipId);
+      const registers = this.session.getRegisters(chipId);
       response.body = {
         variables: Object.entries(aliases).map(([name, value]) => ({
           name,
-          value: `"${value}"`,
+          value: value in registers ? `${value} = ${registers[value]}` : `"${value}"`,
           type: "string",
           variablesReference: 0,
         })),
@@ -367,6 +444,25 @@ export class IC10DebugAdapter extends DebugSession {
   protected evaluateRequest(response: DebugProtocol.EvaluateResponse, args: DebugProtocol.EvaluateArguments): void {
     const expr = args.expression.trim();
     const chipId = this.activeThreadId;
+
+    if (args.context === "hover") {
+      const documentation = buildInstructionMarkdown(expr);
+      if (documentation) {
+        response.body = { result: documentation, type: "markdown", variablesReference: 0 };
+        this.sendResponse(response);
+        return;
+      }
+
+      const aliases = this.session.getAliases(chipId);
+      const target = aliases[expr];
+      if (target) {
+        const value = this.resolveExpression(target, chipId);
+        const suffix = value !== null && value !== target ? ` = ${String(value)}` : "";
+        response.body = { result: `${expr} → ${target}${suffix}`, variablesReference: 0 };
+        this.sendResponse(response);
+        return;
+      }
+    }
 
     if (args.context === "repl") {
       const lower = expr.toLowerCase();
@@ -451,7 +547,10 @@ export class IC10DebugAdapter extends DebugSession {
     if (key in regs) return regs[key];
 
     const aliases = this.session.getAliases(id);
-    if (key in aliases) return aliases[key];
+    if (key in aliases) {
+      const target = aliases[key];
+      return target in regs ? regs[target] : target;
+    }
 
     const defines = this.session.getDefines(id);
     if (key in defines) return Number(defines[key].value) || defines[key].value;

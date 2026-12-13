@@ -286,9 +286,10 @@ export function activate(context: vscode.ExtensionContext) {
       const env = generateEnvironmentTemplate(filePath);
       fs.writeFileSync(icJsonPath, `${JSON.stringify(env, null, 2)}\n`);
 
-      // Open the new file
-      const doc = await vscode.workspace.openTextDocument(icJsonPath);
-      await vscode.window.showTextDocument(doc);
+      // Open the new file in the visual editor
+      const uri = vscode.Uri.file(icJsonPath);
+      autoOpenGuard.markVisual(uri.toString());
+      await vscode.commands.executeCommand("vscode.openWith", uri, IC10CustomEditorProvider.viewType);
 
       vscode.window.showInformationMessage(`Created ${path.basename(icJsonPath)}`);
     }),

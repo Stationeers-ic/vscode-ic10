@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "chips": [],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Input tank",
+      "ports": [{ "port": "Pipe Input", "network": "input" }]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureFiltration",
+      "name": "Main filtration",
+      "ports": [
+        { "port": "Data Input", "network": "base" },
+        { "port": "Pipe Input", "network": "input" },
+        { "port": "Pipe Output", "network": "output" },
+        { "port": "Pipe Waste", "network": "waste" }
+      ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Output tank",
+      "ports": [{ "port": "Pipe Input", "network": "output" }]
+    },
+    {
+      "id": 4,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Waste tank",
+      "ports": [{ "port": "Pipe Input", "network": "waste" }]
+    },
+    {
+      "id": 5,
+      "PrefabName": "StructurePipeAnalysizer",
+      "name": "Input analyzer",
+      "ports": [
+        { "port": "Data Input", "network": "base" },
+        { "port": "Pipe Input", "network": "input" }
+      ]
+    }
+  ],
+  "networks": [
+    { "id": "base", "type": "data" },
+    { "id": "input", "type": "pipe" },
+    { "id": "output", "type": "pipe" },
+    { "id": "waste", "type": "pipe" }
+  ]
+}

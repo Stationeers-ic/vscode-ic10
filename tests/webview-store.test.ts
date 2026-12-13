@@ -134,3 +134,142 @@ describe("Webview editor store", () => {
     }
   });
 });
+
+
+describe("Webview editor issue #1 regressions", () => {
+  const fixtures = path.join(__dirname, "..", "sampleWorkspace", "issue-1");
+
+  function reset() {
+    useEditorStore.getState().setBuilderFromJson(
+      JSON.stringify({ version: 1, chips: [], devices: [], networks: [] }),
+    );
+    useEditorStore.setState({ dirtyRevision: 0, error: null });
+  }
+
+  test("assigns unique positions on sequential Add and does not dirty state on load", () => {
+    reset();
+    for (let i = 0; i < 6; i++) {
+      useEditorStore.getState().addDevice({
+        PrefabName: "StructureCapsuleTankGas",
+        Title: "Capsule Tank Gas",
+        connections: [],
+      });
+    }
+
+    let state = useEditorStore.getState();
+    expect(Object.keys(state.nodePositions)).toHaveLength(6);
+    expect(new Set(Object.values(state.nodePositions).map((position) => `${position.x}:${position.y}`)).size).toBe(6);
+    expect(state.builder.Devices.get(6)?.name.toString()).toBe("Capsule Tank Gas");
+    expect(state.selectedNodeId).toBeNull();
+    expect(state.lastAddedDeviceId).toBe(6);
+    expect(state.dirtyRevision).toBe(6);
+
+    const saved = state.getBuilderJson();
+    const dirtyRevision = state.dirtyRevision;
+    state.setBuilderFromJson(saved);
+    state = useEditorStore.getState();
+    expect(state.dirtyRevision).toBe(dirtyRevision);
+    expect(Object.keys(state.nodePositions)).toHaveLength(6);
+  });
+
+  test("keeps batch deletion in the model after moving and reloading", () => {
+    reset();
+    for (let i = 0; i < 3; i++) {
+      useEditorStore.getState().addDevice({ PrefabName: "StructureCapsuleTankGas", connections: [] });
+    }
+    useEditorStore.getState().connectPorts(1, "Pipe Input", 2, "Pipe Input");
+    useEditorStore.getState().connectPorts(2, "Pipe Input", 3, "Pipe Input");
+
+    useEditorStore.getState().deleteSelection([2], []);
+    useEditorStore.getState().commitNodePositions({ 1: { x: 999, y: 999 } });
+    let state = useEditorStore.getState();
+    expect([...state.builder.Devices.keys()]).toEqual([1, 3]);
+    expect(state.nodePositions[2]).toBeUndefined();
+    expect(state.connections).toHaveLength(0);
+
+    state.setBuilderFromJson(state.getBuilderJson());
+    state = useEditorStore.getState();
+    expect([...state.builder.Devices.keys()]).toEqual([1, 3]);
+    expect(state.nodePositions[1]).toEqual({ x: 999, y: 999 });
+  });
+
+  test("loads and saves legacy topology without changing dirty revision on Undo", () => {
+    reset();
+    const original = fs.readFileSync(path.join(fixtures, "legacy", "legacy.ic.json"), "utf-8");
+    useEditorStore.getState().setBuilderFromJson(original);
+    let state = useEditorStore.getState();
+    expect(state.connections).toHaveLength(2);
+    expect(state.dirtyRevision).toBe(0);
+    expect(state.builder.toData().devices.every((device) => device.ports?.[0]?.network === "network1")).toBe(true);
+
+    const beforeEdit = state.getBuilderJson();
+    state.renameDevice(2, "Temporary name");
+    const dirtyAfterEdit = useEditorStore.getState().dirtyRevision;
+    useEditorStore.getState().setBuilderFromJson(beforeEdit);
+    state = useEditorStore.getState();
+    expect(state.dirtyRevision).toBe(dirtyAfterEdit);
+    expect(state.builder.Devices.get(2)?.name.toString()).toBe("Legacy tank B");
+    expect(state.connections).toHaveLength(2);
+    expect(state.builder.toData().devices.every((device) => device.ports?.[0]?.network === "network1")).toBe(true);
+  });
+
+  test("migrates the reported Filtration file and all analyzer overlays", () => {
+    reset();
+    const filtration = fs.readFileSync(
+      path.join(fixtures, "filtration", "simplified_filtration.ic.json"),
+      "utf-8",
+    );
+    useEditorStore.getState().setBuilderFromJson(filtration);
+    let state = useEditorStore.getState();
+    expect(state.connections).toHaveLength(3);
+    expect(state.builder.Devices.get(1)?.slots?.getSlot(2)?.getItem()).toBe(
+      (state.builder.Devices.get(1) as any).chip,
+    );
+    const saved = JSON.parse(state.getBuilderJson());
+    expect(saved.devices[0].slots).toContainEqual({ index: 2, item: "ItemIntegratedCircuit10", amount: 1 });
+    expect(saved.devices[0].slots).not.toContainEqual({ index: 0, item: "ItemIntegratedCircuit10", amount: 1 });
+
+    const analyzers = fs.readFileSync(path.join(fixtures, "analyzers", "analyzers.ic.json"), "utf-8");
+    state.setBuilderFromJson(analyzers);
+    state = useEditorStore.getState();
+    expect(state.error).toBeNull();
+    expect(state.builder.Devices.get(3)?.ports.getNetwork("Pipe Liquid Input").id).toBe("liquid");
+    expect(state.builder.Devices.get(4)?.ports.getNetwork("Power Input").id).toBe("power");
+  });
+});
+
+
+test("updates the assigned chip's workspace file and reuses its chip entry", () => {
+  loadEnvironment();
+  useEditorStore.getState().setChipSourceFiles(["main.ic10", "scripts/other.ic"]);
+
+  useEditorStore.getState().assignChipFile(1, "scripts/other.ic");
+  let state = useEditorStore.getState();
+  expect(state.error).toBeNull();
+  expect((state.builder.Devices.get(1) as any).chip.id).toBe(1);
+  expect(state.fileNames.get(1)).toBe("scripts/other.ic");
+  expect(state.builder.Chips.size).toBe(1);
+
+  useEditorStore.getState().assignChipFile(1, "main.ic10");
+  state = useEditorStore.getState();
+  expect((state.builder.Devices.get(1) as any).chip.id).toBe(1);
+  expect(state.fileNames.get(1)).toBe("main.ic10");
+  expect(state.builder.Chips.size).toBe(1);
+
+  useEditorStore.getState().assignChipFile(1, "scripts/other.ic");
+  state = useEditorStore.getState();
+  expect(state.builder.Chips.size).toBe(1);
+  const saved = JSON.parse(state.getBuilderJson());
+  expect(saved.chips).toContainEqual({ id: 1, file: "scripts/other.ic" });
+});
+
+test("creates a chip entry when a workspace file is assigned to an empty housing", () => {
+  loadEnvironment();
+  useEditorStore.getState().assignChip(1, null);
+  useEditorStore.getState().assignChipFile(1, "scripts/other.ic");
+
+  const state = useEditorStore.getState();
+  expect((state.builder.Devices.get(1) as any).chip.id).toBe(2);
+  expect(state.fileNames.get(2)).toBe("scripts/other.ic");
+  expect(state.builder.Chips.size).toBe(2);
+});

@@ -1,6 +1,7 @@
 import { Housing } from "@stationeers-ic/ic10";
 import { useCallback } from "react";
 import { deviceIdToNodeId } from "../constants";
+import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
 import "./ChipsTab.css";
 
@@ -8,6 +9,7 @@ export function ChipsTab() {
   const builder = useEditorStore((s) => s.builder);
   const _version = useEditorStore((s) => s.version);
   const fileNames = useEditorStore((s) => s.fileNames);
+  const chipSourceFiles = useEditorStore((s) => s.chipSourceFiles);
   const addChip = useEditorStore((s) => s.addChip);
   const removeChip = useEditorStore((s) => s.removeChip);
   const renameChipFile = useEditorStore((s) => s.renameChipFile);
@@ -61,11 +63,17 @@ export function ChipsTab() {
                   <input
                     id={`chip-file-${chip.id}`}
                     type="text"
+                    list={`chip-source-files-${chip.id}`}
                     value={fileName}
                     onChange={(event) => renameChipFile(chip.id, event.target.value)}
                     placeholder="e.g., main.ic10"
                     className="text-input"
                   />
+                  <datalist id={`chip-source-files-${chip.id}`}>
+                    {chipSourceFiles.map((file) => (
+                      <option key={file} value={file} />
+                    ))}
+                  </datalist>
                 </div>
 
                 {deviceCount > 0 && (
@@ -80,7 +88,7 @@ export function ChipsTab() {
                           className="chips-tab__assigned-btn"
                           onClick={() => useEditorStore.getState().setSelectedNode(deviceIdToNodeId(d.id))}
                         >
-                          {d.rawData.PrefabName} (ID: {d.id})
+                          {getDeviceDisplayName(d)} (ID: {d.id})
                         </button>
                       ))}
                   </div>

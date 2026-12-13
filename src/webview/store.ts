@@ -1,11 +1,13 @@
 import { Builer } from "@stationeers-ic/ic10";
 import { create } from "zustand";
 import { migrateLegacyConnections } from "./logic/chain-layout";
+import { ensureNodePositions, nextNodePosition } from "./logic/layout";
 import {
-  cleanupEmptyNetworks,
   connectPortsLogic,
+  deleteSelectionLogic,
   disconnectEdgeLogic,
   disconnectPortLogic,
+  type EdgeSelection,
 } from "./logic/network-logic";
 import { type ConnectionOrderEntry, type ConnectionRecord, decodeMeta, encodeMeta } from "./meta";
 
@@ -37,9 +39,12 @@ interface EditorState {
 
   // Version counter для React re-render (Zustand не отслеживает мутации Map)
   version: number;
+  dirtyRevision: number;
+  lastAddedDeviceId: number | null;
 
   // Chip file paths из .ic.json (chipId → filePath)
   fileNames: Map<number, string>;
+  chipSourceFiles: string[];
 
   // UI state
   error: string | null;
@@ -62,15 +67,20 @@ interface EditorState {
   addChip: () => void;
   removeChip: (id: number) => void;
   assignChip: (housingId: number, chipId: number | null) => void;
+  assignChipFile: (housingId: number, filePath: string) => void;
   renameChipFile: (chipId: number, fileName: string) => void;
+  setChipSourceFiles: (files: string[]) => void;
   setSlotItem: (deviceId: number, slotIndex: number, item: string | null, amount?: number) => void;
 
   // Actions - Devices
-  addDevice: (catalogItem: { PrefabName: string; connections: string[] }) => void;
+  addDevice: (catalogItem: { PrefabName: string; Title?: string; connections: string[] }) => void;
   removeDevice: (id: number) => void;
+  removeDevices: (ids: number[]) => void;
+  deleteSelection: (deviceIds: number[], edges: EdgeSelection[]) => void;
+  renameDevice: (id: number, name: string) => void;
 
   // Actions - Networks
-  addNetwork: () => void;
+  addNetwork: (type?: string) => void;
   updateNetwork: (id: string, updates: { id?: string; type?: string }) => void;
   removeNetwork: (id: string) => void;
 
@@ -97,6 +107,8 @@ interface EditorState {
   // Actions - Node Positions
   setNodePosition: (deviceId: number, position: NodePosition) => void;
   setNodePositions: (positions: Record<number, NodePosition>) => void;
+  commitNodePositions: (positions: Record<number, NodePosition>) => void;
+  clearLastAddedDevice: () => void;
 }
 
 const defaultBuilder = createDefaultBuilder();
@@ -105,7 +117,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   // Initial state
   builder: defaultBuilder,
   version: 0,
+  dirtyRevision: 0,
+  lastAddedDeviceId: null,
   fileNames: new Map(),
+  chipSourceFiles: [],
   error: null,
   activeTab: "devices",
   sidePanelOpen: true,
@@ -137,22 +152,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const data = prepareForBuilder(rawData);
       const builder = Builer.from(JSON.stringify(data));
 
-      // Merge positions: file meta takes precedence
-      const mergedPositions = { ...state.nodePositions, ...restoredPositions };
-
-      // Clean up orphaned nodePositions
       const deviceIds = new Set(builder.Devices.keys());
-      const cleanedPositions: Record<number, NodePosition> = {};
-      for (const [id, pos] of Object.entries(mergedPositions)) {
-        if (deviceIds.has(Number(id))) {
-          cleanedPositions[Number(id)] = pos;
-        }
-      }
-
-      // Clean up orphaned connectionOrder
       const networkIds = new Set(builder.Networks.keys());
+      const cleanedPositions = ensureNodePositions(deviceIds, restoredPositions ?? {});
+
       const cleanedConnectionOrder: ConnectionOrderEntry = {};
-      const sourceOrder = restoredConnectionOrder ?? state.connectionOrder;
+      const sourceOrder = restoredConnectionOrder ?? {};
       for (const [netId, devices] of Object.entries(sourceOrder)) {
         if (!networkIds.has(netId)) continue;
         cleanedConnectionOrder[netId] = {};
@@ -178,6 +183,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         nodePositions: cleanedPositions,
         connectionOrder: cleanedConnectionOrder,
         connections,
+        selectedNodeId: null,
+        lastAddedDeviceId: null,
+        error: null,
       };
     }),
 
@@ -185,6 +193,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   getBuilderJson: () => {
     const { builder, fileNames, nodePositions, connectionOrder, connections } = get();
     const data = builder.toData();
+    if (!Array.isArray(data.chips) || !Array.isArray(data.devices) || !Array.isArray(data.networks)) {
+      throw new Error("Environment serialization returned an incomplete document");
+    }
     // Restore file fields for chips
     for (const chip of data.chips) {
       const fileName = fileNames.get(chip.id);
@@ -209,7 +220,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const newBuilder = Builer.from(JSON.stringify(data));
       const newFileNames = new Map(fileNames);
       newFileNames.set(newId, `chip${newId}.ic10`);
-      return { builder: newBuilder, fileNames: newFileNames, version: state.version + 1 };
+      return {
+        builder: newBuilder,
+        fileNames: newFileNames,
+        version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
+      };
     }),
 
   // Remove a chip
@@ -223,7 +239,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const newBuilder = Builer.from(JSON.stringify(data));
       const newFileNames = new Map(fileNames);
       newFileNames.delete(id);
-      return { builder: newBuilder, fileNames: newFileNames, version: state.version + 1 };
+      return {
+        builder: newBuilder,
+        fileNames: newFileNames,
+        version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
+      };
     }),
 
   assignChip: (housingId, chipId) =>
@@ -243,9 +264,45 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         }
         housing.chip = chipId ?? undefined;
         const newBuilder = Builer.from(JSON.stringify(data));
-        return { builder: newBuilder, version: state.version + 1, error: null };
+        return { builder: newBuilder, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1, error: null };
       } catch (error) {
         return { error: `Could not assign chip: ${error instanceof Error ? error.message : String(error)}` };
+      }
+    }),
+
+  assignChipFile: (housingId, filePath) =>
+    set((state) => {
+      try {
+        const data = state.builder.toData();
+        const housing = data.devices.find((device) => device.id === housingId) as any;
+        if (!housing) return { error: "The selected device cannot hold a chip" };
+        const normalizedPath = filePath.replace(/\\/g, "/");
+        let chipId = Array.from(state.fileNames.entries()).find(
+          ([id, name]) => name.replace(/\\/g, "/") === normalizedPath && data.chips.some((chip) => chip.id === id),
+        )?.[0];
+        if (chipId === undefined) {
+          chipId = typeof housing.chip === "number" ? housing.chip : undefined;
+        }
+        if (chipId === undefined) {
+          chipId = data.chips.reduce((max, chip) => Math.max(max, chip.id), 0) + 1;
+          data.chips.push({ id: chipId, code: "" });
+        }
+        if (data.devices.some((device) => device.id !== housingId && (device as any).chip === chipId)) {
+          return { error: `Chip ${chipId} is already assigned to another device` };
+        }
+        housing.chip = chipId;
+        const fileNames = new Map(state.fileNames);
+        fileNames.set(chipId, filePath);
+        const newBuilder = Builer.from(JSON.stringify(data));
+        return {
+          builder: newBuilder,
+          fileNames,
+          version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
+          error: null,
+        };
+      } catch (error) {
+        return { error: `Could not assign chip file: ${error instanceof Error ? error.message : String(error)}` };
       }
     }),
 
@@ -253,8 +310,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       const fileNames = new Map(state.fileNames);
       fileNames.set(chipId, fileName);
-      return { fileNames, version: state.version + 1 };
+      return { fileNames, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1 };
     }),
+
+  setChipSourceFiles: (files) => set({ chipSourceFiles: files }),
 
   setSlotItem: (deviceId, slotIndex, item, amount = 1) =>
     set((state) => {
@@ -266,63 +325,84 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         if (item) slots.push({ index: slotIndex, item: item as any, amount });
         device.slots = slots;
         const newBuilder = Builer.from(JSON.stringify(data));
-        return { builder: newBuilder, version: state.version + 1, error: null };
+        return { builder: newBuilder, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1, error: null };
       } catch (error) {
         return { error: `Could not update slot: ${error instanceof Error ? error.message : String(error)}` };
       }
     }),
 
-  // Add a device (serialize-rebuild for structural change)
   addDevice: (catalogItem) =>
     set((state) => {
       const data = state.builder.toData();
-      const maxId = data.devices.reduce((max, d) => Math.max(max, d.id), 0);
+      const newId = data.devices.reduce((max, device) => Math.max(max, device.id), 0) + 1;
       data.devices.push({
-        id: maxId + 1,
+        id: newId,
         PrefabName: catalogItem.PrefabName,
+        name: catalogItem.Title ?? catalogItem.PrefabName,
       });
       const newBuilder = Builer.from(JSON.stringify(data));
-      return { builder: newBuilder, version: state.version + 1 };
+      return {
+        builder: newBuilder,
+        version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
+        nodePositions: { ...state.nodePositions, [newId]: nextNodePosition(state.nodePositions) },
+        lastAddedDeviceId: newId,
+      };
     }),
 
-  // Remove a device (serialize-rebuild for structural change)
-  removeDevice: (id) =>
+  removeDevice: (id) => get().removeDevices([id]),
+  removeDevices: (ids) => get().deleteSelection(ids, []),
+  deleteSelection: (deviceIds, edges) =>
     set((state) => {
+      if (deviceIds.length === 0 && edges.length === 0) return {};
       try {
         const data = state.builder.toData();
-        const affectedNetworks = new Set(
-          data.devices.find((device) => device.id === id)?.ports?.map((port) => port.network) ?? [],
+        const result = deleteSelectionLogic(data, state.connectionOrder, state.connections, deviceIds, edges);
+        const newBuilder = Builer.from(JSON.stringify(result.data));
+        const removedDevices = new Set(deviceIds);
+        const nodePositions = Object.fromEntries(
+          Object.entries(state.nodePositions).filter(([id]) => !removedDevices.has(Number(id))),
         );
-        data.devices = data.devices.filter((d) => d.id !== id);
-        for (const device of data.devices) {
-          if ("pins" in device && device.pins) {
-            device.pins = device.pins.filter((pin) => pin.device !== id);
-          }
-        }
-        const connections = state.connections.filter(
-          (connection) => connection.source.deviceId !== id && connection.target.deviceId !== id,
-        );
-        const connectionOrder = JSON.parse(JSON.stringify(state.connectionOrder));
-        for (const order of Object.values(connectionOrder)) {
-          delete order[id];
-        }
-        cleanupEmptyNetworks(data, connectionOrder, connections, affectedNetworks);
-        const newBuilder = Builer.from(JSON.stringify(data));
+        const selectedDeviceId = state.selectedNodeId?.startsWith("device-")
+          ? Number(state.selectedNodeId.replace("device-", ""))
+          : null;
         return {
           builder: newBuilder,
-          connections,
-          connectionOrder,
+          connections: result.connections,
+          connectionOrder: result.connectionOrder,
+          nodePositions,
           error: null,
           version: state.version + 1,
-          selectedNodeId: state.selectedNodeId === `device-${id}` ? null : state.selectedNodeId,
+          dirtyRevision: state.dirtyRevision + 1,
+          selectedNodeId:
+            selectedDeviceId !== null && removedDevices.has(selectedDeviceId) ? null : state.selectedNodeId,
+          lastAddedDeviceId:
+            state.lastAddedDeviceId !== null && removedDevices.has(state.lastAddedDeviceId)
+              ? null
+              : state.lastAddedDeviceId,
         };
       } catch (error) {
-        return { error: `Could not remove device: ${error instanceof Error ? error.message : String(error)}` };
+        return { error: `Could not delete selection: ${error instanceof Error ? error.message : String(error)}` };
       }
     }),
 
+  renameDevice: (id, name) =>
+    set((state) => {
+      const data = state.builder.toData();
+      const device = data.devices.find((entry) => entry.id === id);
+      if (!device) return { error: "Device not found" };
+      device.name = name.trim() || device.PrefabName;
+      const newBuilder = Builer.from(JSON.stringify(data));
+      return {
+        builder: newBuilder,
+        version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
+        error: null,
+      };
+    }),
+
   // Add a network
-  addNetwork: () =>
+  addNetwork: (type = "data") =>
     set((state) => {
       const data = state.builder.toData();
       const existingIds = data.networks.map((n) => n.id);
@@ -332,9 +412,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         counter++;
         newId = `network${counter}`;
       }
-      data.networks.push({ id: newId, type: "data" });
+      data.networks.push({ id: newId, type: type as any });
       const newBuilder = Builer.from(JSON.stringify(data));
-      return { builder: newBuilder, version: state.version + 1 };
+      return { builder: newBuilder, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1 };
     }),
 
   // Update network properties (serialize-rebuild)
@@ -358,7 +438,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         delete connectionOrder[id];
       }
       const newBuilder = Builer.from(JSON.stringify(data));
-      return { builder: newBuilder, connections, connectionOrder, version: state.version + 1 };
+      return {
+        builder: newBuilder,
+        connections,
+        connectionOrder,
+        version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
+      };
     }),
 
   // Remove a network (serialize-rebuild for structural change)
@@ -377,6 +463,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       return {
         builder: newBuilder,
         version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
         connectionOrder: newConnectionOrder,
         connections,
       };
@@ -404,6 +491,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         return {
           builder: newBuilder,
           version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
           connectionOrder: result.connectionOrder,
           connections: result.connections,
           error: null,
@@ -434,6 +522,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         return {
           builder: newBuilder,
           version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
           connectionOrder: result.connectionOrder,
           connections: result.connections,
           error: null,
@@ -465,6 +554,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         return {
           builder: newBuilder,
           version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
           connectionOrder: result.connectionOrder,
           connections: result.connections,
           error: null,
@@ -505,7 +595,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
 
       const newBuilder = Builer.from(JSON.stringify(data));
-      return { builder: newBuilder, version: state.version + 1 };
+      return { builder: newBuilder, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1 };
     }),
 
   // UI actions
@@ -519,7 +609,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => ({
       nodePositions: { ...state.nodePositions, [deviceId]: position },
       version: state.version + 1,
+      dirtyRevision: state.dirtyRevision + 1,
     })),
 
   setNodePositions: (positions) => set({ nodePositions: positions }),
+  commitNodePositions: (positions) =>
+    set((state) => ({
+      nodePositions: { ...state.nodePositions, ...positions },
+      version: state.version + 1,
+      dirtyRevision: state.dirtyRevision + 1,
+    })),
+  clearLastAddedDevice: () => set({ lastAddedDeviceId: null }),
 }));

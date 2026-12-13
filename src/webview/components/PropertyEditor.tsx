@@ -1,7 +1,9 @@
 import { Chip, Housing, Items } from "@stationeers-ic/ic10";
 import { useMemo, useState } from "react";
 import { useDeviceData } from "../hooks/useDeviceData";
+import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
+import { ChipAssignmentSelect } from "./ChipAssignmentSelect";
 import { PinsTab } from "./PinsTab";
 import { PortsTab } from "./PortsTab";
 import { PropsTab } from "./PropsTab";
@@ -15,7 +17,7 @@ interface PropertyEditorProps {
 export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const builder = useEditorStore((st) => st.builder);
   const fileNames = useEditorStore((st) => st.fileNames);
-  const assignChip = useEditorStore((st) => st.assignChip);
+  const renameDevice = useEditorStore((st) => st.renameDevice);
 
   const { getDevice } = useDeviceData();
 
@@ -32,16 +34,13 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const housing = isHousing ? device : null;
   const chipId = isHousing ? device.chip?.id : undefined;
   const chipFile = chipId !== undefined ? fileNames.get(chipId) : undefined;
-  const availableChips = Array.from(builder.Chips.values()).filter(
-    (chip) => chip.housing === undefined || chip.housing.id === deviceId,
-  );
 
   if (!device) {
     return <div style={{ padding: "12px", color: "var(--vscode-descriptionForeground)" }}>Device not found</div>;
   }
 
   const imageUrl = rawData?.image || null;
-  const title = rawData?.Title || device.rawData.PrefabName;
+  const title = getDeviceDisplayName(device);
 
   const allPorts = device.ports.getAllPorts();
   const fixedPorts: string[] = Array.from(allPorts.keys());
@@ -110,22 +109,28 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         </div>
       </div>
 
+      <div className="property-editor__chip-assignment">
+        <label htmlFor={`device-name-${device.id}`}>Name</label>
+        <input
+          key={`${device.id}:${title}`}
+          id={`device-name-${device.id}`}
+          type="text"
+          defaultValue={title}
+          onBlur={(event) => {
+            if (event.target.value !== title) renameDevice(device.id, event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          className="text-input"
+          aria-label="Device name"
+        />
+      </div>
+
       {isHousing && (
         <div className="property-editor__chip-assignment">
           <label htmlFor={`device-chip-${device.id}`}>Assigned chip</label>
-          <select
-            id={`device-chip-${device.id}`}
-            value={chipId ?? ""}
-            onChange={(event) => assignChip(device.id, event.target.value ? Number(event.target.value) : null)}
-            className="select-input"
-          >
-            <option value="">No chip</option>
-            {availableChips.map((chip) => (
-              <option key={chip.id} value={chip.id}>
-                Chip #{chip.id} — {fileNames.get(chip.id) || `chip${chip.id}.ic10`}
-              </option>
-            ))}
-          </select>
+          <ChipAssignmentSelect id={`device-chip-${device.id}`} deviceId={device.id} currentChipId={chipId} />
         </div>
       )}
 

@@ -25,8 +25,13 @@ export class IC10DebugSession {
   private chipConfigs: any[] = [];
 
   // Start debug session
-  async start(programPath: string, envPath: string): Promise<{ errors: string[]; env: EnvSchema | null }> {
-    // Initialize i18n
+  async start(
+    programPath: string,
+    envPath: string,
+    workspaceChipFiles: string[] = [],
+  ): Promise<{ errors: string[]; env: EnvSchema | null }> {
+    this.finished = false;
+    this.seenErrorIds.clear();
     await this.ensureI18nReady();
 
     // Check if env file exists
@@ -56,8 +61,23 @@ export class IC10DebugSession {
 
     // Read code from ALL chips, validate main chip
     for (const chipConfig of this.chipConfigs) {
+      const housing = envData.devices?.find((device: any) => device.chip === chipConfig.id);
       if (chipConfig.file) {
-        const chipFilePath = path.resolve(envDir, chipConfig.file);
+        let chipFilePath = path.resolve(envDir, chipConfig.file);
+        if (!fs.existsSync(chipFilePath) && !path.isAbsolute(chipConfig.file)) {
+          const matches = this.findWorkspaceChipFile(chipConfig.file, workspaceChipFiles);
+          if (matches.length > 1) {
+            return {
+              errors: [
+                `Chip file "${chipConfig.file}" for chip ${chipConfig.id} is ambiguous in the workspace.`,
+                `Matches: ${matches.map((file) => path.relative(envDir, file)).join(", ")}`,
+                "Select the exact file in the visual editor's Assigned chip dropdown.",
+              ],
+              env: null,
+            };
+          }
+          if (matches.length === 1) chipFilePath = matches[0];
+        }
         if (fs.existsSync(chipFilePath)) {
           const code = fs.readFileSync(chipFilePath, "utf-8");
           this.chipFiles.set(chipConfig.id, chipFilePath);
@@ -78,6 +98,9 @@ export class IC10DebugSession {
           // Remove "file" field and inject "code" field for builder
           chipConfig.file = undefined;
           chipConfig.code = code;
+        } else if (!housing && chipConfig.id !== this.mainChipId) {
+          chipConfig.file = undefined;
+          chipConfig.code = "";
         } else {
           return {
             errors: [
@@ -90,7 +113,6 @@ export class IC10DebugSession {
       }
 
       // Track prefab name from devices that reference this chip
-      const housing = envData.devices?.find((d: any) => d.chip === chipConfig.id);
       if (housing?.PrefabName) {
         this.chipPrefabs.set(chipConfig.id, housing.PrefabName);
       }
@@ -112,8 +134,22 @@ export class IC10DebugSession {
       runner.switchContext("real");
     }
 
+    if (this.chipConfigs.length === 0) {
+      return { errors: [`No chips configured in ${path.basename(envPath)}`], env: null };
+    }
+
+    const mainRunner = this.getRunnerForChip(this.mainChipId);
+    if (!mainRunner) {
+      return {
+        errors: [
+          `Chip ${this.mainChipId} is not assigned to a device with IC10 support.`,
+          `Assign the chip in ${path.basename(envPath)} before starting the debugger.`,
+        ],
+        env: null,
+      };
+    }
+
     // Build line mappings for main chip
-    const mainRunner = this.getRunnerForChip(this.mainChipId) ?? this.runners[0];
     if (mainRunner) {
       this.execToSource = mainRunner.lines.map((line) => line.position);
       this.sourceToExec = new Array(this.sourceLines.length).fill(-1);
@@ -126,6 +162,19 @@ export class IC10DebugSession {
     this.lastEnv = this.builder.toData(true);
 
     return { errors: [], env: this.lastEnv };
+  }
+
+  private findWorkspaceChipFile(fileName: string, workspaceChipFiles: string[]): string[] {
+    const requested = path.normalize(fileName).replace(/^\.[\\/]/, "");
+    const suffix = `${path.sep}${requested}`;
+    return Array.from(
+      new Set(
+        workspaceChipFiles
+          .filter((file) => fs.existsSync(file))
+          .map((file) => path.normalize(file))
+          .filter((file) => file === requested || file.endsWith(suffix)),
+      ),
+    );
   }
 
   // Find main chip by matching open file path
@@ -196,19 +245,36 @@ export class IC10DebugSession {
 
       return { line, env: this.lastEnv ?? ({} as EnvSchema), errors };
     } catch (e: any) {
-      console.error("[SESSION] step error:", e.message);
       this.finished = true;
-      return null;
+      console.error("[SESSION] step error:", e.message);
+      throw e;
     }
   }
 
-  // Continue until breakpoint or end — checks ALL chips
-  async continue(): Promise<{ line: number; stopped: boolean; env: EnvSchema; errors: string[] } | null> {
+  async continue(shouldPause: () => boolean = () => false): Promise<{
+    line: number;
+    stopped: boolean;
+    reason: "breakpoint" | "pause" | null;
+    env: EnvSchema;
+    errors: string[];
+  } | null> {
     if (this.finished || this.runners.length === 0) return null;
 
+    let steps = 0;
     while (!this.finished) {
+      if (shouldPause()) {
+        return {
+          line: this.getCurrentLine(),
+          stopped: true,
+          reason: "pause",
+          env: this.lastEnv ?? ({} as EnvSchema),
+          errors: [],
+        };
+      }
+
       const result = await this.step();
       if (!result) break;
+      steps++;
 
       // Check if ANY chip hit a breakpoint
       for (const runner of this.runners) {
@@ -217,14 +283,18 @@ export class IC10DebugSession {
         if (sourceIdx >= 0 && this.breakpoints.has(sourceIdx + 1)) {
           const condition = this.conditionalBreakpoints.get(sourceIdx + 1);
           if (!condition || this.evaluateCondition(condition)) {
-            return { line: result.line, stopped: true, env: result.env, errors: result.errors };
+            return { line: result.line, stopped: true, reason: "breakpoint", env: result.env, errors: result.errors };
           }
         }
+      }
+
+      if (steps % 50 === 0) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
       }
     }
 
     const env = this.lastEnv ?? ({} as EnvSchema);
-    return { line: this.getCurrentLine(), stopped: false, env, errors: [] };
+    return { line: this.getCurrentLine(), stopped: false, reason: null, env, errors: [] };
   }
 
   // Collect errors from all runners with deduplication

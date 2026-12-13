@@ -1,5 +1,6 @@
 import { describe, expect, test, beforeEach, afterEach } from "bun:test";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { IC10DebugSession } from "../../src/debug/session";
 
@@ -399,4 +400,186 @@ yield`;
     const defines = session.getDefines(999);
     expect(defines).toEqual({});
   });
+});
+
+
+describe("IC10DebugSession - issue #1 fixtures", () => {
+  const fixtures = path.join(__dirname, "..", "..", "sampleWorkspace", "issue-1");
+
+  test("reports an unassigned main chip instead of starting without a runner", async () => {
+    const directory = path.join(fixtures, "no-launch");
+    const session = new IC10DebugSession();
+
+    const result = await session.start(path.join(directory, "main.ic10"), path.join(directory, "unassigned.ic.json"));
+
+    expect(result.env).toBeNull();
+    expect(result.errors).toEqual([
+      "Chip 1 is not assigned to a device with IC10 support.",
+      "Assign the chip in unassigned.ic.json before starting the debugger.",
+    ]);
+  });
+
+  test("runs the reported Filtration environment without a data network", async () => {
+    const directory = path.join(fixtures, "filtration");
+    const session = new IC10DebugSession();
+    const result = await session.start(
+      path.join(directory, "simplified_filtration.ic10"),
+      path.join(directory, "simplified_filtration.ic.json"),
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(session.getChipIds()).toEqual([1]);
+    const filtration = result.env?.devices.find((device) => device.id === 1);
+    expect(filtration?.slots).toContainEqual({ index: 2, item: "ItemIntegratedCircuit10", amount: 1 });
+    expect(filtration?.slots).not.toContainEqual({ index: 0, item: "ItemIntegratedCircuit10", amount: 1 });
+
+    for (let i = 0; i < 30; i++) {
+      expect(await session.step()).not.toBeNull();
+    }
+  });
+
+  test("uses seconds for sleep and continues afterwards", async () => {
+    const directory = path.join(fixtures, "sleep");
+    const session = new IC10DebugSession();
+    const result = await session.start(path.join(directory, "sleep.ic10"), path.join(directory, "sleep.ic.json"));
+    expect(result.errors).toEqual([]);
+
+    await session.step();
+    const started = Date.now();
+    await session.step();
+    expect(Date.now() - started).toBeLessThan(500);
+    await session.step();
+    expect(session.getRegisters(1).r1).toBe(1);
+  });
+});
+
+
+describe("IC10DebugSession cooperative pause", () => {
+  test("pauses a real looping program without finishing the session", async () => {
+    const directory = path.join(__dirname, "..", "..", "sampleWorkspace", "issue-1", "filtration");
+    const session = new IC10DebugSession();
+    const started = await session.start(
+      path.join(directory, "simplified_filtration.ic10"),
+      path.join(directory, "simplified_filtration.ic.json"),
+    );
+    expect(started.errors).toEqual([]);
+
+    let pauseRequested = false;
+    setImmediate(() => {
+      pauseRequested = true;
+    });
+    const result = await session.continue(() => pauseRequested);
+
+    expect(result).toMatchObject({ stopped: true, reason: "pause" });
+    expect(session.isFinished()).toBe(false);
+  });
+});
+
+
+describe("IC10DebugSession workspace chip files", () => {
+  function makeFixture() {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ic10-workspace-chip-"));
+    const program = path.join(directory, "main.ic10");
+    const environment = path.join(directory, "main.ic.json");
+    fs.writeFileSync(program, "yield\n");
+    fs.writeFileSync(
+      environment,
+      JSON.stringify({
+        version: 1,
+        chips: [
+          { id: 1, file: "main.ic10" },
+          { id: 2, file: "chip2.ic10" },
+        ],
+        devices: [
+          {
+            id: 1,
+            PrefabName: "StructureCircuitHousingCompact",
+            chip: 1,
+            ports: [{ port: "default", network: "base" }],
+          },
+          {
+            id: 2,
+            PrefabName: "StructureCircuitHousingCompact",
+            chip: 2,
+            ports: [{ port: "default", network: "base" }],
+          },
+        ],
+        networks: [{ id: "base", type: "data" }],
+      }),
+    );
+    return { directory, program, environment };
+  }
+
+  test("resolves the reported missing chip2.ic10 through a unique workspace match", async () => {
+    const { directory, program, environment } = makeFixture();
+    const workspaceChip = path.join(__dirname, "chip2.ic10");
+    try {
+      const session = new IC10DebugSession();
+
+      const result = await session.start(program, environment, [workspaceChip]);
+
+      expect(result.errors).toEqual([]);
+      expect(session.getMainChipId()).toBe(1);
+      expect(session.getChipFile(2)).toBe(workspaceChip);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test("reports ambiguous workspace matches instead of choosing arbitrarily", async () => {
+    const { directory, program, environment } = makeFixture();
+    const first = path.join(__dirname, "chip2.ic10");
+    const secondDirectory = path.join(directory, "other");
+    const second = path.join(secondDirectory, "chip2.ic10");
+    fs.mkdirSync(secondDirectory);
+    fs.copyFileSync(first, second);
+    try {
+      const session = new IC10DebugSession();
+
+      const result = await session.start(program, environment, [first, second]);
+
+      expect(result.env).toBeNull();
+      expect(result.errors[0]).toBe('Chip file "chip2.ic10" for chip 2 is ambiguous in the workspace.');
+      expect(result.errors[1]).toContain("chip2.ic10");
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
+
+
+test("does not require a missing source file for an unassigned secondary chip", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ic10-unassigned-chip-"));
+  try {
+    fs.writeFileSync(path.join(directory, "main.ic10"), "yield\n");
+    const environment = path.join(directory, "main.ic.json");
+    fs.writeFileSync(
+      environment,
+      JSON.stringify({
+        version: 1,
+        chips: [
+          { id: 1, file: "missing.ic10" },
+          { id: 2, file: "main.ic10" },
+        ],
+        devices: [
+          {
+            id: 1,
+            PrefabName: "StructureCircuitHousingCompact",
+            chip: 2,
+            ports: [{ port: "default", network: "base" }],
+          },
+        ],
+        networks: [{ id: "base", type: "data" }],
+      }),
+    );
+    const session = new IC10DebugSession();
+
+    const result = await session.start(path.join(directory, "main.ic10"), environment);
+
+    expect(result.errors).toEqual([]);
+    expect(session.getMainChipId()).toBe(2);
+    expect(session.getChipIds()).toEqual([2]);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });

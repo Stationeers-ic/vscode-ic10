@@ -1,0 +1,3 @@
+alias Result r0
+move Result 42
+yield

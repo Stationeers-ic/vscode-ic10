@@ -10,11 +10,12 @@ import "./App.css";
 
 export function App() {
   const setBuilderFromJson = useEditorStore((s) => s.setBuilderFromJson);
+  const setChipSourceFiles = useEditorStore((s) => s.setChipSourceFiles);
   const getBuilderJson = useEditorStore((s) => s.getBuilderJson);
   const setNodePositions = useEditorStore((s) => s.setNodePositions);
   const sidePanelOpen = useEditorStore((s) => s.sidePanelOpen);
   const toggleSidePanel = useEditorStore((s) => s.toggleSidePanel);
-  const version = useEditorStore((s) => s.version);
+  const dirtyRevision = useEditorStore((s) => s.dirtyRevision);
   const nodePositions = useEditorStore((s) => s.nodePositions);
   const error = useEditorStore((s) => s.error);
   const setError = useEditorStore((s) => s.setError);
@@ -26,6 +27,8 @@ export function App() {
       const message = event.data;
       if (message.type === "loadEnvironment") {
         setBuilderFromJson(JSON.stringify(message.environment));
+      } else if (message.type === "chipFiles") {
+        setChipSourceFiles(message.files);
       } else if (message.type === "loadError") {
         setError(message.error);
       } else if (message.type === "saveResult") {
@@ -33,13 +36,17 @@ export function App() {
       } else if (message.type === "reload") {
         window.location.reload();
       } else if (message.type === "requestSave") {
-        const vscode = getVsCodeApi();
-        vscode.postMessage({ type: "save", json: getBuilderJson() });
+        try {
+          const vscode = getVsCodeApi();
+          vscode.postMessage({ type: "save", json: getBuilderJson() });
+        } catch (error) {
+          setError(`Could not save environment: ${error instanceof Error ? error.message : String(error)}`);
+        }
       }
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setBuilderFromJson, getBuilderJson, setError]);
+  }, [setBuilderFromJson, getBuilderJson, setError, setChipSourceFiles]);
 
   useEffect(() => {
     const vscode = getVsCodeApi();
@@ -48,6 +55,7 @@ export function App() {
       setNodePositions(savedState.nodePositions);
     }
     vscode.postMessage({ type: "getEnvironment" });
+    vscode.postMessage({ type: "getChipFiles" });
   }, [setNodePositions]);
 
   useEffect(() => {
@@ -56,13 +64,17 @@ export function App() {
   }, [nodePositions]);
 
   useEffect(() => {
-    if (version === 0) return;
+    if (dirtyRevision === 0) return;
     const timer = setTimeout(() => {
-      const vscode = getVsCodeApi();
-      vscode.postMessage({ type: "save", json: getBuilderJson() });
+      try {
+        const vscode = getVsCodeApi();
+        vscode.postMessage({ type: "save", json: getBuilderJson() });
+      } catch (error) {
+        setError(`Could not save environment: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }, 300);
     return () => clearTimeout(timer);
-  }, [version, getBuilderJson]);
+  }, [dirtyRevision, getBuilderJson, setError]);
 
   return (
     <ReactFlowProvider>

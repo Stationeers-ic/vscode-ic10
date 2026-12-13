@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "simplified_filtration.ic10"
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureFiltration",
+      "name": "StructureFiltration",
+      "ports": [
+        {
+          "port": "Pipe Input",
+          "network": "network1"
+        },
+        {
+          "port": "Pipe Output",
+          "network": "network2"
+        },
+        {
+          "port": "Pipe Waste",
+          "network": "network3"
+        }
+      ],
+      "chip": 1,
+      "slots": [
+        {
+          "index": 0,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "StructureCapsuleTankGas",
+      "ports": [
+        {
+          "port": "Pipe Input",
+          "network": "network1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "StructureCapsuleTankGas",
+      "ports": [
+        {
+          "port": "Pipe Input",
+          "network": "network3"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "StructureCapsuleTankGas",
+      "ports": [
+        {
+          "port": "Pipe Input",
+          "network": "network2"
+        }
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "id": "network1",
+      "type": "pipe"
+    },
+    {
+      "id": "network2",
+      "type": "pipe"
+    },
+    {
+      "id": "network3",
+      "type": "pipe"
+    }
+  ],
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi05MCwieSI6LTE1fSwiMiI6eyJ4IjotMjg1LCJ5IjoxNX0sIjMiOnsieCI6OTAsInkiOjc1fSwiNCI6eyJ4Ijo5MCwieSI6LTEwNX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazEiOnsiMSI6MTc5NzExNDUwODQzMCwiMiI6MTc5NzExNDUwODQyOX0sIm5ldHdvcmsyIjp7IjEiOjE3OTcxMTQ1MDk4NTUsIjQiOjE3OTcxMTQ1MDk4NTZ9LCJuZXR3b3JrMyI6eyIxIjoxNzk3MTE0NTExNjQ2LCIzIjoxNzk3MTE0NTExNjQ3fX0sImNvbm5lY3Rpb25zIjpbeyJuZXR3b3JrSWQiOiJuZXR3b3JrMSIsInNvdXJjZSI6eyJkZXZpY2VJZCI6MiwicG9ydCI6IlBpcGUgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjoxLCJwb3J0IjoiUGlwZSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcmsyIiwic291cmNlIjp7ImRldmljZUlkIjoxLCJwb3J0IjoiUGlwZSBPdXRwdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjo0LCJwb3J0IjoiUGlwZSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcmszIiwic291cmNlIjp7ImRldmljZUlkIjoxLCJwb3J0IjoiUGlwZSBXYXN0ZSJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjMsInBvcnQiOiJQaXBlIElucHV0In19XX19"
+}

@@ -6,6 +6,7 @@ import * as path from "node:path";
 let activeFile: string | undefined;
 let activeCustomFile: string | undefined;
 const errorMessages: string[] = [];
+const debugLaunches: Array<{ folder: unknown; config: any }> = [];
 
 class TabInputCustom {
   constructor(
@@ -34,15 +35,29 @@ mock.module("vscode", () => ({
       return undefined;
     }),
   },
+  Uri: {
+    file: (fsPath: string) => ({ fsPath }),
+  },
+  workspace: {
+    getConfiguration: () => ({ get: (_key: string, defaultValue: unknown) => defaultValue }),
+    getWorkspaceFolder: (uri: unknown) => ({ uri }),
+  },
+  debug: {
+    startDebugging: mock(async (folder: unknown, config: any) => {
+      debugLaunches.push({ folder, config });
+      return true;
+    }),
+  },
 }));
 
-const { IC10DebugProvider } = await import("../../src/debug/provider");
+const { IC10DebugProvider, startActiveEnvironment } = await import("../../src/debug/provider");
 const temporaryDirectories: string[] = [];
 
 afterEach(() => {
   activeFile = undefined;
   activeCustomFile = undefined;
   errorMessages.length = 0;
+  debugLaunches.length = 0;
   while (temporaryDirectories.length > 0) {
     fs.rmSync(temporaryDirectories.pop()!, { recursive: true, force: true });
   }
@@ -142,5 +157,33 @@ describe("IC10DebugProvider", () => {
 
     expect(config).toBeUndefined();
     expect(errorMessages).toEqual(["No IC10 file specified"]);
+  });
+});
+
+
+describe("startActiveEnvironment", () => {
+  test("starts a concrete IC10 configuration from the active visual environment", async () => {
+    const { environment, program } = makeEnvironment(true, "first.ic10");
+    activeFile = path.join(path.dirname(environment), "unrelated.ic10");
+
+    expect(await startActiveEnvironment()).toBe(true);
+
+    expect(debugLaunches).toHaveLength(1);
+    expect(debugLaunches[0].config).toMatchObject({
+      type: "ic10",
+      request: "launch",
+      program,
+      environment,
+      stopOnEntry: true,
+    });
+    expect(errorMessages).toHaveLength(0);
+  });
+
+  test("reports when no environment editor is active", async () => {
+    activeFile = path.join(os.tmpdir(), "main.ic10");
+
+    expect(await startActiveEnvironment()).toBe(false);
+    expect(debugLaunches).toHaveLength(0);
+    expect(errorMessages).toEqual(["No active IC10 environment file"]);
   });
 });

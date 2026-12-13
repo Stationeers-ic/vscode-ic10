@@ -241,7 +241,7 @@ data.devices.push(newDevice);         // modify
 const newBuilder = Builer.from(JSON.stringify(data));  // rebuild
 return { builder: newBuilder, version: state.version + 1 };  // increment version
 ```
-Direct mutation of Builder's Maps does NOT trigger React re-renders. The `version` counter is the re-render trigger.
+Direct mutation of Builder's Maps does NOT trigger React re-renders. The `version` counter is the re-render trigger. Local edits also increment `dirtyRevision`, which drives autosave; external document loads and Undo increment only `version`.
 
 ## Critical Gotchas
 
@@ -326,6 +326,7 @@ npm run generate:devices
 | `ic10.saveEnvironment` | Save environment from visual editor |
 | `ic10.openWithBuiltInEditor` | Switch to JSON editor |
 | `ic10.openWithVisualEditor` | Switch to visual editor |
+| `ic10.debugEnvironment` | Debug the first chip of the active `.ic.json` environment |
 
 ## Dependencies
 

@@ -9,7 +9,6 @@ interface PropsTabProps {
 }
 
 export function PropsTab({ device, rawData, currentProps }: PropsTabProps) {
-  const version = useEditorStore((state) => state.version);
   const setError = useEditorStore((state) => state.setError);
   const [query, setQuery] = useState("");
 
@@ -17,12 +16,16 @@ export function PropsTab({ device, rawData, currentProps }: PropsTabProps) {
     (propName: string, value: number) => {
       try {
         device.props?.forceWrite(propName, value);
-        useEditorStore.setState({ version: version + 1, error: null });
+        useEditorStore.setState((state) => ({
+          version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
+          error: null,
+        }));
       } catch (error) {
         setError(`Could not update ${propName}: ${error instanceof Error ? error.message : String(error)}`);
       }
     },
-    [device, version, setError],
+    [device, setError],
   );
 
   if (!rawData?.logics || rawData.logics.length === 0) {

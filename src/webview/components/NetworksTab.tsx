@@ -1,4 +1,5 @@
-import { useCallback } from "react";
+import type { NetworkType } from "@stationeers-ic/ic10";
+import { useCallback, useState } from "react";
 import { NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
 import "./NetworksTab.css";
@@ -10,6 +11,7 @@ export function NetworksTab() {
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
+  const [newNetworkType, setNewNetworkType] = useState<NetworkType>("data");
 
   const networks = Array.from(builder.Networks.values());
 
@@ -24,7 +26,19 @@ export function NetworksTab() {
     <div>
       <div className="networks-tab__header">
         <span className="networks-tab__header-title">Networks ({networks.length})</span>
-        <button type="button" onClick={addNetwork} className="btn-add">
+        <select
+          value={newNetworkType}
+          onChange={(event) => setNewNetworkType(event.target.value as NetworkType)}
+          className="select-input"
+          aria-label="New network type"
+        >
+          {NETWORK_TYPES.map((type) => (
+            <option key={type.value} value={type.value}>
+              {type.label}
+            </option>
+          ))}
+        </select>
+        <button type="button" onClick={() => addNetwork(newNetworkType)} className="btn-add">
           + Add
         </button>
       </div>

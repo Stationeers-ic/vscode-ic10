@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { Builer } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
+import { getWorkspaceChipFiles, relativeChipFilePath } from "../debug/workspace-files";
 import { autoOpenGuard } from "./auto-open";
 
 /**
@@ -15,7 +16,8 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
   private static extensionUri: vscode.Uri;
   private static currentPanel: vscode.WebviewPanel | undefined;
   private static currentUri: vscode.Uri | undefined;
-  private static isSaving = false;
+  private static savingDocuments = new Set<string>();
+  private static ownWrites = new Map<string, string>();
   private static webviewWatcher: fs.FSWatcher | undefined;
 
   public static register(context: vscode.ExtensionContext): vscode.Disposable {
@@ -88,8 +90,15 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     });
 
     // Listen for document changes from outside and sync to webview
+    const documentKey = document.uri.toString();
     const documentChangeListener = vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document.uri.toString() === document.uri.toString() && !IC10CustomEditorProvider.isSaving) {
+      if (e.document.uri.toString() !== documentKey) return;
+      const ownContent = IC10CustomEditorProvider.ownWrites.get(documentKey);
+      if (ownContent !== undefined && e.document.getText() === ownContent) {
+        IC10CustomEditorProvider.ownWrites.delete(documentKey);
+        return;
+      }
+      if (!IC10CustomEditorProvider.savingDocuments.has(documentKey)) {
         this.sendEnvironment(document, webviewPanel);
       }
     });
@@ -101,8 +110,11 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           case "getEnvironment":
             await this.sendEnvironment(document, webviewPanel);
             break;
+          case "getChipFiles":
+            await this.sendChipFiles(document, webviewPanel);
+            break;
           case "save":
-            await this.saveEnvironment(document, message.json);
+            await this.saveEnvironment(document, message.json, webviewPanel);
             break;
         }
       },
@@ -110,8 +122,9 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       [],
     );
 
-    // Send initial environment to webview
+    // Send initial environment and workspace source files to the webview
     await this.sendEnvironment(document, webviewPanel);
+    await this.sendChipFiles(document, webviewPanel);
 
     // Clean up when panel is disposed
     webviewPanel.onDidDispose(() => {
@@ -171,14 +184,33 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     }
   }
 
+  private async sendChipFiles(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): Promise<void> {
+    try {
+      const files = await getWorkspaceChipFiles(document.uri.fsPath);
+      webviewPanel.webview.postMessage({
+        type: "chipFiles",
+        files: files.map((file) => relativeChipFilePath(document.uri.fsPath, file)),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      vscode.window.showErrorMessage(`Failed to list IC10 workspace files: ${message}`);
+    }
+  }
+
   /**
    * Save environment from webview to document
    * Receives builder.toJson() from webview (with code fields in chips)
    * Maps chips back to original file paths and writes to disk
    */
-  private async saveEnvironment(document: vscode.TextDocument, json: string): Promise<void> {
-    if (IC10CustomEditorProvider.isSaving) return;
-    IC10CustomEditorProvider.isSaving = true;
+  private async saveEnvironment(
+    document: vscode.TextDocument,
+    json: string,
+    webviewPanel: vscode.WebviewPanel,
+  ): Promise<void> {
+    const documentKey = document.uri.toString();
+    if (IC10CustomEditorProvider.savingDocuments.has(documentKey)) return;
+    IC10CustomEditorProvider.savingDocuments.add(documentKey);
+    const startingVersion = document.version;
     let saveError: string | undefined;
     try {
       const webviewEnv = JSON.parse(json);
@@ -249,18 +281,24 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       }
 
       const newContent = JSON.stringify(webviewEnv, null, 2);
+      if (document.version !== startingVersion) {
+        throw new Error("The environment changed while it was being saved. Retry the save.");
+      }
 
+      IC10CustomEditorProvider.ownWrites.set(documentKey, newContent);
       const edit = new vscode.WorkspaceEdit();
       const fullRange = new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length));
       edit.replace(document.uri, fullRange, newContent);
-      await vscode.workspace.applyEdit(edit);
+      const applied = await vscode.workspace.applyEdit(edit);
+      if (!applied) throw new Error("VS Code could not apply the environment edit");
     } catch (error) {
       saveError = error instanceof Error ? error.message : String(error);
       console.error("Failed to save environment:", error);
       vscode.window.showErrorMessage(`Failed to save IC10 environment: ${saveError}`);
     } finally {
-      IC10CustomEditorProvider.isSaving = false;
-      IC10CustomEditorProvider.currentPanel?.webview.postMessage({
+      if (saveError) IC10CustomEditorProvider.ownWrites.delete(documentKey);
+      IC10CustomEditorProvider.savingDocuments.delete(documentKey);
+      webviewPanel.webview.postMessage({
         type: "saveResult",
         success: !saveError,
         error: saveError,

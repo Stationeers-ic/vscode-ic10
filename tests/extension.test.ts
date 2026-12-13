@@ -50,6 +50,16 @@ describe("Package.json", () => {
     const pkg = loadJson("package.json");
     expect(pkg.contributes?.debuggers?.some((d: any) => d.type === "ic10")).toBe(true);
   });
+
+  test("binds F5 to environment debugging only for .ic.json files", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.commands?.some((command: any) => command.command === "ic10.debugEnvironment")).toBe(true);
+    expect(pkg.contributes?.keybindings).toContainEqual({
+      command: "ic10.debugEnvironment",
+      key: "f5",
+      when: "(resourceFilename =~ /\\.ic\\.json$/ || activeCustomEditorId == ic10EnvironmentEditor) && !inDebugMode",
+    });
+  });
 });
 
 describe("Language files", () => {

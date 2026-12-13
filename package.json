@@ -18,7 +18,9 @@
     "Snippets"
   ],
   "activationEvents": [
-    "onLanguage:ic10"
+    "onLanguage:ic10",
+    "onLanguage:icx",
+    "onCommand:icx.compile"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -69,6 +71,11 @@
           "type": "boolean",
           "default": false,
           "description": "Automatically open visual editor when .ic.json file is opened"
+        },
+        "icx.compileOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically compile IcX files when they are saved"
         }
       }
     },
@@ -84,6 +91,17 @@
           ".ic"
         ],
         "configuration": "./language/ic10.json"
+      },
+      {
+        "id": "icx",
+        "aliases": [
+          "IcX",
+          "icx"
+        ],
+        "extensions": [
+          ".icx"
+        ],
+        "configuration": "./language/icx.json"
       }
     ],
     "jsonValidation": [
@@ -111,6 +129,11 @@
         "language": "ic10",
         "scopeName": "source.ic10",
         "path": "./syntaxes/ic10.tmLanguage.json"
+      },
+      {
+        "language": "icx",
+        "scopeName": "source.icx",
+        "path": "./syntaxes/icx.tmLanguage.json"
       }
     ],
     "snippets": [
@@ -217,10 +240,20 @@
         "command": "ic10.debugEnvironment",
         "title": "Debug IC10 Environment",
         "icon": "$(debug-start)"
+      },
+      {
+        "command": "icx.compile",
+        "title": "IcX: Compile Active File",
+        "icon": "$(play)"
       }
     ],
     "menus": {
       "editor/context": [
+        {
+          "command": "icx.compile",
+          "when": "resourceExtname == .icx",
+          "group": "icx"
+        },
         {
           "command": "ic10.generateEnvironment",
           "when": "resourceExtname == .ic10 || resourceExtname == .ic",
@@ -238,6 +271,11 @@
         }
       ],
       "editor/title": [
+        {
+          "command": "icx.compile",
+          "when": "resourceExtname == .icx",
+          "group": "navigation"
+        },
         {
           "command": "ic10.generateEnvironment",
           "when": "resourceExtname == .ic10 || resourceExtname == .ic",
@@ -300,6 +338,7 @@
   "dependencies": {
     "@stationeers-ic/ic10": "^0.3.10",
     "@xyflow/react": "^12.11.3",
+    "icx": "link:../IcX",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "vscode-debugadapter": "^1.51.0",

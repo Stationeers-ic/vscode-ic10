@@ -36,6 +36,17 @@ describe("Package.json", () => {
     expect(pkg.contributes?.languages?.some((l: any) => l.id === "ic10")).toBe(true);
   });
 
+  test("registers IcX, its compiler command and local development link", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.activationEvents).toContain("onLanguage:icx");
+    expect(pkg.contributes?.languages?.some((language: any) => language.id === "icx" && language.extensions.includes(".icx"))).toBe(true);
+    expect(pkg.contributes?.commands?.some((command: any) => command.command === "icx.compile")).toBe(true);
+    expect(pkg.dependencies?.icx).toBe("link:../IcX");
+    expect(pkg.contributes?.configuration?.properties?.["icx.compileOnSave"]?.default).toBe(true);
+    expect(fs.lstatSync(path.join(ROOT, "node_modules", "icx")).isSymbolicLink()).toBe(true);
+    expect(require.resolve("icx/src/lsp/server.ts")).toBe(path.join(ROOT, "..", "IcX", "src", "lsp", "server.ts"));
+  });
+
   test("has contributes.grammars with ic10", () => {
     const pkg = loadJson("package.json");
     expect(pkg.contributes?.grammars?.some((g: any) => g.language === "ic10")).toBe(true);
@@ -73,9 +84,19 @@ describe("Language files", () => {
     assertJsonValid("syntaxes/ic10.tmLanguage.json");
   });
 
+  test("syntaxes/icx.tmLanguage.json exists and is valid", () => {
+    assertFileExists("syntaxes/icx.tmLanguage.json");
+    assertJsonValid("syntaxes/icx.tmLanguage.json");
+  });
+
   test("snippets/ic10.json exists and is valid", () => {
     assertFileExists("snippets/ic10.json");
     assertJsonValid("snippets/ic10.json");
+  });
+
+  test("language/icx.json exists and is valid", () => {
+    assertFileExists("language/icx.json");
+    assertJsonValid("language/icx.json");
   });
 
   test("biome.json exists and is valid", () => {
@@ -101,6 +122,10 @@ describe("Source files", () => {
     assertFileExists("src/lsp/ic10-analyzer.ts");
   });
 
+  test("src/icx/client.ts exists", () => {
+    assertFileExists("src/icx/client.ts");
+  });
+
   test("src/debug/adapter.ts exists", () => {
     assertFileExists("src/debug/adapter.ts");
   });
@@ -117,6 +142,10 @@ describe("Source files", () => {
 describe("Compiled output", () => {
   test("out/extension.js exists", () => {
     assertFileExists("out/extension.js");
+  });
+
+  test("out/icx/server.mjs exists", () => {
+    assertFileExists("out/icx/server.mjs");
   });
 
   test("out/lsp/server.js exists", () => {

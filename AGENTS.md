@@ -30,6 +30,8 @@ bun test
 ```
 src/
 ├── extension.ts              ← entry point: activates LSP, debug, custom editor
+├── icx/
+│   └── client.ts             ← IcX LSP client and compiler command
 ├── lsp/
 │   ├── server.ts             ← LSP server (semantic tokens, diagnostics, completion, hover)
 │   ├── ic10-analyzer.ts      ← uses @stationeers-ic/ic10 for validation
@@ -75,9 +77,13 @@ src/
 └── snippets/                  ← IC10 code snippets
 ```
 
+### IcX integration
+
+`src/icx/client.ts` starts the bundled IcX language server through Node IPC and invokes `compile()` directly through the IcX API. During local development, `icx` is a `link:../IcX` dependency; `tools/bundle.ts` bundles its TypeScript compiler and server into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens.
+
 ### Generated Files (DO NOT EDIT)
 
-- `syntaxes/ic10.tmLanguage.json` — regenerate with `npm run generate:grammar`
+- `syntaxes/ic10.tmLanguage.json` and `syntaxes/icx.tmLanguage.json` — regenerate with `npm run generate:grammar`
 - `schemas/ic-env.schema.json` — regenerate with `npm run generate:schema`
 - `out/` — compiled JavaScript
 
@@ -304,8 +310,9 @@ Edit `snippets/ic10.json`.
 
 1. Press F5 in this folder
 2. Opens new VS Code with extension loaded
-3. Open `sampleWorkspace/test.ic10`
-4. Ensure `sampleWorkspace/test.ic.json` exists
+3. Open `sampleWorkspace/test.ic10`, `sampleWorkspace/test.icx`, or `sampleWorkspace/test.ic.json`
+4. Ensure `sampleWorkspace/test.ic.json` exists when testing the visual environment editor
+5. Use `IcX: Compile Active File` on an `.icx` file to generate programs beside the source and a `<source-name>.m.json` manifest
 
 ### Regenerate devices data
 
@@ -327,9 +334,11 @@ npm run generate:devices
 | `ic10.openWithBuiltInEditor` | Switch to JSON editor |
 | `ic10.openWithVisualEditor` | Switch to visual editor |
 | `ic10.debugEnvironment` | Debug the first chip of the active `.ic.json` environment |
+| `icx.compile` | Compile the active `.icx` file beside the source with a `<source-name>.m.json` manifest |
 
 ## Dependencies
 
+- `icx` — local `link:../IcX` compiler and language server used during IcX development
 - `@stationeers-ic/ic10` — IC10 emulator, device catalog, and game data
 - `@xyflow/react` — React Flow for visual node editor
 - `zustand` — state management (webview store)

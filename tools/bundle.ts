@@ -1,10 +1,12 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { build } from "bun";
 
 // Clean only extension/LSP output; webview and guide are built by separate commands
 rmSync("./out/extension.js", { force: true });
 rmSync("./out/extension.js.map", { force: true });
 rmSync("./out/lsp", { recursive: true, force: true });
+rmSync("./out/icx", { recursive: true, force: true });
 mkdirSync("./out", { recursive: true });
 
 const commonOptions = {
@@ -41,4 +43,19 @@ if (!lspResult.success) {
   process.exit(1);
 }
 
-console.log("Bundle complete: out/extension.js, out/lsp/server.js");
+console.log("Bundling IcX language server...");
+
+const icxResult = await build({
+  ...commonOptions,
+  format: "esm",
+  entrypoints: [resolve("node_modules/icx/src/lsp/server.ts")],
+  outdir: "./out/icx",
+});
+if (!icxResult.success) {
+  console.error("IcX LSP server bundle failed:");
+  for (const log of icxResult.logs) console.error(log);
+  process.exit(1);
+}
+renameSync("./out/icx/server.js", "./out/icx/server.mjs");
+
+console.log("Bundle complete: out/extension.js, out/lsp/server.js, out/icx/server.mjs");

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "Main.ic10"
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "name": "StructureCircuitHousingCompact",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        }
+      ],
+      "chip": 1,
+      "pins": [
+        {
+          "pin": "d0",
+          "device": 2
+        }
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureFurnace",
+      "name": "Furnace",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        }
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "id": "base",
+      "type": "data"
+    }
+  ],
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0xNSwieSI6MH0sIjIiOnsieCI6MTgwLCJ5IjowfX0sImNvbm5lY3Rpb25PcmRlciI6e30sImNvbm5lY3Rpb25zIjpbeyJuZXR3b3JrSWQiOiJiYXNlIiwic291cmNlIjp7ImRldmljZUlkIjoxLCJwb3J0IjoiRGF0YSBJbnB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjIsInBvcnQiOiJEYXRhIElucHV0In19XX19"
+}

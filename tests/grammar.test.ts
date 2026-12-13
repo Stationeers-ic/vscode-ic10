@@ -261,6 +261,31 @@ describe("TextMate Grammar", () => {
   });
 });
 
+describe("IcX TextMate Grammar", () => {
+  const grammar = JSON.parse(fs.readFileSync(path.join(ROOT, "syntaxes", "icx.tmLanguage.json"), "utf-8"));
+
+  test("is registered and contains IcX scopes", () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf-8"));
+    expect(pkg.contributes.grammars.some((entry: any) => entry.language === "icx" && entry.scopeName === "source.icx")).toBe(true);
+    expect(grammar.scopeName).toBe("source.icx");
+    expect(grammar.repository.declarations).toBeDefined();
+    expect(grammar.repository.deviceAccess).toBeDefined();
+    expect(grammar.repository.functions).toBeDefined();
+    expect(grammar.repository.operators).toBeDefined();
+  });
+
+  test("matches declarations, control flow, device properties and raw IC10", () => {
+    const declaration = grammar.repository.declarations.patterns[0];
+    const keywords = grammar.repository.keywords.patterns[0];
+    const property = grammar.repository.deviceAccess.patterns[0];
+    const instructions = grammar.repository.functions.patterns[0];
+    expect("var value".match(new RegExp(declaration.match))?.[2]).toBe("value");
+    expect(new RegExp(keywords.match).test("while")).toBe(true);
+    expect(".Pressure".match(new RegExp(property.match))?.[2]).toBe("Pressure");
+    expect(new RegExp(instructions.match).test("add r0 r0 1")).toBe(true);
+  });
+});
+
 describe("Sample code tokenization", () => {
   test("sample code has correct structure", () => {
     const lines = sampleCode.split("\n");

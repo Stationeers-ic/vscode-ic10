@@ -13,6 +13,7 @@ import { activateDebug } from "./debug/provider";
 import { autoOpenGuard } from "./editor/auto-open";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
+import { activateIcx, deactivateIcx } from "./icx/client";
 
 // Language client instance
 let client: LanguageClient;
@@ -79,6 +80,7 @@ export function activate(context: vscode.ExtensionContext) {
   // Create and start language client
   client = new LanguageClient("ic10LanguageServer", "IC10 Language Server", serverOptions, clientOptions);
   client.start();
+  activateIcx(context);
 
   // Create output channel for approximate errors (no exact position)
   warningsChannel = vscode.window.createOutputChannel("IC10 Warnings");
@@ -181,16 +183,18 @@ export function activate(context: vscode.ExtensionContext) {
   // Update status bar when active editor changes or diagnostics change
   const updateStatusBar = () => {
     const editor = vscode.window.activeTextEditor;
+    const isIcx = editor?.document.languageId === "icx";
     if (
       editor &&
-      (editor.document.languageId === "ic10" ||
+      (isIcx ||
+        editor.document.languageId === "ic10" ||
         editor.document.fileName.endsWith(".ic10") ||
         editor.document.fileName.endsWith(".ic"))
     ) {
       const diagnostics = vscode.languages.getDiagnostics(editor.document.uri);
       const errorCount = diagnostics.filter((d) => d.severity === vscode.DiagnosticSeverity.Error).length;
       const warningCount = diagnostics.filter((d) => d.severity === vscode.DiagnosticSeverity.Warning).length;
-      let statusText = "$(code) IC10";
+      let statusText = isIcx ? "$(code) IcX" : "$(code) IC10";
       if (errorCount > 0 || warningCount > 0) {
         statusText += ` | $(error) ${errorCount} $(warning) ${warningCount}`;
       }
@@ -297,7 +301,6 @@ export function activate(context: vscode.ExtensionContext) {
 }
 
 // Extension deactivation
-export function deactivate(): Thenable<void> | undefined {
-  if (!client) return undefined;
-  return client.stop();
+export async function deactivate(): Promise<void> {
+  await Promise.all([client?.stop(), deactivateIcx()]);
 }

@@ -1,0 +1,146 @@
+{
+  "source": "main.icx",
+  "outputs": [
+    {
+      "name": "Main",
+      "file": "Main.ic10",
+      "sourceMap": [
+        {
+          "outputLine": 0,
+          "sourceStart": 8,
+          "sourceEnd": 9
+        },
+        {
+          "outputLine": 1,
+          "sourceStart": 10,
+          "sourceEnd": 26
+        },
+        {
+          "outputLine": 2,
+          "sourceStart": 31,
+          "sourceEnd": 32
+        },
+        {
+          "outputLine": 3,
+          "sourceStart": 36,
+          "sourceEnd": 47
+        },
+        {
+          "outputLine": 4,
+          "sourceStart": 31,
+          "sourceEnd": 47
+        },
+        {
+          "outputLine": 5,
+          "sourceStart": 55,
+          "sourceEnd": 56
+        },
+        {
+          "outputLine": 6,
+          "sourceStart": 28,
+          "sourceEnd": 62
+        },
+        {
+          "outputLine": 7,
+          "sourceStart": 77,
+          "sourceEnd": 88
+        },
+        {
+          "outputLine": 8,
+          "sourceStart": 91,
+          "sourceEnd": 93
+        },
+        {
+          "outputLine": 9,
+          "sourceStart": 77,
+          "sourceEnd": 93
+        },
+        {
+          "outputLine": 10,
+          "sourceStart": 96,
+          "sourceEnd": 97
+        },
+        {
+          "outputLine": 11,
+          "sourceStart": 77,
+          "sourceEnd": 97
+        },
+        {
+          "outputLine": 12,
+          "sourceStart": 98,
+          "sourceEnd": 111
+        },
+        {
+          "outputLine": 13,
+          "sourceStart": 125,
+          "sourceEnd": 130
+        },
+        {
+          "outputLine": 14,
+          "sourceStart": 112,
+          "sourceEnd": 130
+        },
+        {
+          "outputLine": 15,
+          "sourceStart": 132,
+          "sourceEnd": 186
+        },
+        {
+          "outputLine": 16,
+          "sourceStart": 138,
+          "sourceEnd": 139
+        },
+        {
+          "outputLine": 17,
+          "sourceStart": 142,
+          "sourceEnd": 144
+        },
+        {
+          "outputLine": 18,
+          "sourceStart": 138,
+          "sourceEnd": 144
+        },
+        {
+          "outputLine": 19,
+          "sourceStart": 153,
+          "sourceEnd": 154
+        },
+        {
+          "outputLine": 20,
+          "sourceStart": 149,
+          "sourceEnd": 154
+        },
+        {
+          "outputLine": 21,
+          "sourceStart": 168,
+          "sourceEnd": 173
+        },
+        {
+          "outputLine": 22,
+          "sourceStart": 176,
+          "sourceEnd": 177
+        },
+        {
+          "outputLine": 23,
+          "sourceStart": 168,
+          "sourceEnd": 177
+        },
+        {
+          "outputLine": 24,
+          "sourceStart": 155,
+          "sourceEnd": 177
+        },
+        {
+          "outputLine": 25,
+          "sourceStart": 132,
+          "sourceEnd": 186
+        },
+        {
+          "outputLine": 26,
+          "sourceStart": 132,
+          "sourceEnd": 186
+        }
+      ]
+    }
+  ]
+}

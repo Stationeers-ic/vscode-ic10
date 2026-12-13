@@ -1,5 +1,5 @@
-// Generator script for TextMate grammar
-// Generates ic10.tmLanguage.json from @stationeers-ic/ic10 package data
+// Generator script for TextMate grammars
+// Generates IC10 and IcX grammars from @stationeers-ic/ic10 package data
 // Run with: node tools/generate-grammar.js
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -8,20 +8,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
-
-// Get all instruction names
 const instructionNames = Object.keys(INSTRUCTIONS).sort();
-
-// Get all constant names
 const constantNames = Object.keys(CONSTS).sort();
-
-// Build instruction pattern
 const instructionPattern = `\\b(${instructionNames.join("|")})\\b`;
+const constantPattern = `\\b(${constantNames.map((key) => key.replace(/\./g, "\\.")).join("|")})\\b`;
 
-// Build constant pattern - escape dots for regex
-const constantPattern = `\\b(${constantNames.map((k) => k.replace(/\./g, "\\.")).join("|")})\\b`;
-
-// Build grammar
 const grammar = {
   $schema: "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   name: "ic10",
@@ -40,9 +31,7 @@ const grammar = {
       patterns: [
         {
           begin: "#",
-          beginCaptures: {
-            0: { name: "punctuation.definition.comment.ic10" },
-          },
+          beginCaptures: { 0: { name: "punctuation.definition.comment.ic10" } },
           end: "$",
           name: "comment.line.number-sign.ic10",
         },
@@ -50,68 +39,156 @@ const grammar = {
     },
     entity: {
       patterns: [
-        {
-          name: "entity.name.function.ic10",
-          match: instructionPattern,
-        },
-        {
-          name: "entity.name.tag.ic10",
-          match: "^\\s*\\w+\\s*:",
-        },
+        { name: "entity.name.function.ic10", match: instructionPattern },
+        { name: "entity.name.tag.ic10", match: "^\\s*\\w+\\s*:" },
       ],
     },
     variable: {
       patterns: [
-        {
-          name: "variable.parameter.ic10",
-          match: "\\b(r\\d{1,2}|sp|ra)\\b",
-        },
-        {
-          name: "variable.parameter.ic10",
-          match: "\\b(d[0-5]|db)\\b",
-        },
+        { name: "variable.parameter.ic10", match: "\\b(r\\d{1,2}|sp|ra)\\b" },
+        { name: "variable.parameter.ic10", match: "\\b(d[0-5]|db)\\b" },
       ],
     },
     constant: {
       patterns: [
-        {
-          name: "constant.numeric.hex.ic10",
-          match: "\\$[0-9a-fA-F]+",
-        },
-        {
-          name: "constant.numeric.binary.ic10",
-          match: "%[01]+",
-        },
-        {
-          name: "constant.numeric.ic10",
-          match: "\\b\\d+(\\.\\d+)?\\b",
-        },
-        {
-          name: "support.constant.ic10",
-          match: constantPattern,
-        },
+        { name: "constant.numeric.hex.ic10", match: "\\$[0-9a-fA-F]+" },
+        { name: "constant.numeric.binary.ic10", match: "%[01]+" },
+        { name: "constant.numeric.ic10", match: "\\b\\d+(\\.\\d+)?\\b" },
+        { name: "support.constant.ic10", match: constantPattern },
       ],
     },
     string: {
       patterns: [
+        { name: "string.quoted.double.hash.ic10", match: 'HASH\\("[^"]*"\\)' },
+        { name: "string.quoted.double.str.ic10", match: 'STR\\("[^"]*"\\)' },
+      ],
+    },
+  },
+};
+
+const icxGrammar = {
+  $schema: "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  name: "IcX",
+  scopeName: "source.icx",
+  patterns: [
+    { include: "#comments" },
+    { include: "#declarations" },
+    { include: "#keywords" },
+    { include: "#deviceAccess" },
+    { include: "#functions" },
+    { include: "#variables" },
+    { include: "#constants" },
+    { include: "#strings" },
+    { include: "#operators" },
+  ],
+  repository: {
+    comments: {
+      patterns: [{ name: "comment.line.number-sign.icx", match: "#.*$" }],
+    },
+    declarations: {
+      patterns: [
         {
-          name: "string.quoted.double.hash.ic10",
-          match: 'HASH\\("[^"]*"\\)',
+          match: "\\b(var)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+          captures: {
+            1: { name: "storage.type.variable.icx" },
+            2: { name: "variable.other.declaration.icx" },
+          },
         },
         {
-          name: "string.quoted.double.str.ic10",
-          match: 'STR\\("[^"]*"\\)',
+          match: "\\b(housing|remote)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+          captures: {
+            1: { name: "keyword.declaration.housing.icx" },
+            2: { name: "entity.name.type.housing.icx" },
+          },
+        },
+        {
+          match: "\\b(alias|define)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+          captures: {
+            1: { name: "keyword.declaration.ic10" },
+            2: { name: "variable.other.declaration.icx" },
+          },
+        },
+      ],
+    },
+    keywords: {
+      patterns: [
+        {
+          name: "keyword.control.icx",
+          match: "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|via|in)\\b",
+        },
+        { name: "constant.language.boolean.icx", match: "\\b(true|false)\\b" },
+        {
+          name: "constant.language.ic10",
+          match: "\\b(pi|tau|deg2rad|rad2deg|rgas|epsilon|nan|pinf|ninf)\\b",
+        },
+      ],
+    },
+    deviceAccess: {
+      patterns: [
+        {
+          match: "(\\.)([A-Za-z_][A-Za-z0-9_]*)",
+          captures: {
+            1: { name: "punctuation.accessor.icx" },
+            2: { name: "support.function.property.icx" },
+          },
+        },
+      ],
+    },
+    functions: {
+      patterns: [
+        { name: "entity.name.function.ic10", match: instructionPattern },
+        {
+          name: "support.function.builtin.icx",
+          match: "\\b(HASH|STR|atan2|clamp|lerp|pow|sqrt)\\b(?=\\s*\\()",
+        },
+      ],
+    },
+    variables: {
+      patterns: [
+        { name: "variable.parameter.register.ic10", match: "\\b(r(?:1[0-7]|[0-9])|sp|ra)\\b" },
+        { name: "variable.other.device.ic10", match: "\\b(d[0-5]|db|d+r\\d+)\\b" },
+        { name: "entity.name.tag.ic10", match: "^\\s*[A-Za-z_]\\w*\\s*:" },
+      ],
+    },
+    constants: {
+      patterns: [
+        { name: "constant.numeric.hex.ic10", match: "\\$[0-9a-fA-F_]+" },
+        { name: "constant.numeric.binary.ic10", match: "%[01_]+" },
+        {
+          name: "constant.numeric.icx",
+          match: "\\b(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?\\b",
+        },
+        { name: "support.constant.ic10", match: constantPattern },
+      ],
+    },
+    strings: {
+      patterns: [
+        {
+          name: "string.quoted.double.icx",
+          begin: '"',
+          end: '"',
+          patterns: [{ name: "constant.character.escape.icx", match: "\\\\." }],
+        },
+        {
+          name: "string.quoted.single.icx",
+          begin: "'",
+          end: "'",
+          patterns: [{ name: "constant.character.escape.icx", match: "\\\\." }],
+        },
+      ],
+    },
+    operators: {
+      patterns: [
+        {
+          name: "keyword.operator.icx",
+          match: "==|!=|>=|<=|&&|\\|\\||\\+\\+|--|\\+=|-=|\\*=|/=|%=|<<|>>|[+\\-*/%<>=!~&|^]",
         },
       ],
     },
   },
 };
 
-// Write grammar file
-const outputPath = path.join(ROOT, "syntaxes", "ic10.tmLanguage.json");
-fs.writeFileSync(outputPath, JSON.stringify(grammar, null, 2));
+fs.writeFileSync(path.join(ROOT, "syntaxes", "ic10.tmLanguage.json"), `${JSON.stringify(grammar, null, 2)}\n`);
+fs.writeFileSync(path.join(ROOT, "syntaxes", "icx.tmLanguage.json"), `${JSON.stringify(icxGrammar, null, 2)}\n`);
 
-console.log("Generated grammar with:");
-console.log(`  - ${instructionNames.length} instructions`);
-console.log(`  - ${constantNames.length} constants`);
-console.log(`  Written to: ${outputPath}`);
+console.log(`Generated IC10 and IcX grammars with ${instructionNames.length} instructions and ${constantNames.length} constants`);

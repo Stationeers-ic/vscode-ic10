@@ -4,6 +4,10 @@
     {
       "id": 1,
       "file": "test.ic10"
+    },
+    {
+      "id": 2,
+      "file": "../tests/debug/chip2.ic10"
     }
   ],
   "devices": [
@@ -14,7 +18,11 @@
       "ports": [
         {
           "port": "Data Input",
-          "network": "network1"
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network4"
         }
       ],
       "chip": 1,
@@ -28,32 +36,183 @@
     },
     {
       "id": 2,
-      "PrefabName": "StructureAutolathe",
-      "name": "StructureAutolathe",
+      "PrefabName": "StructureFiltration",
+      "name": "StructureFiltration",
       "ports": [
         {
           "port": "Data Input",
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network4"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network3"
+        },
+        {
+          "port": "Pipe Output",
           "network": "network1"
+        },
+        {
+          "port": "Pipe Waste",
+          "network": "network2"
+        }
+      ],
+      "chip": 2,
+      "slots": [
+        {
+          "index": 2,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
         }
       ]
     },
     {
       "id": 3,
-      "PrefabName": "StructureHydraulicPipeBender",
-      "name": "StructureHydraulicPipeBender",
+      "PrefabName": "StructureVolumePump",
+      "name": "Volume P2",
+      "ports": [
+        {
+          "port": "Pipe Output",
+          "network": "network6"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network1"
+        },
+        {
+          "port": "Data Input",
+          "network": "base"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "PrefabName": "StructureVolumePump",
+      "name": "StructureVolumePump",
+      "ports": [
+        {
+          "port": "Pipe Output",
+          "network": "network5"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network2"
+        },
+        {
+          "port": "Data Input",
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network4"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "StructureCapsuleTankGas",
+      "ports": [
+        {
+          "port": "Power Input",
+          "network": "network4"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network3"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "PrefabName": "StructurePipeAnalysizer",
+      "name": "StructurePipeAnalysizer",
       "ports": [
         {
           "port": "Data Input",
-          "network": "network1"
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network4"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network5"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "PrefabName": "StructurePipeAnalysizer",
+      "name": "StructurePipeAnalysizer",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network4"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network6"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "PrefabName": "StructurePipeAnalysizer",
+      "name": "StructurePipeAnalysizer",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network4"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network6"
         }
       ]
     }
   ],
   "networks": [
     {
-      "id": "network1",
+      "id": "base",
       "type": "data"
+    },
+    {
+      "id": "network1",
+      "type": "pipe"
+    },
+    {
+      "id": "network2",
+      "type": "pipe"
+    },
+    {
+      "id": "network3",
+      "type": "pipe"
+    },
+    {
+      "id": "network5",
+      "type": "pipe"
+    },
+    {
+      "id": "network6",
+      "type": "pipe"
+    },
+    {
+      "id": "network4",
+      "type": "power"
     }
   ],
-  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOjMwMCwieSI6MTY1fSwiMiI6eyJ4IjoxMjAsInkiOjE2NX0sIjMiOnsieCI6LTEyMCwieSI6MTY1fX0sImNvbm5lY3Rpb25PcmRlciI6eyJuZXR3b3JrMSI6eyIxIjoxNzg2Nzg1NDkxOTI4LCIyIjoxNzg2Nzg1NDg5OTYyLCIzIjoxNzg2Nzg1NDg5OTYxfX19fQ=="
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0yNTUsInkiOi0xMzV9LCIyIjp7IngiOi02MCwieSI6MH0sIjMiOnsieCI6MTY1LCJ5IjotNjB9LCI0Ijp7IngiOjkwLCJ5Ijo5MH0sIjUiOnsieCI6LTI3MCwieSI6MTk1fSwiNiI6eyJ4Ijo0MjAsInkiOjB9LCI3Ijp7IngiOjI1NSwieSI6LTI0MH0sIjgiOnsieCI6NTI1LCJ5IjotMjQwfX0sImNvbm5lY3Rpb25PcmRlciI6eyJiYXNlIjp7IjIiOjE3OTcwMTkyMTkyMTgsIjMiOjE3OTcwMTkyMzIwNDksIjQiOjE3OTcwMTkzMDA3MTUsIjYiOjE3OTcwMTkzMjY0NjQsIjciOjE3OTcwMTkzMjQ1MzcsIjgiOjE3OTcwMTkzMjg0MTl9LCJuZXR3b3JrMSI6eyIyIjoxNzk3MDc1NTkzNzQzLCIzIjoxNzk3MDc1NTkzNzQ0fSwibmV0d29yazIiOnsiMiI6MTc5NzA3NTU5NTA1OCwiNCI6MTc5NzA3NTU5NTA1OX0sIm5ldHdvcmszIjp7IjIiOjE3OTcwNzU1OTg3MjcsIjUiOjE3OTcwNzU1OTg3MjZ9LCJuZXR3b3JrNSI6eyI0IjoxNzk3MDc1NjM0MTIzLCI2IjoxNzk3MDc1NjM0MTIyfSwibmV0d29yazYiOnsiMyI6MTc5NzA3NTYzMDA5OSwiNyI6MTc5NzA3NTYzMDEwMCwiOCI6MTc5NzA3NTYzNjM2N30sIm5ldHdvcms0Ijp7IjEiOjE3OTcxNTQwOTQ1MjIsIjIiOjE3OTcxNTQwOTE2MzQsIjQiOjE3OTcxNTQwODk3MDksIjUiOjE3OTcxNTQxNTQ0ODEsIjYiOjE3OTcxNTQwODk3MDgsIjciOjE3OTcxNTQwOTY4MzcsIjgiOjE3OTcxNTQwOTg1NDZ9fSwiY29ubmVjdGlvbnMiOlt7Im5ldHdvcmtJZCI6ImJhc2UiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjEsInBvcnQiOiJEYXRhIElucHV0In0sInRhcmdldCI6eyJkZXZpY2VJZCI6MiwicG9ydCI6IkRhdGEgSW5wdXQifX0seyJuZXR3b3JrSWQiOiJiYXNlIiwic291cmNlIjp7ImRldmljZUlkIjoyLCJwb3J0IjoiRGF0YSBJbnB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjMsInBvcnQiOiJEYXRhIElucHV0In19LHsibmV0d29ya0lkIjoiYmFzZSIsInNvdXJjZSI6eyJkZXZpY2VJZCI6MywicG9ydCI6IkRhdGEgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjo0LCJwb3J0IjoiRGF0YSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6ImJhc2UiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjQsInBvcnQiOiJEYXRhIElucHV0In0sInRhcmdldCI6eyJkZXZpY2VJZCI6NywicG9ydCI6IkRhdGEgSW5wdXQifX0seyJuZXR3b3JrSWQiOiJiYXNlIiwic291cmNlIjp7ImRldmljZUlkIjo3LCJwb3J0IjoiRGF0YSBJbnB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjYsInBvcnQiOiJEYXRhIElucHV0In19LHsibmV0d29ya0lkIjoibmV0d29yazEiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjIsInBvcnQiOiJQaXBlIE91dHB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjMsInBvcnQiOiJQaXBlIElucHV0In19LHsibmV0d29ya0lkIjoibmV0d29yazIiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjIsInBvcnQiOiJQaXBlIFdhc3RlIn0sInRhcmdldCI6eyJkZXZpY2VJZCI6NCwicG9ydCI6IlBpcGUgSW5wdXQifX0seyJuZXR3b3JrSWQiOiJuZXR3b3JrMyIsInNvdXJjZSI6eyJkZXZpY2VJZCI6NSwicG9ydCI6IlBpcGUgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjoyLCJwb3J0IjoiUGlwZSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcms2Iiwic291cmNlIjp7ImRldmljZUlkIjozLCJwb3J0IjoiUGlwZSBPdXRwdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjo3LCJwb3J0IjoiUGlwZSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcms1Iiwic291cmNlIjp7ImRldmljZUlkIjo2LCJwb3J0IjoiUGlwZSBJbnB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjQsInBvcnQiOiJQaXBlIE91dHB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcms2Iiwic291cmNlIjp7ImRldmljZUlkIjozLCJwb3J0IjoiUGlwZSBPdXRwdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjo4LCJwb3J0IjoiUGlwZSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6ImJhc2UiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjgsInBvcnQiOiJEYXRhIElucHV0In0sInRhcmdldCI6eyJkZXZpY2VJZCI6NiwicG9ydCI6IkRhdGEgSW5wdXQifX0seyJuZXR3b3JrSWQiOiJuZXR3b3JrNCIsInNvdXJjZSI6eyJkZXZpY2VJZCI6NiwicG9ydCI6IlBvd2VyIElucHV0In0sInRhcmdldCI6eyJkZXZpY2VJZCI6NCwicG9ydCI6IlBvd2VyIElucHV0In19LHsibmV0d29ya0lkIjoibmV0d29yazQiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjQsInBvcnQiOiJQb3dlciBJbnB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjIsInBvcnQiOiJQb3dlciBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcms0Iiwic291cmNlIjp7ImRldmljZUlkIjoyLCJwb3J0IjoiUG93ZXIgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjoxLCJwb3J0IjoiUG93ZXIgSW5wdXQifX0seyJuZXR3b3JrSWQiOiJuZXR3b3JrNCIsInNvdXJjZSI6eyJkZXZpY2VJZCI6MiwicG9ydCI6IlBvd2VyIElucHV0In0sInRhcmdldCI6eyJkZXZpY2VJZCI6NywicG9ydCI6IlBvd2VyIElucHV0In19LHsibmV0d29ya0lkIjoibmV0d29yazQiLCJzb3VyY2UiOnsiZGV2aWNlSWQiOjcsInBvcnQiOiJQb3dlciBJbnB1dCJ9LCJ0YXJnZXQiOnsiZGV2aWNlSWQiOjgsInBvcnQiOiJQb3dlciBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcms0Iiwic291cmNlIjp7ImRldmljZUlkIjo1LCJwb3J0IjoiUG93ZXIgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjo0LCJwb3J0IjoiUG93ZXIgSW5wdXQifX1dfX0="
 }

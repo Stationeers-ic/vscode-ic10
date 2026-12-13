@@ -3,7 +3,7 @@ import { fork, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import { compile } from "icx/src/index";
+import { compile } from "@stationeers-ic/icx";
 import { Builer, i18n, Languages } from "@stationeers-ic/ic10";
 import { getIcxManifestPath, getIcxOutputPath } from "../src/icx/output";
 

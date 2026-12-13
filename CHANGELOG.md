@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.6] - 2026-12-13
+
+### Changed
+
+- Switched the bundled IcX compiler and language server to the published `@stationeers-ic/icx` 0.1.2 npm package
+- IcX imports now use the public package entry point and compiled `dist` artifacts, removing the sibling-repository requirement
+
 ## [3.1.5] - 2026-12-13
 
 ### Added

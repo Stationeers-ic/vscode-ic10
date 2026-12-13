@@ -4,7 +4,7 @@ import {
   type GeneratedOutput,
   type Diagnostic as IcxCompilerDiagnostic,
   loadIcxEnvironmentForFile,
-} from "icx/src/index";
+} from "@stationeers-ic/icx";
 import * as vscode from "vscode";
 import { getIcxManifestPath, getIcxOutputPath } from "./output";
 

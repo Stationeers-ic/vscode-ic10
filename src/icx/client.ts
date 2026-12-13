@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { formatIcx, type Diagnostic as IcxCompilerDiagnostic } from "icx/src/index";
+import { formatIcx, type Diagnostic as IcxCompilerDiagnostic } from "@stationeers-ic/icx";
 import * as vscode from "vscode";
 import {
   LanguageClient,

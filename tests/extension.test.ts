@@ -36,12 +36,12 @@ describe("Package.json", () => {
     expect(pkg.contributes?.languages?.some((l: any) => l.id === "ic10")).toBe(true);
   });
 
-  test("registers IcX, its compiler command and local development link", () => {
+  test("registers IcX, its compiler command and npm package", () => {
     const pkg = loadJson("package.json");
     expect(pkg.activationEvents).toContain("onLanguage:icx");
     expect(pkg.contributes?.languages?.some((language: any) => language.id === "icx" && language.extensions.includes(".icx"))).toBe(true);
     expect(pkg.contributes?.commands?.some((command: any) => command.command === "icx.compile")).toBe(true);
-    expect(pkg.dependencies?.icx).toBe("link:../IcX");
+    expect(pkg.dependencies?.["@stationeers-ic/icx"]).toBe("^0.1.2");
     expect(pkg.contributes?.configuration?.properties?.["icx.compileOnSave"]?.default).toBe(true);
     expect(pkg.contributes?.configuration?.properties?.["icx.formatOnSave"]?.default).toBe(false);
     expect(pkg.contributes?.snippets).toContainEqual({ language: "icx", path: "./snippets/ic10.json" });
@@ -50,8 +50,8 @@ describe("Package.json", () => {
     expect(debuggerContribution?.languages).toEqual(["ic10", "icx"]);
     expect(pkg.contributes?.breakpoints).toContainEqual({ language: "icx" });
     expect(debuggerContribution?.configurationAttributes?.launch?.properties?.housing).toBeDefined();
-    expect(fs.lstatSync(path.join(ROOT, "node_modules", "icx")).isSymbolicLink()).toBe(true);
-    expect(require.resolve("icx/src/lsp/server.ts")).toBe(path.join(ROOT, "..", "IcX", "src", "lsp", "server.ts"));
+    expect(require.resolve("@stationeers-ic/icx")).toBe(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "dist", "index.js"));
+    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.1.2");
   });
 
   test("registers vscode-icons integration only when it is installed", () => {

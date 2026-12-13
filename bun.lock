@@ -6,8 +6,8 @@
       "name": "vscode-ic10",
       "dependencies": {
         "@stationeers-ic/ic10": "^0.3.11",
+        "@stationeers-ic/icx": "^0.1.2",
         "@xyflow/react": "^12.11.3",
-        "icx": "link:../IcX",
         "react": "^19.2.8",
         "react-dom": "^19.2.8",
         "vscode-debugadapter": "^1.51.0",
@@ -151,6 +151,8 @@
     "@stationeers-ic/exact-ic10-math": ["@stationeers-ic/exact-ic10-math@1.1.1", "", {}, "sha512-A8JnGRNMpi5RDa8ybeHCv9Ea7nOz4uy4J6D8wCOF97ia14+9raoVDWPjvHna23tMjsAiK9NBrUBPyEMiNnTndw=="],
 
     "@stationeers-ic/ic10": ["@stationeers-ic/ic10@0.3.11", "", { "dependencies": { "@stationeers-ic/exact-ic10-math": "^1.1.1", "eventemitter3": "^5.0.4", "i18next": "^26.3.6", "uuid": "^14.0.1", "valibot": "^1.4.2" }, "peerDependencies": { "typescript": "^7.0.2" } }, "sha512-q9UPD23UbtrufmtI0xPvftmDFjhapcSYgOqTM+D+Oyd+xpEsDVavROiD3LgKgjwT/CSlhWpDeZvdcMi3vxHRgg=="],
+
+    "@stationeers-ic/icx": ["@stationeers-ic/icx@0.1.2", "", { "dependencies": { "@stationeers-ic/ic10": "^0.3.11", "json5": "^2.2.3", "vscode-languageserver": "^11.0.2", "vscode-languageserver-textdocument": "^1.0.16" }, "peerDependencies": { "typescript": "^7" }, "bin": { "icx": "dist/cli.js", "icx-lsp": "dist/lsp/server.js" } }, "sha512-e2w6frkBMAQJpKRKiSE/6LY8ZVQN/1H9ls4n0uVezBsSTzPBukxQgaGStLJb1qu4LOnfkmzWtjp4asJ9pFzseA=="],
 
     "@textlint/ast-node-types": ["@textlint/ast-node-types@15.8.0", "", {}, "sha512-5CiH9COYmovWmExQgs7763DzX6Gy9zjkjJ7JxCC95wyTcjwQn/8poNF6fv3qzRlmx8CRRde8DHr9FcgAAiPzgw=="],
 
@@ -461,8 +463,6 @@
     "i18next": ["i18next@26.3.6", "", { "peerDependencies": { "typescript": "^5 || ^6 || ^7" }, "optionalPeers": ["typescript"] }, "sha512-Bu5Z2nAXgfVyM8xvW3jk9EKRIuX37PudsrBViThNFx7CR7aaYTpP01cxNB/E4c4UUzTDiAZRstEhsRfPOL/8xA=="],
 
     "iconv-lite": ["iconv-lite@0.6.3", "", { "dependencies": { "safer-buffer": ">= 2.1.2 < 3.0.0" } }, "sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw=="],
-
-    "icx": ["icx@link:../IcX", { "bin": { "icx": "./dist/cli.js", "icx-lsp": "./dist/lsp/server.js" } }],
 
     "ieee754": ["ieee754@1.2.1", "", {}, "sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA=="],
 
@@ -818,6 +818,10 @@
 
     "@secretlint/formatter/chalk": ["chalk@5.6.2", "", {}, "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA=="],
 
+    "@stationeers-ic/icx/vscode-languageserver": ["vscode-languageserver@11.0.2", "", { "dependencies": { "vscode-languageserver-protocol": "3.18.7" }, "bin": { "installServerIntoExtension": "bin/installServerIntoExtension" } }, "sha512-H9kpIzliLfhF+zWpixEQErHqcLzu2dC4iWL4Wdvls0WVWRfsEABntsAInZvJ8eikmftjIeQiASWgR9Gt/2eGuQ=="],
+
+    "@stationeers-ic/icx/vscode-languageserver-textdocument": ["vscode-languageserver-textdocument@1.0.16", "", {}, "sha512-qeNEuOi9a3qkqRf7Gfez2WL2VwlBTLCNekHBGO9kxPVUp9XuY15yfTJ9jwvOwKI0I2MhUUfZq95NSp+LK1CLQg=="],
+
     "@textlint/linter-formatter/pluralize": ["pluralize@2.0.0", "", {}, "sha512-TqNZzQCD4S42De9IfnnBvILN7HAW7riLqsCyp8lgjXeysyPlX5HhqKAcJHHHb9XskE4/a+7VGC9zzx8Ls0jOAw=="],
 
     "@textlint/linter-formatter/strip-ansi": ["strip-ansi@6.0.1", "", { "dependencies": { "ansi-regex": "^5.0.1" } }, "sha512-Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A=="],
@@ -846,6 +850,8 @@
 
     "vscode-languageclient/vscode-languageserver-textdocument": ["vscode-languageserver-textdocument@1.0.13", "", {}, "sha512-nx0ZHwMGIsVkzFG3/VLeJYBLTaFBRuNdGDvevvjuoayU5EOS2fEYazOhtCM3PI9ClMMg5igc0uwXtAq4tJj+Dw=="],
 
+    "@stationeers-ic/icx/vscode-languageserver/vscode-languageserver-protocol": ["vscode-languageserver-protocol@3.18.7", "", { "dependencies": { "vscode-jsonrpc": "10.0.2", "vscode-languageserver-types": "3.18.6" } }, "sha512-5oItSZDTTehe0zXzwJCFUMso6RfUb2FWVTFfQxAesV3nTbkY1hjW3O6q8872M9TACEXFcALaU5xU37sGudYI8g=="],
+
     "@textlint/linter-formatter/strip-ansi/ansi-regex": ["ansi-regex@5.0.1", "", {}, "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ=="],
 
     "bun-types/@types/node/undici-types": ["undici-types@6.21.0", "", {}, "sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ=="],
@@ -855,5 +861,9 @@
     "string-width/strip-ansi/ansi-regex": ["ansi-regex@5.0.1", "", {}, "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ=="],
 
     "table/strip-ansi/ansi-regex": ["ansi-regex@5.0.1", "", {}, "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ=="],
+
+    "@stationeers-ic/icx/vscode-languageserver/vscode-languageserver-protocol/vscode-jsonrpc": ["vscode-jsonrpc@10.0.2", "", {}, "sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w=="],
+
+    "@stationeers-ic/icx/vscode-languageserver/vscode-languageserver-protocol/vscode-languageserver-types": ["vscode-languageserver-types@3.18.6", "", {}, "sha512-DEDtik4YupS+nOg4JxqJ2H5ec/m4tTD9a5mGcBVGYkQKZQo1AIF3ZToiP8+A0kUzyhyqX5dMnPDEnhtmzts7GA=="],
   }
 }

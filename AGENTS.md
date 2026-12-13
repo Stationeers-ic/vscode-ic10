@@ -27,7 +27,7 @@ bun test
 
 ## Release Rules
 
-- Release `ic10` and `IcX` first. Confirm the required `ic10` version is available on npm, then update `package.json`, `bun.lock`, and `package-lock.json`; keep the local `icx` dependency as `link:../IcX` during development.
+- Release `ic10` and `IcX` first. Confirm the required versions are available on npm, then update `package.json`, `bun.lock`, and `package-lock.json`. Use the published `@stationeers-ic/icx` package directly.
 - Update `version` in `package.json` according to Semantic Versioning and synchronize the root versions in `package-lock.json`.
 - Add a dated entry for the same version at the top of `CHANGELOG.md`, grouped under `Added`, `Changed`, and `Fixed` as applicable. Include all user-visible extension and bundled-IcX changes since the previous release.
 - Run `bun run fix`, inspect the diff, and run the full `bun run build:sh`. It must pass lint, format check, extension bundling, tests, webview/guide builds, and VSIX packaging.
@@ -88,7 +88,7 @@ src/
 
 ### IcX integration
 
-`src/icx/client.ts` starts the bundled IcX language server through Node IPC. `src/icx/compiler.ts` is shared by compile-on-save, the compile command, and debug launch resolution. During local development, `icx` is a `link:../IcX` dependency; `tools/bundle.ts` bundles its TypeScript compiler and server into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens. Document formatting uses IcX's token-aware formatter with VS Code indentation options; `icx.formatOnSave` optionally applies it before compilation on save.
+`src/icx/client.ts` starts the bundled IcX language server through Node IPC. `src/icx/compiler.ts` is shared by compile-on-save, the compile command, and debug launch resolution. The extension uses the published `@stationeers-ic/icx` package; `tools/bundle.ts` bundles its compiled compiler and language server from `dist/` into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens. Document formatting uses IcX's token-aware formatter with VS Code indentation options; `icx.formatOnSave` optionally applies it before compilation on save.
 
 Raw IC10 completion and hover live in `IcX/src/lsp/ic10-shared.ts` and are consumed by both language servers. `snippets/ic10.json` is registered for both `ic10` and `icx`; `snippets/icx.json` contains only high-level IcX constructs. Package contributions use `package.nls.json`/`package.nls.ru.json`, while runtime IcX/debug messages use `src/i18n.ts`. F5 on `.icx` compiles the active buffer, writes generated IC10 plus `<source>.m.json`, and launches the IC10 adapter. `src/debug/session.ts` keeps per-chip source maps so breakpoints, current locations, and stack frames reference the original IcX source. Multi-housing launch configurations can select the main output with `housing`.
 
@@ -357,7 +357,7 @@ npm run generate:devices
 
 ## Dependencies
 
-- `icx` — local `link:../IcX` compiler and language server used during IcX development
+- `@stationeers-ic/icx` — published IcX compiler and language server
 - `@stationeers-ic/ic10` — IC10 emulator, device catalog, and game data
 - `@xyflow/react` — React Flow for visual node editor
 - `zustand` — state management (webview store)

@@ -1,1 +1,1 @@
-export { buildInstructionMarkdown } from "icx/src/lsp/ic10-shared";
+export { buildInstructionMarkdown } from "@stationeers-ic/icx";

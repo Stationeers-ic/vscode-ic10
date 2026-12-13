@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
-import type { SourceMapEntry } from "icx/src/index";
+import type { SourceMapEntry } from "@stationeers-ic/icx";
 import { t } from "../i18n";
 import { ensureI18nInitialized } from "../lsp/helpers";
 import { getNetworksForChip } from "./network";

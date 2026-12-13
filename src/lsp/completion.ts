@@ -1,4 +1,4 @@
-import { normalizeIc10Locale, rawIc10Completions } from "icx/src/lsp/ic10-shared";
+import { normalizeIc10Locale, rawIc10Completions } from "@stationeers-ic/icx";
 import type { CompletionItem, CompletionParams } from "vscode-languageserver";
 import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";

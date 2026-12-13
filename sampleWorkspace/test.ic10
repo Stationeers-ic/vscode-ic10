@@ -1,4 +1,5 @@
 alias a d0
+define TEST 1
 
 move r0 1
 move r1 1

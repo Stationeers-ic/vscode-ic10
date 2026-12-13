@@ -284,6 +284,29 @@ describe("IcX TextMate Grammar", () => {
     expect(".Pressure".match(new RegExp(property.match))?.[2]).toBe("Pressure");
     expect(new RegExp(instructions.match).test("add r0 r0 1")).toBe(true);
   });
+
+  test("matches directives, arrays and forward/reverse for-in loops", () => {
+    const directive = grammar.repository.declarations.patterns[3];
+    const forOf = grammar.repository.declarations.patterns[4];
+    const keywords = grammar.repository.keywords.patterns[0];
+    const shared = grammar.repository.keywords.patterns[1];
+    const brackets = grammar.repository.punctuation.patterns[0];
+    expect("use comment".match(new RegExp(directive.match))?.[2]).toBe("comment");
+    const loop = "for value in reverse values".match(new RegExp(forOf.match));
+    expect(loop?.[2]).toBe("value");
+    expect(loop?.[4]).toBe("reverse");
+    expect(loop?.[5]).toBe("values");
+    expect(new RegExp(keywords.match).test("reverse")).toBe(true);
+    expect(new RegExp(shared.match).test("shared var value")).toBe(true);
+    expect("[0]".match(new RegExp(brackets.match, "g"))).toEqual(["[", "]"]);
+  });
+
+  test("language configuration supports array brackets", () => {
+    const configuration = JSON.parse(fs.readFileSync(path.join(ROOT, "language", "icx.json"), "utf-8"));
+    expect(configuration.brackets).toContainEqual(["[", "]"]);
+    expect(configuration.autoClosingPairs).toContainEqual({ open: "[", close: "]" });
+    expect(configuration.surroundingPairs).toContainEqual(["[", "]"]);
+  });
 });
 
 describe("Sample code tokenization", () => {

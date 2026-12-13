@@ -18,6 +18,12 @@ export const Commands: FC<Props> = ({ t }) => (
         </tr>
         <tr>
           <td>
+            <code>IcX: Compile Active File</code>
+          </td>
+          <td>{t("cmdIcxCompile")}</td>
+        </tr>
+        <tr>
+          <td>
             <code>IC10: Generate Environment</code>
           </td>
           <td>{t("cmdGenerateEnv")}</td>

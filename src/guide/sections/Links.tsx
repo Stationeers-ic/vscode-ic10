@@ -13,6 +13,9 @@ export const Links: FC<Props> = ({ t }) => (
         <a href="https://stationeers-wiki.com/IC10">Stationeers IC10 Wiki</a>
       </li>
       <li>
+        <a href="https://github.com/Stationeers-ic/IcX">IcX Language and Compiler</a>
+      </li>
+      <li>
         <a href="https://github.com/Traineratwot/vscode-ic10">GitHub Repository</a>
       </li>
       <li>

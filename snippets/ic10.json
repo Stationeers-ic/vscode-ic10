@@ -2,61 +2,61 @@
   "Main Loop": {
     "prefix": "loop",
     "body": ["loop:", "\tyield", "j loop"],
-    "description": "Basic IC10 main loop with yield"
+    "description": "Basic main loop with yield / Основной цикл с yield"
   },
   "If Equal": {
     "prefix": "ifeq",
     "body": ["beq ${1:register} ${2:value} ${3:label}", "# code if equal", "${3}:"],
-    "description": "Conditional branch if equal"
+    "description": "Branch if equal / Переход, если равно"
   },
   "If Not Equal": {
     "prefix": "ifne",
     "body": ["bne ${1:register} ${2:value} ${3:label}", "# code if not equal", "${3}:"],
-    "description": "Conditional branch if not equal"
+    "description": "Branch if not equal / Переход, если не равно"
   },
   "Device Setup": {
     "prefix": "device",
     "body": ["alias ${1:DeviceName} d${2:0}", "alias ${3:Property} r${4:0}", "", "l ${3} ${1} ${5:Activate}"],
-    "description": "Load device property"
+    "description": "Load device property / Прочитать свойство устройства"
   },
   "Set Device": {
     "prefix": "set",
     "body": ["s ${1:DeviceName} ${2:Property} ${3:Value}"],
-    "description": "Set device property"
+    "description": "Set device property / Записать свойство устройства"
   },
   "Math Operation": {
     "prefix": "math",
     "body": ["${1:add} ${2:result} ${3:a} ${4:b}"],
-    "description": "Math operation (add, sub, mul, div)"
+    "description": "Math operation / Математическая операция"
   },
   "Compare and Store": {
     "prefix": "compare",
     "body": ["${1:seq} ${2:result} ${3:a} ${4:b}"],
-    "description": "Compare and store result (seq, sne, sgt, slt)"
+    "description": "Compare and store result / Сравнить и сохранить результат"
   },
   "Hash String": {
     "prefix": "hash",
     "body": ["${1:register} HASH(\"${2:text}\")"],
-    "description": "Hash a string value"
+    "description": "Hash a string value / Вычислить хеш строки"
   },
   "Define Constant": {
     "prefix": "const",
     "body": ["define ${1:NAME} ${2:value}"],
-    "description": "Define a constant"
+    "description": "Define a constant / Объявить константу"
   },
   "Alias Register": {
     "prefix": "alias",
     "body": ["alias ${1:name} ${2:r0}"],
-    "description": "Create register alias"
+    "description": "Create register alias / Создать псевдоним регистра"
   },
   "Sleep": {
     "prefix": "sleep",
     "body": ["sleep ${1:1}"],
-    "description": "Sleep for N seconds"
+    "description": "Sleep for N seconds / Подождать N секунд"
   },
   "Batch Load": {
     "prefix": "batch",
     "body": ["lb ${1:result} ${2:hash} ${3:property} ${4:Sum}"],
-    "description": "Batch load by device hash"
+    "description": "Batch load by device hash / Пакетное чтение по хешу устройства"
   }
 }

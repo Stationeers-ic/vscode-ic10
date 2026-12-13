@@ -11,6 +11,7 @@ import {
   Thread,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
+import { extensionLocale, setExtensionLocale, t } from "../i18n";
 import { buildInstructionMarkdown } from "../lsp/documentation";
 import { findEnvForChip } from "../lsp/helpers";
 import { IC10DebugSession } from "./session";
@@ -19,6 +20,10 @@ interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
   program: string;
   environment?: string;
   stopOnEntry?: boolean;
+  icxSource?: string;
+  icxManifest?: string;
+  icxHousing?: string;
+  locale?: string;
 }
 
 // Per-thread scope references: each chip gets its own scope range
@@ -64,7 +69,7 @@ export class IC10DebugAdapter extends DebugSession {
     const threads = chipIds.map((id) => {
       const isMain = id === mainId;
       const prefab = this.session.getChipPrefab(id);
-      const name = isMain ? `Chip ${id} (${prefab}) [Main]` : `Chip ${id} (${prefab})`;
+      const name = isMain ? `Chip ${id} (${prefab}) [${t("main")}]` : `Chip ${id} (${prefab})`;
       return new Thread(id, name);
     });
 
@@ -95,6 +100,7 @@ export class IC10DebugAdapter extends DebugSession {
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
     this.programPath = args.program;
     this.stopOnEntry = args.stopOnEntry ?? true;
+    setExtensionLocale(args.locale);
 
     try {
       // Resolve env path - use provided environment if it exists, otherwise search
@@ -111,10 +117,20 @@ export class IC10DebugAdapter extends DebugSession {
       }
 
       // Start session
-      const result = await this.session.start(args.program, envPath, workspaceChipFiles);
+      const icxSource =
+        args.icxSource && args.icxManifest && args.icxHousing
+          ? { sourcePath: args.icxSource, manifestPath: args.icxManifest, housing: args.icxHousing }
+          : undefined;
+      const result = await this.session.start(
+        args.program,
+        envPath,
+        workspaceChipFiles,
+        icxSource,
+        args.locale ?? "en",
+      );
 
       if (result.errors.length > 0) {
-        this.sendEvent(new OutputEvent(`Errors:\n${result.errors.join("\n")}`, "stderr"));
+        this.sendEvent(new OutputEvent(`${t("errors")}:\n${result.errors.join("\n")}`, "stderr"));
         this.sendEvent(new TerminatedEvent());
         this.sendResponse(response);
         return;
@@ -126,7 +142,7 @@ export class IC10DebugAdapter extends DebugSession {
       await this.startExecutionIfReady();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.sendEvent(new OutputEvent(`Failed to start IC10 debugger: ${message}\n`, "stderr"));
+      this.sendEvent(new OutputEvent(`${t("debugLaunchFailed", { message })}\n`, "stderr"));
       this.sendEvent(new TerminatedEvent());
       response.success = false;
       response.message = message;
@@ -178,6 +194,7 @@ export class IC10DebugAdapter extends DebugSession {
 
       this.sendErrors(result.errors);
       if (result.stopped) {
+        if (result.chipId !== undefined) this.activeThreadId = result.chipId;
         this.sendEvent(new StoppedEvent(result.reason ?? "breakpoint", this.activeThreadId));
       } else {
         this.sendEvent(new TerminatedEvent());
@@ -185,7 +202,7 @@ export class IC10DebugAdapter extends DebugSession {
     } catch (error) {
       if (execution !== this.executionVersion || this.disposed) return;
       const message = error instanceof Error ? error.message : String(error);
-      this.sendEvent(new OutputEvent(`Debugger execution failed: ${message}\n`, "stderr"));
+      this.sendEvent(new OutputEvent(`${t("debugExecutionFailed", { message })}\n`, "stderr"));
       this.sendEvent(new TerminatedEvent());
     } finally {
       if (execution === this.executionVersion) this.continuing = false;
@@ -233,7 +250,7 @@ export class IC10DebugAdapter extends DebugSession {
   private async executeStep(response: DebugProtocol.Response): Promise<void> {
     if (this.continuing) {
       response.success = false;
-      response.message = "Pause execution before stepping";
+      response.message = t("pauseBeforeStep");
       this.sendResponse(response);
       return;
     }
@@ -256,7 +273,7 @@ export class IC10DebugAdapter extends DebugSession {
       const message = error instanceof Error ? error.message : String(error);
       response.success = false;
       response.message = message;
-      this.sendEvent(new OutputEvent(`Debugger step failed: ${message}\n`, "stderr"));
+      this.sendEvent(new OutputEvent(`${t("debugStepFailed", { message })}\n`, "stderr"));
       this.sendEvent(new TerminatedEvent());
     } finally {
       this.sendResponse(response);
@@ -267,14 +284,10 @@ export class IC10DebugAdapter extends DebugSession {
     response: DebugProtocol.SetBreakpointsResponse,
     args: DebugProtocol.SetBreakpointsArguments,
   ): Promise<void> {
-    this.session.removeAllBreakpoints();
-    const breakpoints: DebugProtocol.Breakpoint[] = [];
-
-    for (const bp of args.breakpoints ?? []) {
-      this.session.setBreakpoint(bp.line, bp.condition);
-      breakpoints.push({ verified: true, line: bp.line } as DebugProtocol.Breakpoint);
-    }
-
+    const breakpoints = this.session.setBreakpoints(
+      args.source.path ?? this.programPath,
+      (args.breakpoints ?? []).map((breakpoint) => ({ line: breakpoint.line, condition: breakpoint.condition })),
+    );
     response.body = { breakpoints };
     this.sendResponse(response);
   }
@@ -284,16 +297,15 @@ export class IC10DebugAdapter extends DebugSession {
     args?: DebugProtocol.StackTraceArguments,
   ): void {
     const threadId = args?.threadId ?? this.session.getMainChipId();
-    const line = this.session.getCurrentLine(threadId);
-    const chipFile = this.session.getChipFile(threadId);
+    const location = this.session.getCurrentLocation(threadId);
     const prefab = this.session.getChipPrefab(threadId);
 
     const frame: StackFrame = {
       id: threadId,
       name: `Chip ${threadId} (${prefab})`,
-      line,
-      column: 0,
-      source: new Source(`IC10 - Chip ${threadId}`, chipFile || this.programPath),
+      line: location.line,
+      column: location.column,
+      source: new Source(`IC10 - Chip ${threadId}`, location.path || this.programPath),
     };
 
     response.body = { stackFrames: [frame], totalFrames: 1 };
@@ -306,12 +318,12 @@ export class IC10DebugAdapter extends DebugSession {
 
     response.body = {
       scopes: [
-        { name: "Registers", variablesReference: offset + SCOPE_REGISTERS, expensive: false },
-        { name: "Devices", variablesReference: offset + SCOPE_DEVICES, expensive: false },
-        { name: "Aliases", variablesReference: offset + SCOPE_ALIASES, expensive: false },
-        { name: "Defines", variablesReference: offset + SCOPE_DEFINES, expensive: false },
-        { name: "Stack", variablesReference: offset + SCOPE_STACK, expensive: false },
-        { name: "Network", variablesReference: offset + SCOPE_NETWORK, expensive: false },
+        { name: t("registers"), variablesReference: offset + SCOPE_REGISTERS, expensive: false },
+        { name: t("devices"), variablesReference: offset + SCOPE_DEVICES, expensive: false },
+        { name: t("aliases"), variablesReference: offset + SCOPE_ALIASES, expensive: false },
+        { name: t("defines"), variablesReference: offset + SCOPE_DEFINES, expensive: false },
+        { name: t("stack"), variablesReference: offset + SCOPE_STACK, expensive: false },
+        { name: t("network"), variablesReference: offset + SCOPE_NETWORK, expensive: false },
       ],
     };
     this.sendResponse(response);
@@ -354,7 +366,7 @@ export class IC10DebugAdapter extends DebugSession {
         this.variableObjects.set(ref, props);
         variables.push({
           name,
-          value: `{${Object.keys(props).length} properties}`,
+          value: `{${Object.keys(props).length} ${t("properties")}}`,
           type: "object",
           variablesReference: ref,
         });
@@ -405,7 +417,7 @@ export class IC10DebugAdapter extends DebugSession {
       this.variableObjects.set(ref, stackValues);
       variables.push({
         name: "memory",
-        value: `{${stack.stackLength} slots}`,
+        value: `{${stack.stackLength} ${t("slots")}}`,
         type: "object",
         variablesReference: ref,
       });
@@ -418,7 +430,7 @@ export class IC10DebugAdapter extends DebugSession {
         this.variableObjects.set(ref, props);
         variables.push({
           name: netId,
-          value: `{${Object.keys(props).length} properties}`,
+          value: `{${Object.keys(props).length} ${t("properties")}}`,
           type: "object",
           variablesReference: ref,
         });
@@ -446,7 +458,7 @@ export class IC10DebugAdapter extends DebugSession {
     const chipId = this.activeThreadId;
 
     if (args.context === "hover") {
-      const documentation = buildInstructionMarkdown(expr);
+      const documentation = buildInstructionMarkdown(expr, extensionLocale());
       if (documentation) {
         response.body = { result: documentation, type: "markdown", variablesReference: 0 };
         this.sendResponse(response);
@@ -470,7 +482,10 @@ export class IC10DebugAdapter extends DebugSession {
       if (lower === "registers" || lower === "regs") {
         const regs = this.session.getRegisters(chipId);
         const lines = Object.entries(regs).map(([k, v]) => `  ${k} = ${v}`);
-        response.body = { result: `Registers (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = {
+          result: `${t("chipScope", { name: t("registers"), id: chipId })}:\n${lines.join("\n")}`,
+          variablesReference: 0,
+        };
       } else if (lower === "devices" || lower === "devs") {
         const devices = this.session.getDevices(chipId);
         const lines: string[] = [];
@@ -480,15 +495,24 @@ export class IC10DebugAdapter extends DebugSession {
             .join(", ");
           lines.push(`  ${name} = {${propEntries}}`);
         }
-        response.body = { result: `Devices (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = {
+          result: `${t("chipScope", { name: t("devices"), id: chipId })}:\n${lines.join("\n")}`,
+          variablesReference: 0,
+        };
       } else if (lower === "aliases") {
         const aliases = this.session.getAliases(chipId);
         const lines = Object.entries(aliases).map(([k, v]) => `  ${k} = ${v}`);
-        response.body = { result: `Aliases (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = {
+          result: `${t("chipScope", { name: t("aliases"), id: chipId })}:\n${lines.join("\n")}`,
+          variablesReference: 0,
+        };
       } else if (lower === "defines" || lower === "defs") {
         const defines = this.session.getDefines(chipId);
         const lines = Object.entries(defines).map(([k, v]) => `  ${k} = [${v.type}] ${v.value}`);
-        response.body = { result: `Defines (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = {
+          result: `${t("chipScope", { name: t("defines"), id: chipId })}:\n${lines.join("\n")}`,
+          variablesReference: 0,
+        };
       } else if (lower === "stack") {
         const stack = this.session.getStack(chipId);
         const lines: string[] = [`  sp = ${stack.sp}`, `  stack_length = ${stack.stackLength}`];
@@ -497,7 +521,10 @@ export class IC10DebugAdapter extends DebugSession {
           const marker = i === stack.sp ? " ← sp" : "";
           lines.push(`  [${i}] = ${val}${marker}`);
         }
-        response.body = { result: `Stack (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = {
+          result: `${t("chipScope", { name: t("stack"), id: chipId })}:\n${lines.join("\n")}`,
+          variablesReference: 0,
+        };
       } else if (lower === "network" || lower === "net") {
         const networks = this.session.getNetworkProps(chipId);
         const lines: string[] = [];
@@ -507,22 +534,25 @@ export class IC10DebugAdapter extends DebugSession {
             .join(", ");
           lines.push(`  ${netId} = {${propEntries}}`);
         }
-        response.body = { result: `Network (Chip ${chipId}):\n${lines.join("\n")}`, variablesReference: 0 };
+        response.body = {
+          result: `${t("chipScope", { name: t("network"), id: chipId })}:\n${lines.join("\n")}`,
+          variablesReference: 0,
+        };
       } else if (lower.startsWith("chip ")) {
         // Switch active thread
         const targetId = parseInt(lower.replace("chip ", ""), 10);
         if (this.session.getChipIds().includes(targetId)) {
           this.activeThreadId = targetId;
-          response.body = { result: `Switched to Chip ${targetId}`, variablesReference: 0 };
+          response.body = { result: t("switchedChip", { id: targetId }), variablesReference: 0 };
         } else {
-          response.body = { result: `Unknown chip: ${targetId}`, variablesReference: 0 };
+          response.body = { result: t("unknownChip", { id: targetId }), variablesReference: 0 };
         }
       } else {
         const value = this.resolveExpression(expr, chipId);
         if (value !== null) {
           response.body = { result: String(value), variablesReference: 0 };
         } else {
-          response.body = { result: `Unknown: ${expr}`, variablesReference: 0 };
+          response.body = { result: t("unknownExpression", { expression: expr }), variablesReference: 0 };
         }
       }
     } else {
@@ -532,7 +562,7 @@ export class IC10DebugAdapter extends DebugSession {
         const result = type === "object" ? JSON.stringify(value) : String(value);
         response.body = { result, type, variablesReference: 0 };
       } else {
-        response.body = { result: "undefined", variablesReference: 0 };
+        response.body = { result: t("undefined"), variablesReference: 0 };
       }
     }
 

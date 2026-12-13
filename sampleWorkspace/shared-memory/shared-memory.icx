@@ -1,3 +1,5 @@
+use comment
+use alias
 # Two-chip shared-memory example.
 # Run the "Debug shared memory (2 chips)" launch configuration.
 # Main.d5 is connected to Storage in shared-memory.ic.json.

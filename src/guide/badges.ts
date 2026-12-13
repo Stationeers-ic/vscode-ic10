@@ -1,0 +1,7 @@
+export const badgeExpirations = {
+  icx: { new: "2027-03-13" },
+  autocompletion: { updated: "2027-01-13" },
+  hover: { updated: "2027-01-13" },
+  debugging: { updated: "2027-01-13" },
+  snippets: { updated: "2027-01-13" },
+} as const;

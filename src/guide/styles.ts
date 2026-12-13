@@ -141,4 +141,17 @@ th { font-weight: 600; opacity: 0.8; }
   font-weight: bold;
 }
 .section-icon { margin-right: 8px; }
+.guide-badge {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.55em;
+  font-weight: 600;
+  line-height: 1.6;
+  vertical-align: middle;
+}
+.guide-badge--new { color: var(--vscode-charts-green); }
+.guide-badge--updated { color: var(--vscode-charts-blue); }
 `;

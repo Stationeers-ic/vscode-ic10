@@ -1,4 +1,6 @@
 import type { FC } from "react";
+import { badgeExpirations } from "../badges";
+import { GuideBadge } from "../GuideBadge";
 import { Html } from "../Html";
 
 type Props = { t: (key: string) => string };
@@ -8,6 +10,7 @@ export const Debugging: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon"> ️</span>
       {t("debugTitle")}
+      <GuideBadge kind="updated" until={badgeExpirations.debugging.updated} t={t} />
     </h2>
     <div className="card">
       <ol className="steps">

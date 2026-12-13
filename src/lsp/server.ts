@@ -81,10 +81,22 @@ documents.onDidChangeContent((change) => {
 });
 
 // Context-aware completions
-connection.onCompletion(createCompletionHandler(documents, (uri) => documentAnalysisCache.get(uri)));
+connection.onCompletion(
+  createCompletionHandler(
+    documents,
+    (uri) => documentAnalysisCache.get(uri),
+    () => vscodeLocale,
+  ),
+);
 
 // Enhanced hover
-connection.onHover(createHoverHandler(documents, (uri) => documentAnalysisCache.get(uri)));
+connection.onHover(
+  createHoverHandler(
+    documents,
+    (uri) => documentAnalysisCache.get(uri),
+    () => vscodeLocale,
+  ),
+);
 
 // Go to Definition
 connection.onDefinition((params) => {

@@ -79,6 +79,7 @@ const icxGrammar = {
     { include: "#variables" },
     { include: "#constants" },
     { include: "#strings" },
+    { include: "#punctuation" },
     { include: "#operators" },
   ],
   repository: {
@@ -108,14 +109,32 @@ const icxGrammar = {
             2: { name: "variable.other.declaration.icx" },
           },
         },
+        {
+          match: "\\b(use)\\s+(alias|comment)\\b",
+          captures: {
+            1: { name: "keyword.control.directive.icx" },
+            2: { name: "keyword.other.directive.icx" },
+          },
+        },
+        {
+          match: "\\b(for)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(in)\\s+(?:(reverse)\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\b",
+          captures: {
+            1: { name: "keyword.control.icx" },
+            2: { name: "variable.other.declaration.icx" },
+            3: { name: "keyword.control.icx" },
+            4: { name: "keyword.control.icx" },
+            5: { name: "variable.other.icx" },
+          },
+        },
       ],
     },
     keywords: {
       patterns: [
         {
           name: "keyword.control.icx",
-          match: "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|via|in)\\b",
+          match: "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|via|in|reverse)\\b",
         },
+        { name: "storage.modifier.shared.icx", match: "\\bshared\\b(?=\\s+var\\b)" },
         { name: "constant.language.boolean.icx", match: "\\b(true|false)\\b" },
         {
           name: "constant.language.ic10",
@@ -175,6 +194,11 @@ const icxGrammar = {
           end: "'",
           patterns: [{ name: "constant.character.escape.icx", match: "\\\\." }],
         },
+      ],
+    },
+    punctuation: {
+      patterns: [
+        { name: "punctuation.definition.array.brackets.icx", match: "\\[|\\]" },
       ],
     },
     operators: {

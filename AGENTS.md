@@ -79,7 +79,9 @@ src/
 
 ### IcX integration
 
-`src/icx/client.ts` starts the bundled IcX language server through Node IPC and invokes `compile()` directly through the IcX API. During local development, `icx` is a `link:../IcX` dependency; `tools/bundle.ts` bundles its TypeScript compiler and server into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens. Document formatting uses IcX's token-aware formatter with VS Code indentation options; `icx.formatOnSave` optionally applies it before compilation on save.
+`src/icx/client.ts` starts the bundled IcX language server through Node IPC. `src/icx/compiler.ts` is shared by compile-on-save, the compile command, and debug launch resolution. During local development, `icx` is a `link:../IcX` dependency; `tools/bundle.ts` bundles its TypeScript compiler and server into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens. Document formatting uses IcX's token-aware formatter with VS Code indentation options; `icx.formatOnSave` optionally applies it before compilation on save.
+
+Raw IC10 completion and hover live in `IcX/src/lsp/ic10-shared.ts` and are consumed by both language servers. `snippets/ic10.json` is registered for both `ic10` and `icx`; `snippets/icx.json` contains only high-level IcX constructs. Package contributions use `package.nls.json`/`package.nls.ru.json`, while runtime IcX/debug messages use `src/i18n.ts`. F5 on `.icx` compiles the active buffer, writes generated IC10 plus `<source>.m.json`, and launches the IC10 adapter. `src/debug/session.ts` keeps per-chip source maps so breakpoints, current locations, and stack frames reference the original IcX source. Multi-housing launch configurations can select the main output with `housing`.
 
 ### Generated Files (DO NOT EDIT)
 
@@ -300,11 +302,18 @@ Generate from `.ic10` file: run `ic10.generateEnvironment` command or click tool
 
 ### Update guide
 
-Edit `src/guide.ts` — add string key to `GuideStrings` interface, add `en`/`ru` translations, use `${s.yourKey}` in HTML template.
+Edit the React sections in `src/guide/sections/`, add the English and Russian strings to `src/guide/i18n/en.json` and `src/guide/i18n/ru.json`, and compose the sections in `src/guide/App.tsx`. Run `bun run build:guide` to regenerate `out/guide/en.html` and `out/guide/ru.html`.
+
+Agents must maintain guide badge expiration dates in `src/guide/badges.ts` whenever they add or update a corresponding user-visible feature:
+
+- For a new feature, add a `<GuideBadge kind="new" ... />` and set its expiration date to three calendar months from the current date.
+- For an update to an existing feature, add or refresh `<GuideBadge kind="updated" ... />` and set its expiration date to one calendar month from the current date.
+- Use the actual current date, ISO `YYYY-MM-DD` format, and a separate expiration entry for each guide section. Attach the badge to the section heading and pass its date from `badgeExpirations`.
+- Expiration dates are inclusive. `GuideBadge` omits expired badges from subsequent guide builds; do not extend a date unless the feature receives another corresponding addition or update.
 
 ### Add snippet
 
-Edit `snippets/ic10.json`.
+Edit shared `snippets/ic10.json` for raw IC10 constructs available in both languages, or `snippets/icx.json` for IcX-only syntax.
 
 ### Debug extension
 

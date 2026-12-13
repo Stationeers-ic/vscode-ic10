@@ -5,7 +5,7 @@
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-Full IDE support for the **IC10 programming language** used in [Stationeers](https://store.steampowered.com/app/544550/Stationeers/). Write, lint, debug, and visually design your IC10 programs directly in VS Code.
+Full IDE support for the **IC10 programming language** and the high-level **IcX language** used in [Stationeers](https://store.steampowered.com/app/544550/Stationeers/). Write, lint, compile, debug, and visually design your programs directly in VS Code.
 
 ---
 
@@ -124,6 +124,50 @@ Errors without a precise code location (e.g. environment or runtime errors) are 
 
 ---
 
+## IcX Language Support
+
+[IcX](https://github.com/Stationeers-ic/IcX) is a high-level language that compiles to IC10. It adds named variables, expressions, arrays, device properties, structured conditionals, loops, and multiple housing programs. You can also mix high-level IcX code with raw IC10 instructions.
+
+Create a `.icx` file to get started:
+
+```icx
+use alias
+alias Sensor d0
+alias Light d1
+
+var temperature = Sensor.Temperature
+
+if temperature > 30 {
+  Light.On = true
+} else {
+  Light.On = false
+}
+
+yield
+```
+
+The extension provides:
+
+- **Live diagnostics** for IcX and the generated IC10, including device property access and game limits
+- **Semantic highlighting and completion** for variables, devices, properties, and language constructs
+- **Hover information** with register or memory allocation and generated IC10
+- **Navigation and refactoring** — definitions, references, rename, and document symbols
+- **Formatting** with `Shift+Alt+F`, preserving raw IC10 lines
+
+### Compiling IcX
+
+Saving an `.icx` file compiles it automatically by default. You can also run **IcX: Compile Active File** from the command palette, editor toolbar, or context menu.
+
+The compiler writes one `.ic10` file beside the source for each housing and creates `<source-name>.m.json` with output names and source maps. A single-file program without explicit `housing` blocks uses the source basename, so `main.icx` produces `main.ic10` and `main.m.json`. Compilation errors are shown in the **IcX** output channel.
+
+Use `use alias` to preserve device aliases in generated IC10 and `use comment` to preserve comments and add a device-connection header.
+
+### Device Environment
+
+When a matching `.ic.json` environment is available, IcX resolves housing pins to device prefabs. Completion, hover, semantic tokens, and diagnostics then use each device's supported properties and Read/Write access. To debug an IcX program, open the `.icx` file and press `F5`; the extension compiles it before launching the IC10 debugger.
+
+---
+
 ## Environment Configuration (.ic.json)
 
 The `.ic.json` file describes the physical connection of the chip to devices:
@@ -151,9 +195,13 @@ The `.ic.json` file describes the physical connection of the chip to devices:
 ## Debugging
 
 1. Create a `.ic.json` environment (see above)
-2. Open the `.ic10` file
-3. Press `F5` → **IC10: Launch**
+2. Open an `.ic10` or `.icx` file
+3. Press `F5` → **IC10: Launch** or **IcX: Compile and Launch**
 4. Use `F10` (step over) and `F11` (step into) for step-by-step execution
+
+For IcX, the extension compiles the current editor buffer before starting the session. Generated IC10 files and the `<source>.m.json` manifest are written beside the source. Breakpoints, stack frames, and the current execution line point to the original `.icx` source. Compilation errors stop the launch and include the source position and diagnostic code.
+
+For a multi-housing IcX program, set `"housing": "Main"` in the launch configuration to select the main chip. Without this property, the first output matched to the environment is used; the other configured chips still run in the same session.
 
 ### Launch Configuration
 
@@ -168,6 +216,14 @@ Add to `.vscode/launch.json`:
   "name": "Debug IC10"
 }
 ```
+
+Add `"housing": "Main"` to this configuration when an IcX project contains several housing blocks.
+
+## IcX snippets, hints, and localization
+
+All IC10 snippets are registered for IcX as well, because raw IC10 instructions are valid IcX. Additional IcX snippets cover variables, arrays, conditionals, loops, device properties, housing blocks, and remote memory. Raw IC10 completion and hover use the same implementation in both languages, including argument types and game metadata.
+
+Extension commands, settings, IcX diagnostics, LSP hints, and debugger messages follow the VS Code display language. English and Russian are supported, with English as the fallback. The IcX CLI also accepts `--lang en` or `--lang ru`.
 
 ---
 
@@ -184,6 +240,8 @@ Open `Ctrl+,` and search for "IC10":
 | `ic10.completion.contextAware` | `true` | Context-aware hints |
 | `ic10.debug.stopOnEntry` | `true` | Stop on first line |
 | `ic10.editor.autoOpen` | `false` | Auto-open visual editor for `.ic.json` files |
+| `icx.compileOnSave` | `true` | Automatically compile IcX files when they are saved |
+| `icx.formatOnSave` | `false` | Format IcX files before they are saved |
 
 ---
 
@@ -193,6 +251,7 @@ Open the command palette with `Ctrl+Shift+P`:
 
 | Command | Description |
 |---------|-------------|
+| **IcX: Compile Active File** | Compile the active `.icx` file beside the source with a source-map manifest |
 | **IC10: Generate Environment** | Create `.ic.json` from `.ic10` file |
 | **IC10: Validate File** | Validate the current IC10 file |
 | **IC10: Validate All Files** | Validate every IC10 file in the workspace |
@@ -275,6 +334,7 @@ npm run open
 
 ## Related
 
+- [`IcX`](https://github.com/Stationeers-ic/IcX) — high-level language, compiler, and language server for IC10
 - [`@stationeers-ic/ic10`](https://github.com/Stationeers-IC/ic10) — IC10 emulator and game data library powering this extension
 
 ---

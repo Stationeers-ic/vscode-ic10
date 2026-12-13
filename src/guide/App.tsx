@@ -5,6 +5,7 @@ import { Debugging } from "./sections/Debugging";
 import { Environment } from "./sections/Environment";
 import { Features } from "./sections/Features";
 import { HoverDocs } from "./sections/HoverDocs";
+import { Icx } from "./sections/Icx";
 import { Links } from "./sections/Links";
 import { Navigation } from "./sections/Navigation";
 import { QuickStart } from "./sections/QuickStart";
@@ -25,6 +26,7 @@ export const App: FC<Props> = ({ t }) => (
 
     <QuickStart t={t} />
     <Features t={t} />
+    <Icx t={t} />
     <Navigation t={t} />
     <StatusBar t={t} />
     <WarningsChannel t={t} />

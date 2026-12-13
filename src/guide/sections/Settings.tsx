@@ -79,6 +79,24 @@ export const Settings: FC<Props> = ({ t }) => (
           </td>
           <td>{t("settingAutoOpen")}</td>
         </tr>
+        <tr>
+          <td>
+            <code>icx.compileOnSave</code>
+          </td>
+          <td>
+            <code>true</code>
+          </td>
+          <td>{t("settingIcxCompileOnSave")}</td>
+        </tr>
+        <tr>
+          <td>
+            <code>icx.formatOnSave</code>
+          </td>
+          <td>
+            <code>false</code>
+          </td>
+          <td>{t("settingIcxFormatOnSave")}</td>
+        </tr>
       </tbody>
     </table>
   </>

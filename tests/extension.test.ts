@@ -44,6 +44,12 @@ describe("Package.json", () => {
     expect(pkg.dependencies?.icx).toBe("link:../IcX");
     expect(pkg.contributes?.configuration?.properties?.["icx.compileOnSave"]?.default).toBe(true);
     expect(pkg.contributes?.configuration?.properties?.["icx.formatOnSave"]?.default).toBe(false);
+    expect(pkg.contributes?.snippets).toContainEqual({ language: "icx", path: "./snippets/ic10.json" });
+    expect(pkg.contributes?.snippets).toContainEqual({ language: "icx", path: "./snippets/icx.json" });
+    const debuggerContribution = pkg.contributes?.debuggers?.find((entry: any) => entry.type === "ic10");
+    expect(debuggerContribution?.languages).toEqual(["ic10", "icx"]);
+    expect(pkg.contributes?.breakpoints).toContainEqual({ language: "icx" });
+    expect(debuggerContribution?.configurationAttributes?.launch?.properties?.housing).toBeDefined();
     expect(fs.lstatSync(path.join(ROOT, "node_modules", "icx")).isSymbolicLink()).toBe(true);
     expect(require.resolve("icx/src/lsp/server.ts")).toBe(path.join(ROOT, "..", "IcX", "src", "lsp", "server.ts"));
   });
@@ -53,7 +59,7 @@ describe("Package.json", () => {
     expect(pkg.activationEvents).toContain("onStartupFinished");
     expect(pkg.contributes?.commands).toContainEqual({
       command: "ic10.configureVscodeIcons",
-      title: "IC10: Configure vscode-icons File Icons",
+      title: "%command.configureIcons%",
       icon: "$(file)",
     });
     expect(pkg.contributes?.menus?.commandPalette).toContainEqual({
@@ -132,6 +138,16 @@ describe("Language files", () => {
     assertJsonValid("snippets/ic10.json");
   });
 
+  test("IcX has only high-level snippets and reuses the IC10 snippet file", () => {
+    assertJsonValid("snippets/icx.json");
+    const pkg = loadJson("package.json");
+    const shared = pkg.contributes.snippets.filter((entry: any) => entry.path === "./snippets/ic10.json");
+    expect(shared.map((entry: any) => entry.language)).toEqual(["ic10", "icx"]);
+    const snippets = loadJson("snippets/icx.json");
+    expect(snippets["IcX: If"].body.join("\n")).toContain("${1:condition}");
+    expect(Object.values(snippets).some((snippet: any) => snippet.body.join("\n").includes("for "))).toBe(true);
+  });
+
   test("language/icx.json exists and is valid", () => {
     assertFileExists("language/icx.json");
     assertJsonValid("language/icx.json");
@@ -139,6 +155,13 @@ describe("Language files", () => {
     expect(language.indentationRules.increaseIndentPattern).toBeDefined();
     expect(language.indentationRules.decreaseIndentPattern).toBeDefined();
     expect(language.onEnterRules.length).toBeGreaterThan(0);
+  });
+
+  test("package localizations provide the same English and Russian keys", () => {
+    const en = loadJson("package.nls.json");
+    const ru = loadJson("package.nls.ru.json");
+    expect(Object.keys(ru).sort()).toEqual(Object.keys(en).sort());
+    expect(ru["command.compileIcx"]).toContain("Скомпилировать");
   });
 
   test("biome.json exists and is valid", () => {

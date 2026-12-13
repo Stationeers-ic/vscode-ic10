@@ -74,6 +74,7 @@ describe("IcX extension runtime", () => {
       expect(result.outputs[0].code).toContain("add r0 r0 r14");
 
       const environmentSource = path.join(ROOT, "sampleWorkspace", "main.icx");
+      const environmentText = readFileSync(environmentSource, "utf8");
       const environmentUri = pathToFileURL(environmentSource).toString();
       child.send({
         jsonrpc: "2.0",
@@ -83,19 +84,64 @@ describe("IcX extension runtime", () => {
             uri: environmentUri,
             languageId: "icx",
             version: 1,
-            text: readFileSync(environmentSource, "utf8"),
+            text: environmentText,
           },
         },
       });
       const environmentResult = await request("icx/compile", { textDocument: { uri: environmentUri } });
       expect(environmentResult.diagnostics.filter((diagnostic: any) => diagnostic.severity === 1)).toEqual([]);
+      const environmentLines = environmentText.split(/\r\n|\n|\r/);
+      const memberLine = environmentLines.findIndex((line) => line.trimStart().startsWith("d0."));
+      expect(memberLine).toBeGreaterThanOrEqual(0);
       const properties = await request("textDocument/completion", {
         textDocument: { uri: environmentUri },
-        position: { line: 9, character: 3 },
+        position: { line: memberLine, character: environmentLines[memberLine]!.indexOf("d0.") + 3 },
       });
       expect(properties.some((item: any) => item.label === "Activate" && item.detail.includes("Read | Write"))).toBe(true);
       expect(properties.some((item: any) => item.label === "Setting")).toBe(true);
       expect(properties.some((item: any) => item.label === "Pressure")).toBe(true);
+
+      const featureUri = "file:///node-icx-features.icx";
+      const featureSource = `use alias
+housing Main {
+ remote Storage via d5
+ remote Storage2 via d4
+ var values = [1, 2, 3]
+ var forward = 0
+ var backward = 0
+ for value in values {
+  forward += value
+ }
+ for value in reverse values {
+  backward = backward * 10 + value
+ }
+ Storage.command = forward
+ Storage2.response = backward
+ var copy = Storage2.response
+}
+housing Storage {
+ shared var command = 0
+}
+housing Storage2 {
+ shared var response = 0
+}`;
+      child.send({
+        jsonrpc: "2.0",
+        method: "textDocument/didOpen",
+        params: { textDocument: { uri: featureUri, languageId: "icx", version: 1, text: featureSource } },
+      });
+      const featureResult = await request("icx/compile", { textDocument: { uri: featureUri } });
+      expect(featureResult.diagnostics.filter((diagnostic: any) => diagnostic.severity === 1)).toEqual([]);
+      const main = featureResult.outputs.find((output: any) => output.name === "Main");
+      expect(featureResult.outputs.map((output: any) => output.name)).toEqual(["Main", "Storage", "Storage2"]);
+      expect(main.code).toStartWith("alias Storage d5\nalias Storage2 d4\n");
+      expect(main.code).toContain("poke 0 r14");
+      expect(main.code).toContain("poke 2 r14");
+      expect(main.code).toContain("bge r14 3");
+      expect(main.code).toContain("blt r14 0");
+      expect(main.code).toContain("put Storage 0 r14");
+      expect(main.code).toContain("put Storage2 0 r14");
+      expect(main.code).toMatch(/get r\d+ Storage2 0/);
     } finally {
       child.kill();
     }

@@ -1,0 +1,92 @@
+{
+  "IcX: Use alias": {
+    "prefix": "use-alias",
+    "body": ["use alias"],
+    "description": "Preserve device aliases / Сохранить псевдонимы устройств"
+  },
+  "IcX: Use comments": {
+    "prefix": "use-comment",
+    "body": ["use comment"],
+    "description": "Preserve source comments / Сохранить комментарии исходника"
+  },
+  "IcX: Variable": {
+    "prefix": "var",
+    "body": ["var ${1:name} = ${2:0}"],
+    "description": "Declare a variable / Объявить переменную"
+  },
+  "IcX: Pinned variable": {
+    "prefix": "var-register",
+    "body": ["var ${1:name} in r${2:0} = ${3:0}"],
+    "description": "Pin a variable to a register / Закрепить переменную за регистром"
+  },
+  "IcX: Shared variable": {
+    "prefix": "shared-var",
+    "body": ["shared var ${1:name} = ${2:0}"],
+    "description": "Declare shared housing memory / Объявить общую ячейку housing"
+  },
+  "IcX: Array": {
+    "prefix": "array",
+    "body": ["var ${1:values} = [${2:10}, ${3:20}, ${4:30}]"],
+    "description": "Declare an array in local memory / Объявить массив в локальной памяти"
+  },
+  "IcX: If": {
+    "prefix": "if",
+    "body": ["if ${1:condition} {", "\t$0", "}"],
+    "description": "Conditional block / Условный блок"
+  },
+  "IcX: If else": {
+    "prefix": "if-else",
+    "body": ["if ${1:condition} {", "\t$2", "} else {", "\t$0", "}"],
+    "description": "Conditional with alternative / Условие с альтернативой"
+  },
+  "IcX: If endif": {
+    "prefix": "if-endif",
+    "body": ["if ${1:condition}", "\t$0", "endif"],
+    "description": "Terminator-based conditional / Условие с endif"
+  },
+  "IcX: While": {
+    "prefix": "while",
+    "body": ["while ${1:condition} {", "\t$0", "\tyield", "}"],
+    "description": "Loop with a scheduler yield / Цикл с yield"
+  },
+  "IcX: For": {
+    "prefix": "for",
+    "body": ["for var ${1:i} = ${2:0}; $1 < ${3:10}; $1++ {", "\t$0", "}"],
+    "description": "Counter loop / Цикл со счётчиком"
+  },
+  "IcX: For each": {
+    "prefix": "for-in",
+    "body": ["for ${1:item} in ${2:values} {", "\t$0", "}"],
+    "description": "Iterate over an array / Перебрать массив"
+  },
+  "IcX: Reverse for each": {
+    "prefix": "for-reverse",
+    "body": ["for ${1:item} in reverse ${2:values} {", "\t$0", "}"],
+    "description": "Iterate backwards / Перебрать массив в обратном порядке"
+  },
+  "IcX: Housing": {
+    "prefix": "housing",
+    "body": ["housing ${1:Main} {", "\t$0", "}"],
+    "description": "Create a housing program / Создать программу housing"
+  },
+  "IcX: Remote memory": {
+    "prefix": "remote",
+    "body": ["remote ${1:Storage} via d${2:5}"],
+    "description": "Declare remote housing memory / Объявить удалённую память housing"
+  },
+  "IcX: Read device property": {
+    "prefix": "read-property",
+    "body": ["var ${1:value} = ${2:d0}.${3:Pressure}"],
+    "description": "Read a device LogicType / Прочитать LogicType устройства"
+  },
+  "IcX: Write device property": {
+    "prefix": "write-property",
+    "body": ["${1:d0}.${2:Setting} = ${3:value}"],
+    "description": "Write a device LogicType / Записать LogicType устройства"
+  },
+  "IcX: Device command": {
+    "prefix": "device-command",
+    "body": ["${1:d0}.${2:Activate}(${3:true})"],
+    "description": "Invoke a writable device property / Вызвать записываемое свойство"
+  }
+}

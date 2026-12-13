@@ -1,4 +1,6 @@
 import type { FC } from "react";
+import { badgeExpirations } from "../badges";
+import { GuideBadge } from "../GuideBadge";
 
 type Props = { t: (key: string) => string };
 
@@ -7,6 +9,7 @@ export const HoverDocs: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon"> </span>
       {t("hoverTitle")}
+      <GuideBadge kind="updated" until={badgeExpirations.hover.updated} t={t} />
     </h2>
     <p>{t("hoverDesc")}</p>
     <table>

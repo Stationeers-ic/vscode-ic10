@@ -1,7 +1,7 @@
 {
   "name": "stationeers-ic10",
   "displayName": "Stationeers ic10",
-  "description": "Syntax highlighting, linting, debugging and snippets for Stationeers IC10",
+  "description": "%description%",
   "version": "3.1.4",
   "publisher": "Traineratwot",
   "repository": {
@@ -33,12 +33,12 @@
       }
     ],
     "configuration": {
-      "title": "IC10",
+      "title": "%configuration.title%",
       "properties": {
         "ic10.linting.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable or disable IC10 linting"
+          "description": "%configuration.linting.enabled%"
         },
         "ic10.linting.severity": {
           "type": "string",
@@ -49,7 +49,7 @@
             "information",
             "hint"
           ],
-          "description": "Severity level for IC10 linting diagnostics"
+          "description": "%configuration.linting.severity%"
         },
         "ic10.formatting.indentStyle": {
           "type": "string",
@@ -58,37 +58,37 @@
             "tab",
             "space"
           ],
-          "description": "Indentation style for IC10 formatting"
+          "description": "%configuration.formatting.indentStyle%"
         },
         "ic10.formatting.indentSize": {
           "type": "number",
           "default": 4,
-          "description": "Number of spaces per indentation level (when indentStyle is space)"
+          "description": "%configuration.formatting.indentSize%"
         },
         "ic10.completion.contextAware": {
           "type": "boolean",
           "default": true,
-          "description": "Enable context-aware autocompletion"
+          "description": "%configuration.completion.contextAware%"
         },
         "ic10.debug.stopOnEntry": {
           "type": "boolean",
           "default": true,
-          "description": "Stop at the first line when debugging IC10"
+          "description": "%configuration.debug.stopOnEntry%"
         },
         "ic10.editor.autoOpen": {
           "type": "boolean",
           "default": false,
-          "description": "Automatically open visual editor when .ic.json file is opened"
+          "description": "%configuration.editor.autoOpen%"
         },
         "icx.compileOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "Automatically compile IcX files when they are saved"
+          "description": "%configuration.icx.compileOnSave%"
         },
         "icx.formatOnSave": {
           "type": "boolean",
           "default": false,
-          "description": "Format IcX files before they are saved"
+          "description": "%configuration.icx.formatOnSave%"
         }
       }
     },
@@ -153,14 +153,23 @@
       {
         "language": "ic10",
         "path": "./snippets/ic10.json"
+      },
+      {
+        "language": "icx",
+        "path": "./snippets/ic10.json"
+      },
+      {
+        "language": "icx",
+        "path": "./snippets/icx.json"
       }
     ],
     "debuggers": [
       {
         "type": "ic10",
-        "label": "IC10 Debug",
+        "label": "%debug.label%",
         "languages": [
-          "ic10"
+          "ic10",
+          "icx"
         ],
         "configurationAttributes": {
           "launch": {
@@ -170,31 +179,46 @@
             "properties": {
               "program": {
                 "type": "string",
-                "description": "Path to IC10 file"
+                "description": "%debug.program%"
               },
               "stopOnEntry": {
                 "type": "boolean",
-                "description": "Stop at first line",
+                "description": "%debug.stopOnEntry%",
                 "default": true
               },
               "environment": {
                 "type": "string",
-                "description": "Path to IC10 environment file (.ic.json). Default: same directory as program with .ic.json extension",
+                "description": "%debug.environment%",
                 "default": "${fileDirname}/${fileBasenameNoExtension}.ic.json"
+              },
+              "housing": {
+                "type": "string",
+                "description": "%debug.housing%"
               }
             }
           }
         },
         "configurationSnippets": [
           {
-            "label": "IC10: Launch",
-            "description": "Launch IC10 debugger",
+            "label": "%debug.launch.label%",
+            "description": "%debug.launch.description%",
             "body": {
               "type": "ic10",
               "request": "launch",
               "program": "${file}",
               "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
               "name": "Debug IC10"
+            }
+          },
+          {
+            "label": "%debug.icxLaunch.label%",
+            "description": "%debug.icxLaunch.description%",
+            "body": {
+              "type": "ic10",
+              "request": "launch",
+              "program": "${file}",
+              "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
+              "name": "Debug IcX"
             }
           }
         ],
@@ -206,62 +230,65 @@
     "breakpoints": [
       {
         "language": "ic10"
+      },
+      {
+        "language": "icx"
       }
     ],
     "commands": [
       {
         "command": "ic10.validate",
-        "title": "Validate IC10 File"
+        "title": "%command.validate%"
       },
       {
         "command": "ic10.generateEnvironment",
-        "title": "Generate IC10 Environment",
+        "title": "%command.generateEnvironment%",
         "icon": "$(file-add)"
       },
       {
         "command": "ic10.validateAll",
-        "title": "IC10: Validate All Files"
+        "title": "%command.validateAll%"
       },
       {
         "command": "ic10.toggleLinting",
-        "title": "IC10: Toggle Linting"
+        "title": "%command.toggleLinting%"
       },
       {
         "command": "ic10.showGuide",
-        "title": "IC10: Show Guide"
+        "title": "%command.showGuide%"
       },
       {
         "command": "ic10.configureVscodeIcons",
-        "title": "IC10: Configure vscode-icons File Icons",
+        "title": "%command.configureIcons%",
         "icon": "$(file)"
       },
       {
         "command": "ic10.openEditor",
-        "title": "Open Visual Editor",
+        "title": "%command.openEditor%",
         "icon": "$(edit)"
       },
       {
         "command": "ic10.saveEnvironment",
-        "title": "Save Environment"
+        "title": "%command.saveEnvironment%"
       },
       {
         "command": "ic10.openWithBuiltInEditor",
-        "title": "Open as JSON",
+        "title": "%command.openJson%",
         "icon": "$(json)"
       },
       {
         "command": "ic10.openWithVisualEditor",
-        "title": "Open Visual Editor",
+        "title": "%command.openVisual%",
         "icon": "$(edit)"
       },
       {
         "command": "ic10.debugEnvironment",
-        "title": "Debug IC10 Environment",
+        "title": "%command.debugEnvironment%",
         "icon": "$(debug-start)"
       },
       {
         "command": "icx.compile",
-        "title": "IcX: Compile Active File",
+        "title": "%command.compileIcx%",
         "icon": "$(play)"
       }
     ],

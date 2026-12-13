@@ -1,0 +1,56 @@
+import * as path from "node:path";
+import {
+  compile,
+  type GeneratedOutput,
+  type Diagnostic as IcxCompilerDiagnostic,
+  loadIcxEnvironmentForFile,
+} from "icx/src/index";
+import * as vscode from "vscode";
+import { getIcxManifestPath, getIcxOutputPath } from "./output";
+
+export interface IcxCompiledOutput extends GeneratedOutput {
+  path: string;
+}
+
+export interface IcxDocumentCompilation {
+  sourcePath: string;
+  manifestPath: string;
+  diagnostics: IcxCompilerDiagnostic[];
+  outputs: IcxCompiledOutput[];
+}
+
+export async function compileIcxDocument(
+  document: Pick<vscode.TextDocument, "uri" | "getText">,
+  locale: string,
+): Promise<IcxDocumentCompilation> {
+  const sourcePath = document.uri.fsPath;
+  const environment = loadIcxEnvironmentForFile(sourcePath);
+  const sourceName = path.basename(sourcePath, path.extname(sourcePath));
+  const result = await compile(document.getText(), { environment, sourceName, locale });
+  const manifestPath = getIcxManifestPath(sourcePath);
+  if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    return { sourcePath, manifestPath, diagnostics: result.diagnostics, outputs: [] };
+  }
+
+  const outputs = result.outputs.map((output) => ({
+    ...output,
+    path: getIcxOutputPath(sourcePath, output.fileName),
+  }));
+  const encoder = new TextEncoder();
+  for (const output of outputs) {
+    await vscode.workspace.fs.writeFile(vscode.Uri.file(output.path), encoder.encode(`${output.code}\n`));
+  }
+  const manifest = {
+    source: path.basename(sourcePath),
+    outputs: outputs.map((output) => ({
+      name: output.name,
+      file: output.fileName,
+      sourceMap: output.sourceMap,
+    })),
+  };
+  await vscode.workspace.fs.writeFile(
+    vscode.Uri.file(manifestPath),
+    encoder.encode(`${JSON.stringify(manifest, null, 2)}\n`),
+  );
+  return { sourcePath, manifestPath, diagnostics: result.diagnostics, outputs };
+}

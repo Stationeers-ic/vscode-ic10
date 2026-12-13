@@ -1,4 +1,7 @@
 move sp 4
+# Two-chip shared-memory example.
+# Run the "Debug shared memory (2 chips)" launch configuration.
+# Main.d5 is connected to Storage in shared-memory.ic.json.
 move r14 0
 poke 0 r14
 move r14 0
@@ -7,6 +10,7 @@ move r14 0
 poke 2 r14
 move r14 0
 poke 3 r14
+# Other chips may safely access the shared cells now.
 move r14 1
 poke 0 r14
 __icx_Storage_while_start_0:
@@ -16,10 +20,12 @@ bne r14 r15 __icx_Storage_while_end_1
 yield
 j __icx_Storage_while_start_0
 __icx_Storage_while_end_1:
+# Read Main's command locally and publish a response.
 get r14 db 1
 move r15 2
 add r14 r14 r15
 poke 2 r14
+# Wait for Main to acknowledge the response.
 __icx_Storage_while_start_2:
 get r14 db 3
 move r15 0
@@ -27,3 +33,5 @@ bne r14 r15 __icx_Storage_while_end_3
 yield
 j __icx_Storage_while_start_2
 __icx_Storage_while_end_3:
+# Final memory: ready = 1, command = 20,
+# response = 22, receivedByMain = 22.

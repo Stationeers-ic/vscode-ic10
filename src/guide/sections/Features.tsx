@@ -29,6 +29,10 @@ export const Features: FC<Props> = ({ t }) => (
         <p>{t("featureDebuggerDesc")}</p>
       </div>
       <div className="card" style={{ gridColumn: "1 / -1" }}>
+        <h3>{t("featureIcx")}</h3>
+        <p>{t("featureIcxDesc")}</p>
+      </div>
+      <div className="card" style={{ gridColumn: "1 / -1" }}>
         <h3>{t("featureVisualEditor")}</h3>
         <p>{t("featureVisualEditorDesc")}</p>
       </div>

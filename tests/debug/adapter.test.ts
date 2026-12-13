@@ -1,4 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
+import * as os from "node:os";
 import * as path from "node:path";
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugAdapter } from "../../src/debug/adapter";
@@ -75,6 +76,12 @@ class TestAdapter extends IC10DebugAdapter {
   evaluate(expression: string, context: "hover" | "watch" | "repl" = "hover"): any {
     const response = makeResponse("evaluate");
     this.evaluateRequest(response, { expression, context } as DebugProtocol.EvaluateArguments);
+    return response;
+  }
+
+  stack(): any {
+    const response = makeResponse("stackTrace");
+    this.stackTraceRequest(response, { threadId: 1 });
     return response;
   }
 
@@ -239,5 +246,21 @@ describe("IC10DebugAdapter variables and hovers", () => {
     expect(hover.body.result).toContain("**add**");
     expect(hover.body.result).toContain("```ic10");
     expect(hover.body.type).toBe("markdown");
+  });
+
+  test("returns an IcX stack frame with its mapped line and column", () => {
+    const sourcePath = path.join(os.tmpdir(), "source.icx");
+    const adapter = new TestAdapter(makeSession({
+      getCurrentLocation: () => ({ path: sourcePath, line: 12, column: 3 }),
+      getChipPrefab: () => "StructureCircuitHousingCompact",
+    }));
+
+    const stack = adapter.stack();
+
+    expect(stack.body.stackFrames[0]).toMatchObject({
+      line: 12,
+      column: 3,
+      source: { path: sourcePath },
+    });
   });
 });

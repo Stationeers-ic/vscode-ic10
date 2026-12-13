@@ -13,6 +13,7 @@ import { activateDebug } from "./debug/provider";
 import { autoOpenGuard } from "./editor/auto-open";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
 import { maybeShowGuideOnInstall, showGuide } from "./guide";
+import { setExtensionLocale } from "./i18n";
 import { activateVscodeIconsIntegration } from "./icons/vscode-icons";
 import { activateIcx, deactivateIcx } from "./icx/client";
 
@@ -60,6 +61,7 @@ function generateEnvironmentTemplate(icFilePath: string): object {
 
 // Extension activation entry point
 export function activate(context: vscode.ExtensionContext) {
+  setExtensionLocale(vscode.env.language);
   // Path to compiled language server
   const serverModule = context.asAbsolutePath(path.join("out", "lsp", "server.js"));
 

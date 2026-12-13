@@ -5,6 +5,8 @@ import * as path from "node:path";
 
 let activeFile: string | undefined;
 let activeCustomFile: string | undefined;
+let activeDocuments: any[] = [];
+let vscodeLanguage = "en";
 const errorMessages: string[] = [];
 const debugLaunches: Array<{ folder: unknown; config: any }> = [];
 
@@ -17,6 +19,11 @@ class TabInputCustom {
 
 mock.module("vscode", () => ({
   TabInputCustom,
+  env: {
+    get language() {
+      return vscodeLanguage;
+    },
+  },
   window: {
     get activeTextEditor() {
       return activeFile ? { document: { uri: { fsPath: activeFile } } } : undefined;
@@ -39,6 +46,21 @@ mock.module("vscode", () => ({
     file: (fsPath: string) => ({ fsPath }),
   },
   workspace: {
+    get textDocuments() {
+      return activeDocuments;
+    },
+    openTextDocument: mock(async (uri: { fsPath: string }) => {
+      const existing = activeDocuments.find((document) => document.uri.fsPath === uri.fsPath);
+      if (existing) return existing;
+      const document = makeDocument(uri.fsPath, fs.readFileSync(uri.fsPath, "utf8"));
+      activeDocuments.push(document);
+      return document;
+    }),
+    fs: {
+      writeFile: mock(async (uri: { fsPath: string }, content: Uint8Array) => {
+        fs.writeFileSync(uri.fsPath, Buffer.from(content));
+      }),
+    },
     getConfiguration: () => ({ get: (_key: string, defaultValue: unknown) => defaultValue }),
     getWorkspaceFolder: (uri: unknown) => ({ uri }),
   },
@@ -56,12 +78,43 @@ const temporaryDirectories: string[] = [];
 afterEach(() => {
   activeFile = undefined;
   activeCustomFile = undefined;
+  activeDocuments = [];
+  vscodeLanguage = "en";
   errorMessages.length = 0;
   debugLaunches.length = 0;
   while (temporaryDirectories.length > 0) {
     fs.rmSync(temporaryDirectories.pop()!, { recursive: true, force: true });
   }
 });
+
+function makeDocument(filePath: string, text: string) {
+  return {
+    uri: { fsPath: filePath },
+    getText: () => text,
+    positionAt: (offset: number) => {
+      const before = text.slice(0, offset);
+      const lines = before.split(/\r\n|\n|\r/);
+      return { line: lines.length - 1, character: lines.at(-1)?.length ?? 0 };
+    },
+  };
+}
+
+function makeIcxWorkspace(source: string) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "icx-debug-provider-"));
+  temporaryDirectories.push(directory);
+  const program = path.join(directory, "test.icx");
+  const environment = path.join(directory, "test.ic.json");
+  fs.writeFileSync(program, source);
+  fs.writeFileSync(environment, JSON.stringify({
+    version: 1,
+    chips: [{ id: 1, file: "test.ic10" }],
+    devices: [{ id: 1, PrefabName: "StructureCircuitHousingCompact", chip: 1 }],
+    networks: [],
+  }));
+  activeFile = program;
+  activeDocuments = [makeDocument(program, source)];
+  return { directory, program, environment };
+}
 
 function makeWorkspace(extension: ".ic" | ".ic10") {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ic10-debug-provider-"));
@@ -156,7 +209,54 @@ describe("IC10DebugProvider", () => {
     const config = await provider.resolveDebugConfiguration(undefined, {});
 
     expect(config).toBeUndefined();
-    expect(errorMessages).toEqual(["No IC10 file specified"]);
+    expect(errorMessages).toEqual(["No IC10 or IcX file specified"]);
+  });
+
+  test("compiles the active IcX buffer and launches generated IC10 with its source map", async () => {
+    const { directory, program, environment } = makeIcxWorkspace("var value = 1");
+    activeDocuments = [makeDocument(program, "var value = 2")];
+    const provider = new IC10DebugProvider();
+
+    const config = await provider.resolveDebugConfiguration(undefined, {});
+
+    expect(config).toMatchObject({
+      program: path.join(directory, "test.ic10"),
+      environment,
+      icxSource: program,
+      icxManifest: path.join(directory, "test.m.json"),
+      icxHousing: "test",
+    });
+    expect(fs.readFileSync(config!.program, "utf8")).toContain("move r0 2");
+    expect(JSON.parse(fs.readFileSync(config!.icxManifest, "utf8")).outputs[0].sourceMap.length).toBeGreaterThan(0);
+    expect(errorMessages).toEqual([]);
+  });
+
+  test("does not launch IcX with compile errors and reports their source position", async () => {
+    makeIcxWorkspace("var value = pow(2)");
+    const provider = new IC10DebugProvider();
+
+    const config = await provider.resolveDebugConfiguration(undefined, {});
+
+    expect(config).toBeUndefined();
+    expect(errorMessages[0]).toContain("test.icx:1:13 ICX226");
+    expect(errorMessages[0]).toContain("pow expects 2 argument(s), got 1");
+  });
+
+  test("reports IcX compile errors in Russian", async () => {
+    vscodeLanguage = "ru-RU";
+    makeIcxWorkspace("var value = pow(2)");
+    const provider = new IC10DebugProvider();
+
+    expect(await provider.resolveDebugConfiguration(undefined, {})).toBeUndefined();
+    expect(errorMessages[0]).toContain("pow ожидает аргументов: 2, получено: 1");
+  });
+
+  test("reports an unknown IcX housing with available names", async () => {
+    makeIcxWorkspace("housing Main {\n yield\n}\nhousing Storage {\n yield\n}");
+    const provider = new IC10DebugProvider();
+
+    expect(await provider.resolveDebugConfiguration(undefined, { housing: "Missing" })).toBeUndefined();
+    expect(errorMessages[0]).toBe('Unknown IcX housing "Missing". Available: Main, Storage');
   });
 });
 

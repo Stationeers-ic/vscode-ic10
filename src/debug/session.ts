@@ -3,8 +3,28 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
+import type { SourceMapEntry } from "icx/src/index";
+import { t } from "../i18n";
 import { ensureI18nInitialized } from "../lsp/helpers";
 import { getNetworksForChip } from "./network";
+
+export interface IcxDebugSource {
+  sourcePath: string;
+  manifestPath: string;
+  housing: string;
+}
+
+interface ChipSourceMap {
+  sourcePath: string;
+  entries: SourceMapEntry[];
+  source: string;
+}
+
+export interface SourceLocation {
+  path: string;
+  line: number;
+  column: number;
+}
 
 export class IC10DebugSession {
   private builder: Builer | null = null;
@@ -12,8 +32,8 @@ export class IC10DebugSession {
   private sourceLines: string[] = [];
   private execToSource: number[] = [];
   private sourceToExec: number[] = [];
-  private breakpoints = new Set<number>();
-  private conditionalBreakpoints = new Map<number, string>();
+  private breakpoints = new Map<number, Map<number, string | undefined>>();
+  private chipSourceMaps = new Map<number, ChipSourceMap>();
   private finished = false;
   private seenErrorIds = new Set<number>();
   private lastEnv: EnvSchema | null = null;
@@ -29,19 +49,25 @@ export class IC10DebugSession {
     programPath: string,
     envPath: string,
     workspaceChipFiles: string[] = [],
+    icxSource?: IcxDebugSource,
+    locale = "en",
   ): Promise<{ errors: string[]; env: EnvSchema | null }> {
     this.finished = false;
     this.seenErrorIds.clear();
-    await this.ensureI18nReady();
+    this.chipSourceMaps.clear();
+    this.chipFiles.clear();
+    this.chipPrefabs.clear();
+    this.breakpoints.clear();
+    await this.ensureI18nReady(locale);
 
     // Check if env file exists
     if (!fs.existsSync(envPath)) {
       const programName = path.basename(programPath);
       return {
         errors: [
-          `Environment file not found for "${programName}".`,
-          `Expected: ${path.basename(envPath)}`,
-          `Create an environment file using the "IC10: Generate Environment" command.`,
+          t("environmentNotFound", { program: programName }),
+          t("environmentExpected", { file: path.basename(envPath) }),
+          t("environmentCreate"),
         ],
         env: null,
       };
@@ -69,9 +95,9 @@ export class IC10DebugSession {
           if (matches.length > 1) {
             return {
               errors: [
-                `Chip file "${chipConfig.file}" for chip ${chipConfig.id} is ambiguous in the workspace.`,
-                `Matches: ${matches.map((file) => path.relative(envDir, file)).join(", ")}`,
-                "Select the exact file in the visual editor's Assigned chip dropdown.",
+                t("ambiguousChip", { file: chipConfig.file, id: chipConfig.id }),
+                t("ambiguousMatches", { matches: matches.map((file) => path.relative(envDir, file)).join(", ") }),
+                t("selectExactChip"),
               ],
               env: null,
             };
@@ -81,6 +107,7 @@ export class IC10DebugSession {
         if (fs.existsSync(chipFilePath)) {
           const code = fs.readFileSync(chipFilePath, "utf-8");
           this.chipFiles.set(chipConfig.id, chipFilePath);
+          if (icxSource) this.loadChipSourceMap(chipConfig.id, chipFilePath, icxSource);
 
           // Validate main chip code
           if (chipConfig.id === this.mainChipId) {
@@ -104,8 +131,8 @@ export class IC10DebugSession {
         } else {
           return {
             errors: [
-              `Chip file not found for chip ${chipConfig.id}: ${chipFilePath}`,
-              `Check the "file" path in ${path.basename(envPath)}. Paths are relative to the environment file.`,
+              t("chipNotFound", { id: chipConfig.id, file: chipFilePath }),
+              t("checkChipPath", { file: path.basename(envPath) }),
             ],
             env: null,
           };
@@ -123,7 +150,7 @@ export class IC10DebugSession {
 
     const initOk = await this.builder.init();
     if (!initOk) {
-      return { errors: ["Environment initialization failed"], env: null };
+      return { errors: [t("environmentInitFailed")], env: null };
     }
 
     // Collect all runners (already initialized by builder.init())
@@ -135,16 +162,13 @@ export class IC10DebugSession {
     }
 
     if (this.chipConfigs.length === 0) {
-      return { errors: [`No chips configured in ${path.basename(envPath)}`], env: null };
+      return { errors: [t("noChips", { file: path.basename(envPath) })], env: null };
     }
 
     const mainRunner = this.getRunnerForChip(this.mainChipId);
     if (!mainRunner) {
       return {
-        errors: [
-          `Chip ${this.mainChipId} is not assigned to a device with IC10 support.`,
-          `Assign the chip in ${path.basename(envPath)} before starting the debugger.`,
-        ],
+        errors: [t("chipNotAssigned", { id: this.mainChipId }), t("assignChip", { file: path.basename(envPath) })],
         env: null,
       };
     }
@@ -162,6 +186,23 @@ export class IC10DebugSession {
     this.lastEnv = this.builder.toData(true);
 
     return { errors: [], env: this.lastEnv };
+  }
+
+  private loadChipSourceMap(chipId: number, chipFilePath: string, debugSource: IcxDebugSource): void {
+    const manifest = JSON.parse(fs.readFileSync(debugSource.manifestPath, "utf-8")) as {
+      outputs: Array<{ name: string; file: string; sourceMap: SourceMapEntry[] }>;
+    };
+    const output =
+      manifest.outputs.find(
+        (candidate) =>
+          path.normalize(path.resolve(path.dirname(chipFilePath), candidate.file)) === path.normalize(chipFilePath),
+      ) ?? manifest.outputs.find((candidate) => candidate.name === debugSource.housing && chipId === this.mainChipId);
+    if (!output) return;
+    this.chipSourceMaps.set(chipId, {
+      sourcePath: debugSource.sourcePath,
+      entries: output.sourceMap,
+      source: fs.readFileSync(debugSource.sourcePath, "utf-8"),
+    });
   }
 
   private findWorkspaceChipFile(fileName: string, workspaceChipFiles: string[]): string[] {
@@ -257,6 +298,7 @@ export class IC10DebugSession {
     reason: "breakpoint" | "pause" | null;
     env: EnvSchema;
     errors: string[];
+    chipId?: number;
   } | null> {
     if (this.finished || this.runners.length === 0) return null;
 
@@ -276,15 +318,21 @@ export class IC10DebugSession {
       if (!result) break;
       steps++;
 
-      // Check if ANY chip hit a breakpoint
       for (const runner of this.runners) {
+        const chipId = runner.realContext.housing?.chip?.id ?? 0;
         const execIdx = runner.context.getNextLineIndex();
-        const sourceIdx = this.execToSource[execIdx] ?? -1;
-        if (sourceIdx >= 0 && this.breakpoints.has(sourceIdx + 1)) {
-          const condition = this.conditionalBreakpoints.get(sourceIdx + 1);
-          if (!condition || this.evaluateCondition(condition)) {
-            return { line: result.line, stopped: true, reason: "breakpoint", env: result.env, errors: result.errors };
-          }
+        const chipBreakpoints = this.breakpoints.get(chipId);
+        if (!chipBreakpoints?.has(execIdx)) continue;
+        const condition = chipBreakpoints.get(execIdx);
+        if (!condition || this.evaluateCondition(condition)) {
+          return {
+            line: this.getCurrentLine(chipId),
+            stopped: true,
+            reason: "breakpoint",
+            env: result.env,
+            errors: result.errors,
+            chipId,
+          };
         }
       }
 
@@ -319,22 +367,24 @@ export class IC10DebugSession {
     return errors;
   }
 
-  // Get current line number (1-based)
   getCurrentLine(chipId?: number): number {
-    const targetId = chipId ?? this.mainChipId;
-    const runner = this.getRunnerForChip(targetId);
-    if (!runner) return 1;
+    return this.getCurrentLocation(chipId).line;
+  }
 
+  getCurrentLocation(chipId = this.mainChipId): SourceLocation {
+    const runner = this.getRunnerForChip(chipId);
+    const fallbackPath = this.chipSourceMaps.get(chipId)?.sourcePath ?? this.chipFiles.get(chipId) ?? "";
+    if (!runner) return { path: fallbackPath, line: 1, column: 1 };
     const execIdx = runner.context.getNextLineIndex();
-
-    // For main chip, use execToSource mapping
-    if (targetId === this.mainChipId) {
-      const sourceIdx = this.execToSource[execIdx] ?? 0;
-      return sourceIdx + 1;
-    }
-
-    // For other chips, return exec index + 1 (they don't have source mapping)
-    return execIdx + 1;
+    const outputLine = runner.lines[execIdx]?.position ?? this.execToSource[execIdx] ?? 0;
+    const sourceMap = this.chipSourceMaps.get(chipId);
+    if (!sourceMap) return { path: fallbackPath, line: outputLine + 1, column: 1 };
+    const entry = sourceMap.entries[outputLine] ?? sourceMap.entries[0];
+    const offset = Math.max(0, Math.min(entry?.sourceStart ?? 0, sourceMap.source.length));
+    const before = sourceMap.source.slice(0, offset);
+    const line = before.split(/\r\n|\n|\r/).length;
+    const lastBreak = Math.max(before.lastIndexOf("\n"), before.lastIndexOf("\r"));
+    return { path: sourceMap.sourcePath, line, column: offset - lastBreak };
   }
 
   // Get register values for a specific chip (defaults to main chip)
@@ -499,17 +549,55 @@ export class IC10DebugSession {
     return result;
   }
 
-  // Breakpoint management
-  setBreakpoint(line: number, condition?: string): void {
-    this.breakpoints.add(line);
-    if (condition) {
-      this.conditionalBreakpoints.set(line, condition);
-    }
+  setBreakpoints(
+    sourcePath: string,
+    breakpoints: Array<{ line: number; condition?: string }>,
+  ): Array<{ verified: boolean; line: number }> {
+    this.removeAllBreakpoints();
+    return breakpoints.map((breakpoint) => {
+      let verified = false;
+      for (const runner of this.runners) {
+        const chipId = runner.realContext.housing?.chip?.id ?? 0;
+        const execIdx = this.sourceLineToExec(chipId, sourcePath, breakpoint.line);
+        if (execIdx === undefined) continue;
+        let chipBreakpoints = this.breakpoints.get(chipId);
+        if (!chipBreakpoints) {
+          chipBreakpoints = new Map<number, string | undefined>();
+          this.breakpoints.set(chipId, chipBreakpoints);
+        }
+        chipBreakpoints.set(execIdx, breakpoint.condition);
+        verified = true;
+      }
+      return { verified, line: breakpoint.line };
+    });
   }
 
   removeAllBreakpoints(): void {
     this.breakpoints.clear();
-    this.conditionalBreakpoints.clear();
+  }
+
+  private sourceLineToExec(chipId: number, sourcePath: string, line: number): number | undefined {
+    const runner = this.getRunnerForChip(chipId);
+    if (!runner) return undefined;
+    const sourceMap = this.chipSourceMaps.get(chipId);
+    if (!sourceMap) {
+      if (path.normalize(this.chipFiles.get(chipId) ?? "") !== path.normalize(sourcePath)) return undefined;
+      const execIdx = runner.lines.findIndex((candidate) => candidate.position === line - 1);
+      return execIdx >= 0 ? execIdx : undefined;
+    }
+    if (path.normalize(sourceMap.sourcePath) !== path.normalize(sourcePath)) return undefined;
+    for (const entry of sourceMap.entries) {
+      const startLine = this.offsetToLine(sourceMap.source, entry.sourceStart);
+      const endLine = this.offsetToLine(sourceMap.source, entry.sourceEnd);
+      if (line < startLine + 1 || line > endLine + 1) continue;
+      const execIdx = runner.lines.findIndex((candidate) => candidate.position === entry.outputLine);
+      if (execIdx >= 0) return execIdx;
+    }
+    return undefined;
+  }
+
+  private offsetToLine(source: string, offset: number): number {
+    return source.slice(0, Math.max(0, Math.min(offset, source.length))).split(/\r\n|\n|\r/).length - 1;
   }
 
   // Evaluate a conditional breakpoint expression
@@ -587,7 +675,7 @@ export class IC10DebugSession {
     return this.finished;
   }
 
-  private async ensureI18nReady(): Promise<void> {
-    await ensureI18nInitialized("en");
+  private async ensureI18nReady(locale: string): Promise<void> {
+    await ensureI18nInitialized(locale.toLowerCase().startsWith("ru") ? "ru" : "en");
   }
 }

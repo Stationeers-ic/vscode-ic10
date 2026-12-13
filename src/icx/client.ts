@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { compile, formatIcx, type Diagnostic as IcxCompilerDiagnostic, loadIcxEnvironmentForFile } from "icx/src/index";
+import { formatIcx, type Diagnostic as IcxCompilerDiagnostic } from "icx/src/index";
 import * as vscode from "vscode";
 import {
   LanguageClient,
@@ -7,7 +7,8 @@ import {
   type ServerOptions,
   TransportKind,
 } from "vscode-languageclient/node";
-import { getIcxManifestPath, getIcxOutputPath } from "./output";
+import { t } from "../i18n";
+import { compileIcxDocument } from "./compiler";
 
 let client: LanguageClient | undefined;
 let outputChannel: vscode.OutputChannel | undefined;
@@ -20,6 +21,7 @@ export function activateIcx(context: vscode.ExtensionContext): void {
   };
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "icx" }],
+    initializationOptions: { locale: vscode.env.language },
     synchronize: {
       fileEvents: [
         vscode.workspace.createFileSystemWatcher("**/*.icx"),
@@ -74,52 +76,28 @@ export async function deactivateIcx(): Promise<void> {
 async function compileActiveDocument(): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (editor?.document.languageId !== "icx" || editor.document.uri.scheme !== "file") {
-    void vscode.window.showWarningMessage("Open an .icx file to compile");
+    void vscode.window.showWarningMessage(t("openIcx"));
     return;
   }
   await compileDocument(editor.document, true);
 }
 
 async function compileDocument(document: vscode.TextDocument, interactive: boolean): Promise<void> {
-  const environment = loadIcxEnvironmentForFile(document.uri.fsPath);
-  const sourceName = path.basename(document.uri.fsPath, path.extname(document.uri.fsPath));
-  const result = await compile(document.getText(), { environment, sourceName });
+  const result = await compileIcxDocument(document, vscode.env.language);
   logDiagnostics(document, result.diagnostics);
   if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     if (interactive) {
       outputChannel?.show(true);
-      void vscode.window.showErrorMessage("IcX compilation failed. See the IcX output for details.");
+      void vscode.window.showErrorMessage(t("compileFailed"));
     }
     return;
   }
 
-  const outputDirectory = path.dirname(document.uri.fsPath);
-  const encoder = new TextEncoder();
-  for (const output of result.outputs) {
-    const target = vscode.Uri.file(getIcxOutputPath(document.uri.fsPath, output.fileName));
-    await vscode.workspace.fs.writeFile(target, encoder.encode(`${output.code}\n`));
-  }
-  const manifest = {
-    source: path.basename(document.uri.fsPath),
-    outputs: result.outputs.map((output) => ({
-      name: output.name,
-      file: output.fileName,
-      sourceMap: output.sourceMap,
-    })),
-  };
-  await vscode.workspace.fs.writeFile(
-    vscode.Uri.file(getIcxManifestPath(document.uri.fsPath)),
-    encoder.encode(`${JSON.stringify(manifest, null, 2)}\n`),
-  );
-
   if (interactive) {
     const first = result.outputs[0];
-    if (first) {
-      const target = vscode.Uri.file(getIcxOutputPath(document.uri.fsPath, first.fileName));
-      await vscode.window.showTextDocument(target, { preview: true });
-    }
+    if (first) await vscode.window.showTextDocument(vscode.Uri.file(first.path), { preview: true });
     void vscode.window.showInformationMessage(
-      `IcX: generated ${result.outputs.length} IC10 file(s) in ${outputDirectory}`,
+      t("generated", { count: result.outputs.length, directory: path.dirname(document.uri.fsPath) }),
     );
   }
 }

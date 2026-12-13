@@ -1,0 +1,29 @@
+move sp 4
+move r14 0
+poke 0 r14
+move r14 0
+poke 1 r14
+move r14 0
+poke 2 r14
+move r14 0
+poke 3 r14
+move r14 1
+poke 0 r14
+__icx_Storage_while_start_0:
+get r14 db 1
+move r15 0
+bne r14 r15 __icx_Storage_while_end_1
+yield
+j __icx_Storage_while_start_0
+__icx_Storage_while_end_1:
+get r14 db 1
+move r15 2
+add r14 r14 r15
+poke 2 r14
+__icx_Storage_while_start_2:
+get r14 db 3
+move r15 0
+bne r14 r15 __icx_Storage_while_end_3
+yield
+j __icx_Storage_while_start_2
+__icx_Storage_while_end_3:

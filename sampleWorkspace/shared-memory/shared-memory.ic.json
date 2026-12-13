@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "Main.ic10"
+    },
+    {
+      "id": 2,
+      "file": "Storage.ic10"
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousing",
+      "name": "Main",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "shared-data"
+        }
+      ],
+      "chip": 1,
+      "pins": [
+        {
+          "pin": "d5",
+          "device": 2
+        }
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureCircuitHousing",
+      "name": "Storage",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "shared-data"
+        }
+      ],
+      "chip": 2,
+      "slots": [
+        {
+          "index": 0,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "id": "shared-data",
+      "type": "data"
+    }
+  ]
+}

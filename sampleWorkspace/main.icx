@@ -1,6 +1,7 @@
 var a = 0
 alias furnace d0
 
+
 if a == d0.Pressure
    a = 1
 endif

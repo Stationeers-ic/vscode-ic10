@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="32" height="32" viewBox="0 0 32 32">
   <title>IC10 environment file</title>
-  <path fill="#059669" d="M6 2h13l7 7v21H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/>
-  <path fill="#065f46" d="M19 2v5a2 2 0 0 0 2 2h5Z"/>
-  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14 12h-2a2 2 0 0 0-2 2v2a2 2 0 0 1-2 2 2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h2m4-12h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0-2 2v2a2 2 0 0 1-2 2h-2"/>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M6 2 L19 2 L26 9 L26 30 L6 30 C4.895 30 4 29.105 4 28 L4 4 C4 2.895 4.895 2 6 2 Z" fill="#059669"/>
+    <path d="M19 2 L19 7 C19 8.105 19.895 9 21 9 L26 9 Z" fill="#065f46"/>
+    <path d="M13 12.018 L11 12.018 C9.895 12.018 9 12.914 9 14.018 L9 16.018 C9 17.123 8.105 18.018 7 18.018 C8.105 18.018 9 18.914 9 20.018 L9 22.018 C9 23.123 9.895 24.018 11 24.018 L13 24.018 M17 12.018 L19 12.018 C20.105 12.018 21 12.914 21 14.018 L21 16.018 C21 17.123 21.895 18.018 23 18.018 C21.895 18.018 21 18.914 21 20.018 L21 22.018 C21 23.123 20.105 24.018 19 24.018 L17 24.018" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

@@ -1,0 +1,27 @@
+move r0 0
+alias furnace d0
+move r14 r0
+l r15 d0 Pressure
+bne r14 r15 __icx_main_else_0
+move r0 1
+__icx_main_else_0:
+l r1 d0 Pressure
+move r14 10
+mul r1 r1 r14
+move r14 2
+add r1 r1 r14
+s d0 Activate 1
+move r14 r1
+s d0 Setting r14
+__icx_main_while_start_2:
+move r14 r0
+move r15 10
+bge r14 r15 __icx_main_while_end_3
+move r14 1
+add r0 r0 r14
+move r14 r1
+move r15 r0
+add r14 r14 r15
+s d0 Setting r14
+j __icx_main_while_start_2
+__icx_main_while_end_3:

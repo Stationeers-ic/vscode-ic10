@@ -2,8 +2,8 @@
   "source": "main.icx",
   "outputs": [
     {
-      "name": "Main",
-      "file": "Main.ic10",
+      "name": "main",
+      "file": "main.ic10",
       "sourceMap": [
         {
           "outputLine": 0,
@@ -17,128 +17,128 @@
         },
         {
           "outputLine": 2,
-          "sourceStart": 31,
-          "sourceEnd": 32
+          "sourceStart": 32,
+          "sourceEnd": 33
         },
         {
           "outputLine": 3,
-          "sourceStart": 36,
-          "sourceEnd": 47
+          "sourceStart": 37,
+          "sourceEnd": 48
         },
         {
           "outputLine": 4,
-          "sourceStart": 31,
-          "sourceEnd": 47
+          "sourceStart": 32,
+          "sourceEnd": 48
         },
         {
           "outputLine": 5,
-          "sourceStart": 55,
-          "sourceEnd": 56
+          "sourceStart": 56,
+          "sourceEnd": 57
         },
         {
           "outputLine": 6,
-          "sourceStart": 28,
-          "sourceEnd": 62
+          "sourceStart": 29,
+          "sourceEnd": 63
         },
         {
           "outputLine": 7,
-          "sourceStart": 77,
-          "sourceEnd": 88
+          "sourceStart": 78,
+          "sourceEnd": 89
         },
         {
           "outputLine": 8,
-          "sourceStart": 91,
-          "sourceEnd": 93
+          "sourceStart": 92,
+          "sourceEnd": 94
         },
         {
           "outputLine": 9,
-          "sourceStart": 77,
-          "sourceEnd": 93
+          "sourceStart": 78,
+          "sourceEnd": 94
         },
         {
           "outputLine": 10,
-          "sourceStart": 96,
-          "sourceEnd": 97
+          "sourceStart": 97,
+          "sourceEnd": 98
         },
         {
           "outputLine": 11,
-          "sourceStart": 77,
-          "sourceEnd": 97
+          "sourceStart": 78,
+          "sourceEnd": 98
         },
         {
           "outputLine": 12,
-          "sourceStart": 98,
-          "sourceEnd": 111
+          "sourceStart": 99,
+          "sourceEnd": 112
         },
         {
           "outputLine": 13,
-          "sourceStart": 125,
-          "sourceEnd": 130
+          "sourceStart": 126,
+          "sourceEnd": 131
         },
         {
           "outputLine": 14,
-          "sourceStart": 112,
-          "sourceEnd": 130
+          "sourceStart": 113,
+          "sourceEnd": 131
         },
         {
           "outputLine": 15,
-          "sourceStart": 132,
-          "sourceEnd": 192
+          "sourceStart": 133,
+          "sourceEnd": 193
         },
         {
           "outputLine": 16,
-          "sourceStart": 138,
-          "sourceEnd": 139
+          "sourceStart": 139,
+          "sourceEnd": 140
         },
         {
           "outputLine": 17,
-          "sourceStart": 142,
-          "sourceEnd": 144
+          "sourceStart": 143,
+          "sourceEnd": 145
         },
         {
           "outputLine": 18,
-          "sourceStart": 138,
-          "sourceEnd": 144
+          "sourceStart": 139,
+          "sourceEnd": 145
         },
         {
           "outputLine": 19,
-          "sourceStart": 156,
-          "sourceEnd": 157
+          "sourceStart": 157,
+          "sourceEnd": 158
         },
         {
           "outputLine": 20,
-          "sourceStart": 152,
-          "sourceEnd": 157
+          "sourceStart": 153,
+          "sourceEnd": 158
         },
         {
           "outputLine": 21,
-          "sourceStart": 174,
-          "sourceEnd": 179
+          "sourceStart": 175,
+          "sourceEnd": 180
         },
         {
           "outputLine": 22,
-          "sourceStart": 182,
-          "sourceEnd": 183
+          "sourceStart": 183,
+          "sourceEnd": 184
         },
         {
           "outputLine": 23,
-          "sourceStart": 174,
-          "sourceEnd": 183
+          "sourceStart": 175,
+          "sourceEnd": 184
         },
         {
           "outputLine": 24,
-          "sourceStart": 161,
-          "sourceEnd": 183
+          "sourceStart": 162,
+          "sourceEnd": 184
         },
         {
           "outputLine": 25,
-          "sourceStart": 132,
-          "sourceEnd": 192
+          "sourceStart": 133,
+          "sourceEnd": 193
         },
         {
           "outputLine": 26,
-          "sourceStart": 132,
-          "sourceEnd": 192
+          "sourceStart": 133,
+          "sourceEnd": 193
         }
       ]
     }

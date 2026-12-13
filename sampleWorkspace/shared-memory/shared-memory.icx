@@ -1,0 +1,49 @@
+# Two-chip shared-memory example.
+# Run the "Debug shared memory (2 chips)" launch configuration.
+# Main.d5 is connected to Storage in shared-memory.ic.json.
+
+housing Main {
+  remote Storage via d5
+
+  # Wait until Storage has initialized its shared cells.
+  while Storage.ready == 0 {
+    yield
+  }
+
+  # Send 20 to the second chip.
+  Storage.command = 20
+
+  # Wait until Storage publishes the answer.
+  while Storage.response == 0 {
+    yield
+  }
+
+  var received = Storage.response
+  Storage.receivedByMain = received
+  # received = 22
+}
+
+housing Storage {
+  shared var ready = 0
+  shared var command = 0
+  shared var response = 0
+  shared var receivedByMain = 0
+
+  # Other chips may safely access the shared cells now.
+  ready = 1
+
+  while command == 0 {
+    yield
+  }
+
+  # Read Main's command locally and publish a response.
+  response = command + 2
+
+  # Wait for Main to acknowledge the response.
+  while receivedByMain == 0 {
+    yield
+  }
+
+  # Final memory: ready = 1, command = 20,
+  # response = 22, receivedByMain = 22.
+}

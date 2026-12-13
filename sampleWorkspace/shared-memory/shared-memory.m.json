@@ -1,0 +1,257 @@
+{
+  "source": "shared-memory.icx",
+  "outputs": [
+    {
+      "name": "Main",
+      "file": "Main.ic10",
+      "sourceMap": [
+        {
+          "outputLine": 0,
+          "sourceStart": 258,
+          "sourceEnd": 298
+        },
+        {
+          "outputLine": 1,
+          "sourceStart": 264,
+          "sourceEnd": 277
+        },
+        {
+          "outputLine": 2,
+          "sourceStart": 281,
+          "sourceEnd": 282
+        },
+        {
+          "outputLine": 3,
+          "sourceStart": 264,
+          "sourceEnd": 282
+        },
+        {
+          "outputLine": 4,
+          "sourceStart": 289,
+          "sourceEnd": 294
+        },
+        {
+          "outputLine": 5,
+          "sourceStart": 258,
+          "sourceEnd": 298
+        },
+        {
+          "outputLine": 6,
+          "sourceStart": 258,
+          "sourceEnd": 298
+        },
+        {
+          "outputLine": 7,
+          "sourceStart": 352,
+          "sourceEnd": 354
+        },
+        {
+          "outputLine": 8,
+          "sourceStart": 334,
+          "sourceEnd": 354
+        },
+        {
+          "outputLine": 9,
+          "sourceStart": 403,
+          "sourceEnd": 446
+        },
+        {
+          "outputLine": 10,
+          "sourceStart": 409,
+          "sourceEnd": 425
+        },
+        {
+          "outputLine": 11,
+          "sourceStart": 429,
+          "sourceEnd": 430
+        },
+        {
+          "outputLine": 12,
+          "sourceStart": 409,
+          "sourceEnd": 430
+        },
+        {
+          "outputLine": 13,
+          "sourceStart": 437,
+          "sourceEnd": 442
+        },
+        {
+          "outputLine": 14,
+          "sourceStart": 403,
+          "sourceEnd": 446
+        },
+        {
+          "outputLine": 15,
+          "sourceStart": 403,
+          "sourceEnd": 446
+        },
+        {
+          "outputLine": 16,
+          "sourceStart": 465,
+          "sourceEnd": 481
+        },
+        {
+          "outputLine": 17,
+          "sourceStart": 509,
+          "sourceEnd": 517
+        },
+        {
+          "outputLine": 18,
+          "sourceStart": 484,
+          "sourceEnd": 517
+        }
+      ]
+    },
+    {
+      "name": "Storage",
+      "file": "Storage.ic10",
+      "sourceMap": [
+        {
+          "outputLine": 0,
+          "sourceStart": 539,
+          "sourceEnd": 1029
+        },
+        {
+          "outputLine": 1,
+          "sourceStart": 578,
+          "sourceEnd": 579
+        },
+        {
+          "outputLine": 2,
+          "sourceStart": 559,
+          "sourceEnd": 579
+        },
+        {
+          "outputLine": 3,
+          "sourceStart": 603,
+          "sourceEnd": 604
+        },
+        {
+          "outputLine": 4,
+          "sourceStart": 582,
+          "sourceEnd": 604
+        },
+        {
+          "outputLine": 5,
+          "sourceStart": 629,
+          "sourceEnd": 630
+        },
+        {
+          "outputLine": 6,
+          "sourceStart": 607,
+          "sourceEnd": 630
+        },
+        {
+          "outputLine": 7,
+          "sourceStart": 661,
+          "sourceEnd": 662
+        },
+        {
+          "outputLine": 8,
+          "sourceStart": 633,
+          "sourceEnd": 662
+        },
+        {
+          "outputLine": 9,
+          "sourceStart": 730,
+          "sourceEnd": 731
+        },
+        {
+          "outputLine": 10,
+          "sourceStart": 722,
+          "sourceEnd": 731
+        },
+        {
+          "outputLine": 11,
+          "sourceStart": 735,
+          "sourceEnd": 769
+        },
+        {
+          "outputLine": 12,
+          "sourceStart": 741,
+          "sourceEnd": 748
+        },
+        {
+          "outputLine": 13,
+          "sourceStart": 752,
+          "sourceEnd": 753
+        },
+        {
+          "outputLine": 14,
+          "sourceStart": 741,
+          "sourceEnd": 753
+        },
+        {
+          "outputLine": 15,
+          "sourceStart": 760,
+          "sourceEnd": 765
+        },
+        {
+          "outputLine": 16,
+          "sourceStart": 735,
+          "sourceEnd": 769
+        },
+        {
+          "outputLine": 17,
+          "sourceStart": 735,
+          "sourceEnd": 769
+        },
+        {
+          "outputLine": 18,
+          "sourceStart": 840,
+          "sourceEnd": 847
+        },
+        {
+          "outputLine": 19,
+          "sourceStart": 850,
+          "sourceEnd": 851
+        },
+        {
+          "outputLine": 20,
+          "sourceStart": 840,
+          "sourceEnd": 851
+        },
+        {
+          "outputLine": 21,
+          "sourceStart": 829,
+          "sourceEnd": 851
+        },
+        {
+          "outputLine": 22,
+          "sourceStart": 902,
+          "sourceEnd": 943
+        },
+        {
+          "outputLine": 23,
+          "sourceStart": 908,
+          "sourceEnd": 922
+        },
+        {
+          "outputLine": 24,
+          "sourceStart": 926,
+          "sourceEnd": 927
+        },
+        {
+          "outputLine": 25,
+          "sourceStart": 908,
+          "sourceEnd": 927
+        },
+        {
+          "outputLine": 26,
+          "sourceStart": 934,
+          "sourceEnd": 939
+        },
+        {
+          "outputLine": 27,
+          "sourceStart": 902,
+          "sourceEnd": 943
+        },
+        {
+          "outputLine": 28,
+          "sourceStart": 902,
+          "sourceEnd": 943
+        }
+      ]
+    }
+  ]
+}

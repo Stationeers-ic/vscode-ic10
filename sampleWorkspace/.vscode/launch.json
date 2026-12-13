@@ -8,6 +8,14 @@
       "program": "${file}",
       "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
       "stopOnEntry": true
+    },
+    {
+      "type": "ic10",
+      "request": "launch",
+      "name": "Debug shared memory (2 chips)",
+      "program": "${workspaceFolder}/shared-memory/Main.ic10",
+      "environment": "${workspaceFolder}/shared-memory/shared-memory.ic.json",
+      "stopOnEntry": true
     }
   ]
 }

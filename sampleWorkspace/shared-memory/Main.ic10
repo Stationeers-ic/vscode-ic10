@@ -1,0 +1,19 @@
+__icx_Main_while_start_0:
+get r14 d5 0
+move r15 0
+bne r14 r15 __icx_Main_while_end_1
+yield
+j __icx_Main_while_start_0
+__icx_Main_while_end_1:
+move r14 20
+put d5 1 r14
+__icx_Main_while_start_2:
+get r14 d5 2
+move r15 0
+bne r14 r15 __icx_Main_while_end_3
+yield
+j __icx_Main_while_start_2
+__icx_Main_while_end_3:
+get r0 d5 2
+move r14 r0
+put d5 3 r14

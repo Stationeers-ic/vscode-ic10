@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { Html } from "../Html";
 
 type Props = { t: (key: string) => string };
 
@@ -41,6 +42,12 @@ export const Commands: FC<Props> = ({ t }) => (
         </tr>
         <tr>
           <td>
+            <code>IC10: Configure vscode-icons File Icons</code>
+          </td>
+          <td>{t("cmdConfigureVscodeIcons")}</td>
+        </tr>
+        <tr>
+          <td>
             <code>Open Visual Editor</code>
           </td>
           <td>{t("cmdOpenVisualEditor")}</td>
@@ -59,5 +66,12 @@ export const Commands: FC<Props> = ({ t }) => (
         </tr>
       </tbody>
     </table>
+    <h3>{t("fileIconsTitle")}</h3>
+    <p>
+      <Html html={t("fileIconsDesc")} />
+    </p>
+    <p>
+      <Html html={t("fileIconsFallback")} />
+    </p>
   </>
 );

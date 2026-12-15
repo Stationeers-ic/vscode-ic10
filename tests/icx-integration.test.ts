@@ -96,7 +96,7 @@ describe("IcX extension runtime", () => {
       expect(functionDefinition.range.start.line).toBe(0);
 
       const environmentSource = path.join(ROOT, "sampleWorkspace", "main.icx");
-      const environmentText = readFileSync(environmentSource, "utf8");
+      const environmentText = "var pressure = d0.Pressure\nd0.Setting(pressure)\nd0.Activate()";
       const environmentUri = pathToFileURL(environmentSource).toString();
       child.send({
         jsonrpc: "2.0",

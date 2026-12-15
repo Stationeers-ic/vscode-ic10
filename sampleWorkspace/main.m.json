@@ -8,121 +8,221 @@
         {
           "outputLine": 0,
           "sourceStart": 0,
-          "sourceEnd": 81
+          "sourceEnd": 207
         },
         {
           "outputLine": 1,
-          "sourceStart": 8,
-          "sourceEnd": 9
+          "sourceStart": 12,
+          "sourceEnd": 25
         },
         {
           "outputLine": 2,
-          "sourceStart": 78,
-          "sourceEnd": 79
+          "sourceStart": 26,
+          "sourceEnd": 112
         },
         {
           "outputLine": 3,
-          "sourceStart": 78,
-          "sourceEnd": 79
+          "sourceStart": 51,
+          "sourceEnd": 52
         },
         {
           "outputLine": 4,
-          "sourceStart": 73,
-          "sourceEnd": 80
+          "sourceStart": 69,
+          "sourceEnd": 70
         },
         {
           "outputLine": 5,
-          "sourceStart": 73,
-          "sourceEnd": 80
+          "sourceStart": 69,
+          "sourceEnd": 70
         },
         {
           "outputLine": 6,
-          "sourceStart": 73,
-          "sourceEnd": 80
+          "sourceStart": 64,
+          "sourceEnd": 71
         },
         {
           "outputLine": 7,
-          "sourceStart": 73,
-          "sourceEnd": 80
+          "sourceStart": 64,
+          "sourceEnd": 71
         },
         {
           "outputLine": 8,
-          "sourceStart": 0,
-          "sourceEnd": 81
+          "sourceStart": 64,
+          "sourceEnd": 71
         },
         {
           "outputLine": 9,
-          "sourceStart": 10,
-          "sourceEnd": 63
+          "sourceStart": 64,
+          "sourceEnd": 71
         },
         {
           "outputLine": 10,
-          "sourceStart": 10,
-          "sourceEnd": 63
+          "sourceStart": 105,
+          "sourceEnd": 110
         },
         {
           "outputLine": 11,
-          "sourceStart": 10,
-          "sourceEnd": 63
+          "sourceStart": 26,
+          "sourceEnd": 112
         },
         {
           "outputLine": 12,
-          "sourceStart": 38,
-          "sourceEnd": 42
+          "sourceStart": 26,
+          "sourceEnd": 112
         },
         {
           "outputLine": 13,
-          "sourceStart": 45,
-          "sourceEnd": 46
+          "sourceStart": 0,
+          "sourceEnd": 207
         },
         {
           "outputLine": 14,
-          "sourceStart": 38,
-          "sourceEnd": 46
+          "sourceStart": 114,
+          "sourceEnd": 178
         },
         {
           "outputLine": 15,
-          "sourceStart": 31,
-          "sourceEnd": 46
+          "sourceStart": 114,
+          "sourceEnd": 178
         },
         {
           "outputLine": 16,
-          "sourceStart": 57,
-          "sourceEnd": 61
+          "sourceStart": 114,
+          "sourceEnd": 178
         },
         {
           "outputLine": 17,
-          "sourceStart": 50,
-          "sourceEnd": 61
+          "sourceStart": 142,
+          "sourceEnd": 146
         },
         {
           "outputLine": 18,
-          "sourceStart": 10,
-          "sourceEnd": 63
+          "sourceStart": 142,
+          "sourceEnd": 155
         },
         {
           "outputLine": 19,
-          "sourceStart": 10,
-          "sourceEnd": 63
+          "sourceStart": 149,
+          "sourceEnd": 155
         },
         {
           "outputLine": 20,
-          "sourceStart": 10,
-          "sourceEnd": 63
+          "sourceStart": 149,
+          "sourceEnd": 155
         },
         {
           "outputLine": 21,
+          "sourceStart": 149,
+          "sourceEnd": 155
+        },
+        {
+          "outputLine": 22,
+          "sourceStart": 149,
+          "sourceEnd": 155
+        },
+        {
+          "outputLine": 23,
+          "sourceStart": 142,
+          "sourceEnd": 155
+        },
+        {
+          "outputLine": 24,
+          "sourceStart": 142,
+          "sourceEnd": 155
+        },
+        {
+          "outputLine": 25,
+          "sourceStart": 158,
+          "sourceEnd": 161
+        },
+        {
+          "outputLine": 26,
+          "sourceStart": 142,
+          "sourceEnd": 161
+        },
+        {
+          "outputLine": 27,
+          "sourceStart": 135,
+          "sourceEnd": 161
+        },
+        {
+          "outputLine": 28,
+          "sourceStart": 172,
+          "sourceEnd": 176
+        },
+        {
+          "outputLine": 29,
+          "sourceStart": 165,
+          "sourceEnd": 176
+        },
+        {
+          "outputLine": 30,
+          "sourceStart": 114,
+          "sourceEnd": 178
+        },
+        {
+          "outputLine": 31,
+          "sourceStart": 114,
+          "sourceEnd": 178
+        },
+        {
+          "outputLine": 32,
+          "sourceStart": 114,
+          "sourceEnd": 178
+        },
+        {
+          "outputLine": 33,
+          "sourceStart": 180,
+          "sourceEnd": 207
+        },
+        {
+          "outputLine": 34,
+          "sourceStart": 180,
+          "sourceEnd": 207
+        },
+        {
+          "outputLine": 35,
+          "sourceStart": 180,
+          "sourceEnd": 207
+        },
+        {
+          "outputLine": 36,
+          "sourceStart": 204,
+          "sourceEnd": 205
+        },
+        {
+          "outputLine": 37,
+          "sourceStart": 197,
+          "sourceEnd": 205
+        },
+        {
+          "outputLine": 38,
+          "sourceStart": 180,
+          "sourceEnd": 207
+        },
+        {
+          "outputLine": 39,
+          "sourceStart": 180,
+          "sourceEnd": 207
+        },
+        {
+          "outputLine": 40,
+          "sourceStart": 180,
+          "sourceEnd": 207
+        },
+        {
+          "outputLine": 41,
           "sourceStart": 0,
-          "sourceEnd": 81
+          "sourceEnd": 207
         }
       ],
       "variables": [
         {
           "name": "test",
           "housing": "main",
-          "declarationStart": 20,
-          "scopeStart": 10,
-          "scopeEnd": 63,
+          "declarationStart": 124,
+          "scopeStart": 114,
+          "scopeEnd": 178,
           "location": {
             "kind": "memory",
             "address": 0
@@ -131,9 +231,9 @@
         {
           "name": "a",
           "housing": "main",
-          "declarationStart": 0,
-          "scopeStart": 0,
-          "scopeEnd": 81,
+          "declarationStart": 43,
+          "scopeStart": 26,
+          "scopeEnd": 112,
           "shared": false,
           "location": {
             "kind": "register",
@@ -143,14 +243,43 @@
         {
           "name": "b",
           "housing": "main",
-          "declarationStart": 65,
-          "scopeStart": 0,
-          "scopeEnd": 81,
+          "declarationStart": 56,
+          "scopeStart": 26,
+          "scopeEnd": 112,
           "shared": false,
           "location": {
             "kind": "register",
             "register": "r1"
           }
+        }
+      ],
+      "consoleEvents": [
+        {
+          "level": "log",
+          "outputLine": 10,
+          "span": {
+            "start": 76,
+            "end": 101
+          },
+          "arguments": [
+            {
+              "kind": "StringLiteral",
+              "raw": "\"Message\"",
+              "value": "Message",
+              "span": {
+                "start": 88,
+                "end": 97
+              }
+            },
+            {
+              "kind": "Identifier",
+              "name": "b",
+              "span": {
+                "start": 99,
+                "end": 100
+              }
+            }
+          ]
         }
       ]
     }

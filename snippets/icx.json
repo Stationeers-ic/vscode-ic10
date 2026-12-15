@@ -64,6 +64,16 @@
     "body": ["for ${1:item} in reverse ${2:values} {", "\t$0", "}"],
     "description": "Iterate backwards / Перебрать массив в обратном порядке"
   },
+  "IcX: Use defines": {
+    "prefix": "use-defines",
+    "body": ["use defines"],
+    "description": "Compile const declarations as IC10 define / Компилировать const в IC10 define"
+  },
+  "IcX: Constant": {
+    "prefix": "const",
+    "body": ["const ${1:name} = ${2:0}"],
+    "description": "Declare a compile-time constant / Объявить compile-time константу"
+  },
   "IcX: Function": {
     "prefix": "func",
     "body": ["func ${1:name}(${2:args}) {", "\t$0", "}"],
@@ -83,6 +93,21 @@
     "prefix": "return",
     "body": ["return ${1:value}"],
     "description": "Return a function result / Вернуть результат функции"
+  },
+  "IcX: Console log": {
+    "prefix": "console-log",
+    "body": ["console.log(${1:\"Message\"}, ${2:value})"],
+    "description": "Print debug values without generating IC10 / Вывести debug-значения без генерации IC10"
+  },
+  "IcX: Console warn": {
+    "prefix": "console-warn",
+    "body": ["console.warn(${1:\"Warning\"}, ${2:value})"],
+    "description": "Print a debug warning / Вывести debug-предупреждение"
+  },
+  "IcX: Console error": {
+    "prefix": "console-error",
+    "body": ["console.error(${1:\"Error\"}, ${2:value})"],
+    "description": "Print a debug error / Вывести debug-ошибку"
   },
   "IcX: Housing": {
     "prefix": "housing",

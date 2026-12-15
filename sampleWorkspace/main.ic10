@@ -1,22 +1,42 @@
 move sp 1
+define aaa 4
+__icx_main_while_start_4:
 move r0 2
 move r14 r0
 poke 0 r14
-move ra __icx_main_call_return_2
+move ra __icx_main_call_return_6
 j __icx_main_func_name_0
-__icx_main_call_return_2:
+__icx_main_call_return_6:
 move r1 r14
-j __icx_main_program_end_3
+yield
+j __icx_main_while_start_4
+__icx_main_while_end_5:
+j __icx_main_program_end_7
 __icx_main_func_name_0:
 push ra
 move r14 0
 get r14 db 0
-move r15 2
+push r14
+move ra __icx_main_call_return_8
+j __icx_main_func_test_2
+__icx_main_call_return_8:
+move r15 r14
+pop r14
 mul r14 r14 r15
+move r15 aaa
+add r14 r14 r15
 poke 0 r14
 get r14 db 0
 j __icx_main_return_name_1
 __icx_main_return_name_1:
 pop ra
 j ra
-__icx_main_program_end_3:
+__icx_main_func_test_2:
+push ra
+move r14 0
+move r14 3
+j __icx_main_return_test_3
+__icx_main_return_test_3:
+pop ra
+j ra
+__icx_main_program_end_7:

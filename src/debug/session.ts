@@ -3,10 +3,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
-import type { SourceMapEntry } from "@stationeers-ic/icx";
+import type { IcxConsoleEvent, SourceMapEntry } from "@stationeers-ic/icx";
 import { t } from "../i18n";
 import type { IcxDebugVariable, IcxDebugVariableValue } from "../icx/output";
 import { ensureI18nInitialized } from "../lsp/helpers";
+import { evaluateIcxConsoleEvent, type IcxConsoleOutput } from "./icx-console";
 import { getNetworksForChip } from "./network";
 
 export interface IcxDebugSource {
@@ -21,6 +22,7 @@ interface ChipSourceMap {
   source: string;
   housing: string;
   variables: IcxDebugVariable[];
+  consoleEvents: IcxConsoleEvent[];
 }
 
 export interface SourceLocation {
@@ -39,6 +41,8 @@ export class IC10DebugSession {
   private chipSourceMaps = new Map<number, ChipSourceMap>();
   private finished = false;
   private seenErrorIds = new Set<number>();
+  private consoleEndEmitted = new Set<number>();
+  private consoleListener?: (output: IcxConsoleOutput) => void;
   private lastEnv: EnvSchema | null = null;
 
   // Chip metadata tracking
@@ -57,6 +61,7 @@ export class IC10DebugSession {
   ): Promise<{ errors: string[]; env: EnvSchema | null }> {
     this.finished = false;
     this.seenErrorIds.clear();
+    this.consoleEndEmitted.clear();
     this.chipSourceMaps.clear();
     this.chipFiles.clear();
     this.chipPrefabs.clear();
@@ -198,6 +203,7 @@ export class IC10DebugSession {
         file: string;
         sourceMap: SourceMapEntry[];
         variables?: IcxDebugVariable[];
+        consoleEvents?: IcxConsoleEvent[];
       }>;
     };
     const output =
@@ -212,6 +218,7 @@ export class IC10DebugSession {
       source: fs.readFileSync(debugSource.sourcePath, "utf-8"),
       housing: output.name,
       variables: output.variables ?? [],
+      consoleEvents: output.consoleEvents ?? [],
     });
   }
 
@@ -248,6 +255,10 @@ export class IC10DebugSession {
     return this.runners.find((r) => r.realContext.housing?.chip?.id === chipId);
   }
 
+  onConsoleOutput(listener: ((output: IcxConsoleOutput) => void) | undefined): void {
+    this.consoleListener = listener;
+  }
+
   // Get all chip IDs
   getChipIds(): number[] {
     return this.runners.map((r) => r.realContext.housing?.chip?.id ?? 0).filter((id) => id > 0);
@@ -276,6 +287,7 @@ export class IC10DebugSession {
       // Step ALL runners
       let anyHasMore = false;
       for (const runner of this.runners) {
+        this.emitConsoleEvents(runner.realContext.housing?.chip?.id ?? 0);
         const hasMore = await runner.step();
         if (hasMore) anyHasMore = true;
       }
@@ -299,6 +311,31 @@ export class IC10DebugSession {
       this.finished = true;
       console.error("[SESSION] step error:", e.message);
       throw e;
+    }
+  }
+
+  private emitConsoleEvents(chipId: number): void {
+    if (!this.consoleListener) return;
+    const sourceMap = this.chipSourceMaps.get(chipId);
+    const runner = this.getRunnerForChip(chipId);
+    if (!sourceMap || !runner || sourceMap.consoleEvents.length === 0) return;
+    const outputLine = runner.context.getNextLineIndex();
+    if (outputLine >= runner.lines.length) {
+      if (this.consoleEndEmitted.has(chipId)) return;
+      this.consoleEndEmitted.add(chipId);
+    }
+    const events = sourceMap.consoleEvents
+      .filter((event) => event.outputLine === outputLine)
+      .sort((left, right) => left.span.start - right.span.start);
+    for (const event of events) {
+      const output = evaluateIcxConsoleEvent(event, sourceMap.sourcePath, sourceMap.source, {
+        getIcxVariableValue: (expression) => this.getIcxVariableValue(expression, chipId, event.span.start),
+        getRegisters: () => this.getRegisters(chipId),
+        getDevices: () => this.getDevices(chipId),
+        getAliases: () => this.getAliases(chipId),
+        getDefines: () => this.getDefines(chipId),
+      });
+      this.consoleListener(output);
     }
   }
 
@@ -397,7 +434,11 @@ export class IC10DebugSession {
     return { path: sourceMap.sourcePath, line, column: offset - lastBreak };
   }
 
-  getIcxVariableValue(expression: string, chipId = this.mainChipId): IcxDebugVariableValue | undefined {
+  getIcxVariableValue(
+    expression: string,
+    chipId = this.mainChipId,
+    sourceOffset?: number,
+  ): IcxDebugVariableValue | undefined {
     const sourceMap = this.chipSourceMaps.get(chipId);
     if (!sourceMap) return undefined;
 
@@ -412,7 +453,7 @@ export class IC10DebugSession {
         (candidate) => candidate.shared && candidate.housing === sharedMatch[1] && candidate.name === name,
       );
     } else {
-      const offset = this.getCurrentIcxOffset(chipId);
+      const offset = sourceOffset ?? this.getCurrentIcxOffset(chipId);
       const candidates = sourceMap.variables
         .filter(
           (candidate) =>
@@ -429,13 +470,13 @@ export class IC10DebugSession {
 
     if (lengthMatch) {
       if (variable.arrayLength === undefined) return undefined;
-      return { value: variable.arrayLength, location: `${variable.name}.length` };
+      return this.withSharedMetadata(variable, { value: variable.arrayLength, location: `${variable.name}.length` });
     }
 
     if (variable.location.kind === "register") {
       const value = this.getRegisters(chipId)[variable.location.register];
       if (value === undefined) return undefined;
-      return { value, location: variable.location.register };
+      return this.withSharedMetadata(variable, { value, location: variable.location.register });
     }
 
     const { address, device } = variable.location;
@@ -446,14 +487,21 @@ export class IC10DebugSession {
         (_, index) => this.readIcxMemory(chipId, address + index, device) ?? 0,
       );
       const lastAddress = address + Math.max(0, variable.arrayLength - 1);
-      return { value: values, location: `${memoryName}[${address}..${lastAddress}]` };
+      return this.withSharedMetadata(variable, {
+        value: values,
+        location: `${memoryName}[${address}..${lastAddress}]`,
+      });
     }
 
     const elementAddress = indexMatch ? address + Number(indexMatch[2]) : address;
     if (indexMatch && Number(indexMatch[2]) >= (variable.arrayLength ?? 0)) return undefined;
     const value = this.readIcxMemory(chipId, elementAddress, device);
     if (value === undefined) return undefined;
-    return { value, location: `${memoryName}[${elementAddress}]` };
+    return this.withSharedMetadata(variable, { value, location: `${memoryName}[${elementAddress}]` });
+  }
+
+  private withSharedMetadata(variable: IcxDebugVariable, result: IcxDebugVariableValue): IcxDebugVariableValue {
+    return variable.shared ? { ...result, shared: true, housing: variable.housing } : result;
   }
 
   private getCurrentIcxOffset(chipId: number): number {

@@ -14,6 +14,7 @@ import type { DebugProtocol } from "vscode-debugprotocol";
 import { extensionLocale, setExtensionLocale, t } from "../i18n";
 import { buildInstructionMarkdown } from "../lsp/documentation";
 import { findEnvForChip } from "../lsp/helpers";
+import type { IcxConsoleOutput } from "./icx-console";
 import { IC10DebugSession } from "./session";
 
 interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
@@ -61,6 +62,7 @@ export class IC10DebugAdapter extends DebugSession {
     super();
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);
+    this.session.onConsoleOutput((output) => this.sendConsoleOutput(output));
   }
 
   protected threadsRequest(response: DebugProtocol.ThreadsResponse): void {
@@ -124,7 +126,7 @@ export class IC10DebugAdapter extends DebugSession {
           ? { sourcePath: args.icxSource, manifestPath: args.icxManifest, housing: args.icxHousing }
           : undefined;
       const result = await this.session.start(
-        args.program,
+        executablePath,
         envPath,
         workspaceChipFiles,
         icxSource,
@@ -610,6 +612,16 @@ export class IC10DebugAdapter extends DebugSession {
     }
 
     return null;
+  }
+
+  private sendConsoleOutput(output: IcxConsoleOutput): void {
+    const event = new OutputEvent(`${output.text}\n`, output.level === "log" ? "stdout" : "stderr");
+    Object.assign(event.body, {
+      source: new Source(path.basename(output.sourcePath), output.sourcePath),
+      line: output.line,
+      column: output.column,
+    });
+    this.sendEvent(event);
   }
 
   private sendErrors(errors: string[]): void {

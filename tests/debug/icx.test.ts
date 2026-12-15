@@ -31,6 +31,7 @@ async function fixture(source = "var value = 1\nvalue += 2\nwhile value < 4 {\n 
       file: output.fileName,
       sourceMap: output.sourceMap,
       variables: createDebugVariables(result.analysis, output.name),
+      consoleEvents: output.consoleEvents,
     }],
   }));
   fs.writeFileSync(environmentPath, JSON.stringify({
@@ -81,7 +82,7 @@ describe("IcX source-mapped debugging", () => {
     const { session } = await fixture(source);
     for (let index = 0; index < 9; index++) await session.step();
 
-    expect(session.getIcxVariableValue("value")).toEqual({ value: 3, location: "db[0]" });
+    expect(session.getIcxVariableValue("value")).toEqual({ value: 3, location: "db[0]", shared: true, housing: "program" });
   });
 
   test("reads arrays, elements and length", async () => {
@@ -92,6 +93,58 @@ describe("IcX source-mapped debugging", () => {
     expect(session.getIcxVariableValue("values")).toEqual({ value: [1, 2, 3], location: "db[0..2]" });
     expect(session.getIcxVariableValue("values[1]")).toEqual({ value: 2, location: "db[1]" });
     expect(session.getIcxVariableValue("values.length")).toEqual({ value: 3, location: "values.length" });
+  });
+
+  test("prints strings, arrays, expressions and an empty message without generating IC10", async () => {
+    const source = `var a = 555
+console.log("Message", a)
+var values = [1, 2, 3]
+console.warn("Array", values, values[1], values.length)
+console.error("Sum", a + values[2])
+console.log()`;
+    const { session, sourcePath } = await fixture(source);
+    const outputs: Array<{ level: string; text: string; sourcePath: string; line: number; column: number }> = [];
+    session.onConsoleOutput((output) => outputs.push(output));
+
+    while (await session.step()) {}
+
+    expect(outputs).toEqual([
+      { level: "log", text: "Message 555", sourcePath, line: 2, column: 1 },
+      { level: "warn", text: "Array [1, 2, 3] 2 3", sourcePath, line: 4, column: 1 },
+      { level: "error", text: "Sum 558", sourcePath, line: 5, column: 1 },
+      { level: "log", text: "", sourcePath, line: 6, column: 1 },
+    ]);
+  });
+
+  test("repeats console events on each loop iteration", async () => {
+    const source = `var i = 0
+while i < 2 {
+ console.log("i", i)
+ i++
+ yield
+}`;
+    const { session } = await fixture(source);
+    const outputs: string[] = [];
+    session.onConsoleOutput((output) => outputs.push(output.text));
+
+    while (await session.step()) {}
+
+    expect(outputs).toEqual(["i 0", "i 1"]);
+  });
+
+  test("marks shared values with their housing", async () => {
+    const source = `housing program {
+ shared var value = 20
+ console.log("Value", value)
+ yield
+}`;
+    const { session } = await fixture(source);
+    const outputs: string[] = [];
+    session.onConsoleOutput((output) => outputs.push(output.text));
+
+    while (await session.step()) {}
+
+    expect(outputs).toEqual(["Value [shared program] 20"]);
   });
 
   test("resolves a shadowed variable in the current scope", async () => {

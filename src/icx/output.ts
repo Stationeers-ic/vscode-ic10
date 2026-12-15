@@ -15,6 +15,8 @@ export interface IcxDebugVariable {
 export interface IcxDebugVariableValue {
   value: number | number[];
   location: string;
+  shared?: boolean;
+  housing?: string;
 }
 
 export function createDebugVariables(analysis: AnalysisResult, housingName: string): IcxDebugVariable[] {

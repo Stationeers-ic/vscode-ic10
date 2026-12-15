@@ -20,13 +20,90 @@ if temperature < target {
 
 yield`;
 
+const directivesExample = `use alias
+use comment
+use defines
+
+const target = 293.15
+# Temperature sensor
+alias Sensor d0
+var temperature = Sensor.Temperature # Current value`;
+
+const directivesOutput = `# Device connections:
+# d0: Sensor
+define target 293.15
+# Temperature sensor
+alias Sensor d0
+l r0 Sensor Temperature # Current value`;
+
 const variablesExample = `var pressure = d0.Pressure
 var result = pressure * 10 + 2
 var fixed in r5 = 42
+var empty
 
 result += 1
 result--
 var hash = HASH("Furnace")`;
+
+const valuesExample = `var hexMask = $FF
+var binaryMask = %1010
+var exponent = 1.5e3
+var circle = 2 * pi
+var color = Color.Red
+var enabled = true
+var furnaceHash = HASH("StructureFurnace")
+var packedText = STR("Hello")`;
+
+const expressionsExample = `var counter = 0
+var previous = counter++ # previous = 0, counter = 1
+var current = ++counter  # current = 2, counter = 2
+
+var safe = d0.On && d0.Pressure > 0
+var distance = sqrt(pow(3, 2) + pow(4, 2))
+var limited = clamp(d0.Pressure, 0, 100)
+var bits = ($F0 & $3C) >> 2`;
+
+const scopeExample = `var value = 1
+
+if true {
+  var value = 2 # Shadows the outer variable
+  value += 1
+}
+
+var result = value # result = 1`;
+
+const constantsExample = `const factor = 10
+const offset = pow(2, 3) + 1
+
+var result = factor + offset
+add r0 factor 2`;
+
+const constantsOutput = `move r0 10
+move r14 9
+add r0 r0 r14
+add r0 10 2`;
+
+const definesExample = `use defines
+const maxTemperature = 373.15
+
+var limit = maxTemperature
+add r0 maxTemperature 5`;
+
+const definesOutput = `define maxTemperature 373.15
+move r0 maxTemperature
+add r0 maxTemperature 5`;
+
+const globalConstantsExample = `use defines
+const defaultTarget = 293.15
+const alarmTarget = defaultTarget + 80
+
+housing Main {
+  var target = alarmTarget
+}
+
+housing Storage {
+  var target = defaultTarget
+}`;
 
 const functionsExample = `func add(a, b) {
   return a + b
@@ -42,10 +119,35 @@ end
 var result = normalize(3)
 normalize(4)`;
 
+const functionStateExample = `var calls = 0
+
+func next() begin
+  calls++
+  if calls >= 3 {
+    return calls
+  }
+  return # Returns 0
+end
+
+var first = next()  # 0
+var second = next() # 0
+var third = next()  # 3`;
+
+const consoleExample = `var a = 555
+var values = [1, 2, 3]
+
+console.log("Message", a)
+console.warn("Array", values, values[1], values.length)
+console.error("Sum", a + values[2])`;
+
 const arraysExample = `var values = [10, 20, 30]
 var index = 1
+
+var first = values[0]
 var selected = values[index]
 values[index + 1] = selected * 2
+values[0] += 5
+values[2]++
 var count = values.length
 
 var sum = 0
@@ -53,9 +155,25 @@ for value in values {
   sum += value
 }
 
+var backwards = 0
 for value in reverse values
-  sum += value
+  backwards = backwards * 10 + value
 endfor`;
+
+const arrayAverageExample = `var samples = [d0.Temperature, d1.Temperature, d2.Temperature]
+var total = 0
+
+for sample in samples {
+  total += sample
+}
+
+var average = total / samples.length
+
+for var i = 0; i < samples.length; i++ {
+  if samples[i] > 373.15 {
+    d3.On = true
+  }
+}`;
 
 const devicesExample = `use alias
 alias Sensor d0
@@ -66,7 +184,9 @@ Vent.Setting = 75
 Vent.Activate()
 d0.Setting(temperature)`;
 
-const controlExample = `if value >= 100 {
+const controlExample = `var value = 100
+
+if value >= 100 {
   d0.On = false
 } else if value > 50 {
   d0.On = true
@@ -85,16 +205,85 @@ for var i = 0; i < 10; i++ {
   d0.Setting(i)
 }`;
 
+const controlTerminatorExample = `var value = 5
+
+if value > 0
+  while value > 0
+    value--
+  endwhile
+else
+  value = 0
+endif
+
+for var i = 0; i < 3; i++
+  d0.Setting(i)
+endfor`;
+
 const housingExample = `housing Main {
   remote Storage via d5
+
+  while Storage.ready == 0 {
+    yield
+  }
+
   Storage.command = 20
-  var response = Storage.response
+
+  while Storage.response == 0 {
+    yield
+  }
+
+  var received = Storage.response # 22
 }
 
 housing Storage {
+  shared var ready = 0
   shared var command = 0
   shared var response = 0
+
+  ready = 1
+
+  while command == 0 {
+    yield
+  }
+
   response = command + 2
+}`;
+
+const completeExample = `use alias
+use comment
+use defines
+
+alias Sensor d0
+alias Fan d1
+
+const target = 293.15
+const hysteresis = 2
+
+func shouldCool(temperature) {
+  return temperature > target + hysteresis
+}
+
+var samples = [target, target, target]
+var index = 0
+
+while true {
+  samples[index] = Sensor.Temperature
+  index = (index + 1) % samples.length
+
+  var total = 0
+  for sample in samples {
+    total += sample
+  }
+  var average = total / samples.length
+
+  if shouldCool(average) {
+    Fan.On = true
+  } else if average < target - hysteresis {
+    Fan.On = false
+  }
+
+  console.log("Average", average)
+  yield
 }`;
 
 const rawExample = `var value in r3 = 1
@@ -136,6 +325,7 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     <h1>
       {t("icxSpecTitle")}
       <GuideBadge kind="new" until={badgeExpirations.icxSpecification.new} t={t} />
+      <GuideBadge kind="updated" until={badgeExpirations.icxSpecification.updated} t={t} />
     </h1>
     <p className="subtitle">{t("icxSpecSubtitle")}</p>
 
@@ -152,7 +342,13 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
           <a href="#icx-spec-variables">{t("icxSpecVariablesTitle")}</a>
         </li>
         <li>
+          <a href="#icx-spec-constants">{t("icxSpecConstantsTitle")}</a>
+        </li>
+        <li>
           <a href="#icx-spec-functions">{t("icxSpecFunctionsTitle")}</a>
+        </li>
+        <li>
+          <a href="#icx-spec-console">{t("icxSpecConsoleTitle")}</a>
         </li>
         <li>
           <a href="#icx-spec-arrays">{t("icxSpecArraysTitle")}</a>
@@ -168,6 +364,9 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
         </li>
         <li>
           <a href="#icx-spec-memory">{t("icxSpecMemoryTitle")}</a>
+        </li>
+        <li>
+          <a href="#icx-spec-complete">{t("icxSpecCompleteTitle")}</a>
         </li>
         <li>
           <a href="#icx-spec-limits">{t("icxSpecLimitsTitle")}</a>
@@ -195,7 +394,20 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
       <li>
         <Html html={t("icxSpecUseComment")} />
       </li>
+      <li>
+        <Html html={t("icxSpecUseDefines")} />
+      </li>
     </ul>
+    <p>
+      <Html html={t("icxSpecDirectivePlacement")} />
+    </p>
+    <pre>
+      <code>{directivesExample}</code>
+    </pre>
+    <h3>{t("icxSpecGeneratedTitle")}</h3>
+    <pre>
+      <code>{directivesOutput}</code>
+    </pre>
     <h3>{t("icxSpecRawTitle")}</h3>
     <p>
       <Html html={t("icxSpecRawDesc")} />
@@ -215,12 +427,21 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     <p>
       <Html html={t("icxSpecValuesDesc")} />
     </p>
+    <pre>
+      <code>{valuesExample}</code>
+    </pre>
     <h3>{t("icxSpecOperatorsTitle")}</h3>
     <Table headers={[t("icxSpecColConstruct"), t("icxSpecColSyntax")]}>
       <tr>
         <td>{t("icxSpecOpArithmetic")}</td>
         <td>
           <code>+ - * / %</code>
+        </td>
+      </tr>
+      <tr>
+        <td>{t("icxSpecOpUnary")}</td>
+        <td>
+          <code>+ - ! ~</code>
         </td>
       </tr>
       <tr>
@@ -254,6 +475,53 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
         </td>
       </tr>
     </Table>
+    <p>
+      <Html html={t("icxSpecExpressionsDesc")} />
+    </p>
+    <pre>
+      <code>{expressionsExample}</code>
+    </pre>
+    <h3>{t("icxSpecScopeTitle")}</h3>
+    <p>
+      <Html html={t("icxSpecScopeDesc")} />
+    </p>
+    <pre>
+      <code>{scopeExample}</code>
+    </pre>
+
+    <h2 id="icx-spec-constants">{t("icxSpecConstantsTitle")}</h2>
+    <p>
+      <Html html={t("icxSpecConstantsDesc")} />
+    </p>
+    <h3>{t("icxSpecConstantsInlineTitle")}</h3>
+    <pre>
+      <code>{constantsExample}</code>
+    </pre>
+    <h3>{t("icxSpecGeneratedTitle")}</h3>
+    <pre>
+      <code>{constantsOutput}</code>
+    </pre>
+    <h3>{t("icxSpecConstantsDefinesTitle")}</h3>
+    <p>
+      <Html html={t("icxSpecConstantsDefines")} />
+    </p>
+    <pre>
+      <code>{definesExample}</code>
+    </pre>
+    <h3>{t("icxSpecGeneratedTitle")}</h3>
+    <pre>
+      <code>{definesOutput}</code>
+    </pre>
+    <p>
+      <Html html={t("icxSpecConstantsExpressions")} />
+    </p>
+    <h3>{t("icxSpecConstantsGlobalTitle")}</h3>
+    <p>
+      <Html html={t("icxSpecConstantsGlobalDesc")} />
+    </p>
+    <pre>
+      <code>{globalConstantsExample}</code>
+    </pre>
 
     <h2 id="icx-spec-functions">{t("icxSpecFunctionsTitle")}</h2>
     <p>
@@ -273,6 +541,32 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
         <Html html={t("icxSpecFunctionsRecursion")} />
       </li>
     </ul>
+    <h3>{t("icxSpecFunctionStateTitle")}</h3>
+    <p>
+      <Html html={t("icxSpecFunctionStateDesc")} />
+    </p>
+    <pre>
+      <code>{functionStateExample}</code>
+    </pre>
+
+    <h2 id="icx-spec-console">{t("icxSpecConsoleTitle")}</h2>
+    <p>
+      <Html html={t("icxSpecConsoleDesc")} />
+    </p>
+    <pre>
+      <code>{consoleExample}</code>
+    </pre>
+    <ul>
+      <li>
+        <Html html={t("icxSpecConsoleValues")} />
+      </li>
+      <li>
+        <Html html={t("icxSpecConsoleShared")} />
+      </li>
+      <li>
+        <Html html={t("icxSpecConsoleNoCodegen")} />
+      </li>
+    </ul>
 
     <h2 id="icx-spec-arrays">{t("icxSpecArraysTitle")}</h2>
     <p>
@@ -284,6 +578,14 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     <p>
       <Html html={t("icxSpecArraysIteration")} />
     </p>
+    <p>
+      <Html html={t("icxSpecArraysRules")} />
+    </p>
+    <h3>{t("icxSpecArraysAverageTitle")}</h3>
+    <p>{t("icxSpecArraysAverageDesc")}</p>
+    <pre>
+      <code>{arrayAverageExample}</code>
+    </pre>
 
     <h2 id="icx-spec-devices">{t("icxSpecDevicesTitle")}</h2>
     <p>
@@ -306,6 +608,9 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     <p>
       <Html html={t("icxSpecControlTerminators")} />
     </p>
+    <pre>
+      <code>{controlTerminatorExample}</code>
+    </pre>
     <p>
       <Html html={t("icxSpecControlLoop")} />
     </p>
@@ -324,6 +629,9 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     <p>
       <Html html={t("icxSpecRemoteDesc")} />
     </p>
+    <p>
+      <Html html={t("icxSpecHousingResult")} />
+    </p>
 
     <h2 id="icx-spec-memory">{t("icxSpecMemoryTitle")}</h2>
     <p>
@@ -340,6 +648,14 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
         </tr>
       ))}
     </Table>
+
+    <h2 id="icx-spec-complete">{t("icxSpecCompleteTitle")}</h2>
+    <p>
+      <Html html={t("icxSpecCompleteDesc")} />
+    </p>
+    <pre>
+      <code>{completeExample}</code>
+    </pre>
 
     <h2 id="icx-spec-limits">{t("icxSpecLimitsTitle")}</h2>
     <p>

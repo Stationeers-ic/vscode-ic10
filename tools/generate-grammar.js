@@ -89,7 +89,7 @@ const icxGrammar = {
     declarations: {
       patterns: [
         {
-          match: "\\b(var)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+          match: "\\b(var|const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
           captures: {
             1: { name: "storage.type.variable.icx" },
             2: { name: "variable.other.declaration.icx" },
@@ -110,7 +110,7 @@ const icxGrammar = {
           },
         },
         {
-          match: "\\b(use)\\s+(alias|comment)\\b",
+          match: "\\b(use)\\s+(alias|comment|defines)\\b",
           captures: {
             1: { name: "keyword.control.directive.icx" },
             2: { name: "keyword.other.directive.icx" },

@@ -1,9 +1,12 @@
 import { describe, expect, mock, test } from "bun:test";
+import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { compile } from "@stationeers-ic/icx";
 import type { DebugProtocol } from "vscode-debugprotocol";
 import { IC10DebugAdapter } from "../../src/debug/adapter";
 import { IC10DebugSession } from "../../src/debug/session";
+import { createDebugVariables } from "../../src/icx/output";
 
 function makeResponse(command: string): any {
   return {
@@ -33,6 +36,7 @@ class TestAdapter extends IC10DebugAdapter {
   constructor(session: any) {
     super();
     (this as any).session = session;
+    session.onConsoleOutput?.((output: any) => (this as any).sendConsoleOutput(output));
   }
 
   override sendEvent(event: DebugProtocol.Event): void {
@@ -47,7 +51,17 @@ class TestAdapter extends IC10DebugAdapter {
     return this.configurationDoneRequest(makeResponse("configurationDone"), {});
   }
 
-  launch(args: { stopOnEntry?: boolean } = {}): Promise<void> {
+  launch(
+    args: {
+      stopOnEntry?: boolean;
+      program?: string;
+      ic10Program?: string;
+      environment?: string;
+      icxSource?: string;
+      icxManifest?: string;
+      icxHousing?: string;
+    } = {},
+  ): Promise<void> {
     const dir = path.join(__dirname, "..", "..", "sampleWorkspace", "issue-1", "no-launch");
     return this.launchRequest(makeResponse("launch"), {
       program: path.join(dir, "main.ic10"),
@@ -151,6 +165,119 @@ describe("IC10DebugAdapter launch synchronization", () => {
         (event) => event.event === "output" && event.body?.output?.includes("Invalid environment"),
       ),
     ).toBe(true);
+  });
+
+  test("executes generated IC10 while keeping IcX as the source program", async () => {
+    const start = mock(async () => ({ errors: [], env: null }));
+    const adapter = new TestAdapter(makeSession({ start }));
+    const source = path.join(os.tmpdir(), "source.icx");
+    const executable = path.join(os.tmpdir(), "source.ic10");
+
+    await adapter.launch({ program: source, ic10Program: executable });
+
+    expect(start).toHaveBeenCalledWith(executable, expect.any(String), [], undefined, "en");
+  });
+
+  test("keeps execution, stack frames and variable hover in IcX end to end", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "icx-adapter-e2e-"));
+    try {
+      const sourcePath = path.join(directory, "program.icx");
+      const programPath = path.join(directory, "program.ic10");
+      const manifestPath = path.join(directory, "program.m.json");
+      const environmentPath = path.join(directory, "program.ic.json");
+      const result = await compile("var value = 1\nyield", { sourceName: "program", locale: "en" });
+      const output = result.outputs[0]!;
+      fs.writeFileSync(sourcePath, "var value = 1\nyield");
+      fs.writeFileSync(programPath, output.code);
+      fs.writeFileSync(manifestPath, JSON.stringify({
+        outputs: [{
+          name: output.name,
+          file: output.fileName,
+          sourceMap: output.sourceMap,
+          variables: createDebugVariables(result.analysis, output.name),
+        }],
+      }));
+      fs.writeFileSync(environmentPath, JSON.stringify({
+        version: 1,
+        chips: [{ id: 1, file: "program.ic10" }],
+        devices: [{ id: 1, PrefabName: "StructureCircuitHousingCompact", chip: 1 }],
+        networks: [],
+      }));
+      const adapter = new TestAdapter(new IC10DebugSession());
+
+      const launch = adapter.launch({
+        program: sourcePath,
+        ic10Program: programPath,
+        environment: environmentPath,
+        icxSource: sourcePath,
+        icxManifest: manifestPath,
+        icxHousing: output.name,
+      });
+      await adapter.completeConfiguration();
+      await launch;
+      await adapter.next();
+
+      expect(adapter.stack().body.stackFrames[0].source.path).toBe(sourcePath);
+      expect(adapter.evaluate("value").body.result).toBe("value → r0 = 1");
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  test("sends console log, warn and error to VS Code with source locations", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "icx-console-adapter-"));
+    try {
+      const sourcePath = path.join(directory, "program.icx");
+      const programPath = path.join(directory, "program.ic10");
+      const manifestPath = path.join(directory, "program.m.json");
+      const environmentPath = path.join(directory, "program.ic.json");
+      const source = `var a = 555
+console.log("Message", a)
+console.warn("Warn", a)
+console.error("Error", a)`;
+      const result = await compile(source, { sourceName: "program", locale: "en" });
+      const output = result.outputs[0]!;
+      fs.writeFileSync(sourcePath, source);
+      fs.writeFileSync(programPath, output.code);
+      fs.writeFileSync(manifestPath, JSON.stringify({
+        outputs: [{
+          name: output.name,
+          file: output.fileName,
+          sourceMap: output.sourceMap,
+          variables: createDebugVariables(result.analysis, output.name),
+          consoleEvents: output.consoleEvents,
+        }],
+      }));
+      fs.writeFileSync(environmentPath, JSON.stringify({
+        version: 1,
+        chips: [{ id: 1, file: "program.ic10" }],
+        devices: [{ id: 1, PrefabName: "StructureCircuitHousingCompact", chip: 1 }],
+        networks: [],
+      }));
+      const adapter = new TestAdapter(new IC10DebugSession());
+      const launch = adapter.launch({
+        program: sourcePath,
+        ic10Program: programPath,
+        environment: environmentPath,
+        icxSource: sourcePath,
+        icxManifest: manifestPath,
+        icxHousing: output.name,
+      });
+      await adapter.completeConfiguration();
+      await launch;
+      await adapter.next();
+      await adapter.next();
+
+      const messages = adapter.events.filter((event) => event.event === "output");
+      expect(messages.map((event) => [event.body.category, event.body.output])).toEqual([
+        ["stdout", "Message 555\n"],
+        ["stderr", "Warn 555\n"],
+        ["stderr", "Error 555\n"],
+      ]);
+      expect(messages[0].body).toMatchObject({ source: { path: sourcePath }, line: 2, column: 1 });
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   test("starts the sample environment and stops on the real chip", async () => {

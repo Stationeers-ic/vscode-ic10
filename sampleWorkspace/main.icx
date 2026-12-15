@@ -1,7 +1,19 @@
-var a = 2
+use defines
+const aaa = 4
+while true {
+
+   var a = 2
+   var b = name(a)
+
+   console.log("Message", b)
+   yield
+}
+
 func name(test) {
-   test = test * 2
+   test = test * test() + aaa
    return test
 }
 
-var b = name(a)
+func test() {
+   return 3
+}

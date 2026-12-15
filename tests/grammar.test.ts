@@ -286,12 +286,15 @@ describe("IcX TextMate Grammar", () => {
   });
 
   test("matches directives, arrays and forward/reverse for-in loops", () => {
+    const declaration = grammar.repository.declarations.patterns[0];
     const directive = grammar.repository.declarations.patterns[3];
     const forOf = grammar.repository.declarations.patterns[4];
     const keywords = grammar.repository.keywords.patterns[0];
     const shared = grammar.repository.keywords.patterns[1];
     const brackets = grammar.repository.punctuation.patterns[0];
     expect("use comment".match(new RegExp(directive.match))?.[2]).toBe("comment");
+    expect("use defines".match(new RegExp(directive.match))?.[2]).toBe("defines");
+    expect("const factor".match(new RegExp(declaration.match))?.[1]).toBe("const");
     const loop = "for value in reverse values".match(new RegExp(forOf.match));
     expect(loop?.[2]).toBe("value");
     expect(loop?.[4]).toBe("reverse");
@@ -314,6 +317,9 @@ describe("IcX TextMate Grammar", () => {
     const snippets = JSON.parse(fs.readFileSync(path.join(ROOT, "snippets", "icx.json"), "utf-8"));
     expect(snippets["IcX: Function"].body).not.toContain("end");
     expect(snippets["IcX: Function begin/end"].body).toContain("end");
+    expect(snippets["IcX: Console log"].body[0]).toContain("console.log");
+    expect(snippets["IcX: Constant"].body[0]).toContain("const");
+    expect(snippets["IcX: Use defines"].body).toEqual(["use defines"]);
   });
 
   test("language configuration supports array brackets and begin/end functions", () => {

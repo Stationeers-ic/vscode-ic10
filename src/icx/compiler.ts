@@ -47,6 +47,7 @@ export async function compileIcxDocument(
       file: output.fileName,
       sourceMap: output.sourceMap,
       variables: createDebugVariables(result.analysis, output.name),
+      consoleEvents: output.consoleEvents,
     })),
   };
   await vscode.workspace.fs.writeFile(

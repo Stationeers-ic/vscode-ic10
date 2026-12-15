@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.1.7] - 2026-12-15
+
+### Added
+
+- IcX user-defined functions with parameters, return values, local variables, nested calls, and recursion diagnostics
+- Compile-time `const` declarations and `use defines`, including syntax highlighting, snippets, language-server support, and documentation
+- IcX Debug Console output through `console.log`, `console.warn`, and `console.error`, with source locations, expressions, arrays, shared values, device values, and loop execution
+- Expanded English and Russian IcX specification with declaration grouping, functions, constants, console output, and complete examples
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.13 and `@stationeers-ic/icx` to 0.1.4
+- IcX formatting now groups top-level `use`, `const`, and `var` declarations while preserving their order and attached comments
+
+### Fixed
+
+- IcX debugging executes the generated IC10 program while preserving original-source breakpoints, stack frames, and variable evaluation
+
 ## [3.1.6] - 2026-12-13
 
 ### Changed

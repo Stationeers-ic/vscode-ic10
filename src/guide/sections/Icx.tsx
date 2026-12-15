@@ -11,7 +11,11 @@ alias Light d1
 
 var temperature = Sensor.Temperature
 
-if temperature > 30 {
+func shouldEnable(value) {
+  return value > 30
+}
+
+if shouldEnable(temperature) {
   Light.On = true
 } else {
   Light.On = false
@@ -25,6 +29,7 @@ export const Icx: FC<Props> = ({ t }) => (
       <span className="section-icon"> </span>
       {t("icxTitle")}
       <GuideBadge kind="new" until={badgeExpirations.icx.new} t={t} />
+      <GuideBadge kind="updated" until={badgeExpirations.icx.updated} t={t} />
     </h2>
     <p>
       <Html html={t("icxDesc")} />

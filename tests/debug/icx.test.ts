@@ -4,6 +4,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { compile } from "@stationeers-ic/icx";
 import { IC10DebugSession } from "../../src/debug/session";
+import { createDebugVariables } from "../../src/icx/output";
 
 const directories: string[] = [];
 
@@ -11,14 +12,13 @@ afterEach(() => {
   while (directories.length) fs.rmSync(directories.pop()!, { recursive: true, force: true });
 });
 
-async function fixture() {
+async function fixture(source = "var value = 1\nvalue += 2\nwhile value < 4 {\n value++\n yield\n}") {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "icx-debug-"));
   directories.push(directory);
   const sourcePath = path.join(directory, "program.icx");
   const programPath = path.join(directory, "program.ic10");
   const manifestPath = path.join(directory, "program.m.json");
   const environmentPath = path.join(directory, "program.ic.json");
-  const source = "var value = 1\nvalue += 2\nwhile value < 4 {\n value++\n yield\n}";
   fs.writeFileSync(sourcePath, source);
   const result = await compile(source, { sourceName: "program", locale: "en" });
   expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
@@ -26,7 +26,12 @@ async function fixture() {
   fs.writeFileSync(programPath, output.code);
   fs.writeFileSync(manifestPath, JSON.stringify({
     source: "program.icx",
-    outputs: [{ name: output.name, file: output.fileName, sourceMap: output.sourceMap }],
+    outputs: [{
+      name: output.name,
+      file: output.fileName,
+      sourceMap: output.sourceMap,
+      variables: createDebugVariables(result.analysis, output.name),
+    }],
   }));
   fs.writeFileSync(environmentPath, JSON.stringify({
     version: 1,
@@ -62,5 +67,42 @@ describe("IcX source-mapped debugging", () => {
   test("rejects a line outside the source", async () => {
     const { session, sourcePath } = await fixture();
     expect(session.setBreakpoints(sourcePath, [{ line: 99 }])).toEqual([{ verified: false, line: 99 }]);
+  });
+
+  test("reads the current value of a register variable", async () => {
+    const { session } = await fixture();
+    await session.step();
+
+    expect(session.getIcxVariableValue("value")).toEqual({ value: 1, location: "r0" });
+  });
+
+  test("reads a shared variable from local IC10 memory", async () => {
+    const source = "housing program {\n shared var value = 1\n value += 2\n yield\n yield\n}";
+    const { session } = await fixture(source);
+    for (let index = 0; index < 9; index++) await session.step();
+
+    expect(session.getIcxVariableValue("value")).toEqual({ value: 3, location: "db[0]" });
+  });
+
+  test("reads arrays, elements and length", async () => {
+    const { session, sourcePath } = await fixture("var values = [1, 2, 3]\nyield");
+    session.setBreakpoints(sourcePath, [{ line: 2 }]);
+    await session.continue();
+
+    expect(session.getIcxVariableValue("values")).toEqual({ value: [1, 2, 3], location: "db[0..2]" });
+    expect(session.getIcxVariableValue("values[1]")).toEqual({ value: 2, location: "db[1]" });
+    expect(session.getIcxVariableValue("values.length")).toEqual({ value: 3, location: "values.length" });
+  });
+
+  test("resolves a shadowed variable in the current scope", async () => {
+    const source = "var value = 1\nif true {\n var value = 2\n yield\n}\nvalue += 1\nyield";
+    const { session, sourcePath } = await fixture(source);
+    session.setBreakpoints(sourcePath, [{ line: 4 }]);
+    await session.continue();
+    expect(session.getIcxVariableValue("value")).toEqual({ value: 2, location: "r1" });
+
+    session.setBreakpoints(sourcePath, [{ line: 6 }]);
+    await session.continue();
+    expect(session.getIcxVariableValue("value")).toEqual({ value: 1, location: "r0" });
   });
 });

@@ -12,12 +12,12 @@
   ],
   "surroundingPairs": [["{", "}"], ["(", ")"], ["[", "]"], ["\"", "\""], ["'", "'"]],
   "indentationRules": {
-    "increaseIndentPattern": "^\\s*(?:(?:if|while|for|else)\\b(?!.*\\b(?:endif|endwhile|endfor)\\b).*|housing\\b.*\\{|\\{)\\s*(?:#.*)?$",
-    "decreaseIndentPattern": "^\\s*(?:}|else\\b|endif\\b|endwhile\\b|endfor\\b).*$"
+    "increaseIndentPattern": "^\\s*(?:(?:if|while|for|else|func)\\b(?!.*\\b(?:endif|endwhile|endfor|end)\\b).*|housing\\b.*\\{|\\{)\\s*(?:#.*)?$",
+    "decreaseIndentPattern": "^\\s*(?:}|else\\b|endif\\b|endwhile\\b|endfor\\b|end\\b).*$"
   },
   "onEnterRules": [
     {
-      "beforeText": "^\\s*(?:if|while|for|else)\\b(?!.*\\b(?:endif|endwhile|endfor)\\b).*$",
+      "beforeText": "^\\s*(?:if|while|for|else|func)\\b(?!.*\\b(?:endif|endwhile|endfor|end)\\b).*$",
       "action": { "indent": "indent" }
     },
     {

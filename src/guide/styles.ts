@@ -154,4 +154,41 @@ th { font-weight: 600; opacity: 0.8; }
 }
 .guide-badge--new { color: var(--vscode-charts-green); }
 .guide-badge--updated { color: var(--vscode-charts-blue); }
+.guide-tab-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.guide-tab-list {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 24px;
+  border-bottom: 1px solid var(--border);
+}
+.guide-tab {
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--fg);
+  cursor: pointer;
+  user-select: none;
+}
+.guide-tab:hover { color: var(--accent-hover); }
+.guide-panel { display: none; }
+#guide-tab-ic10:checked ~ .guide-panel--ic10,
+#guide-tab-icx:checked ~ .guide-panel--icx { display: block; }
+#guide-tab-ic10:checked ~ .guide-tab-list #guide-tab-label-ic10,
+#guide-tab-icx:checked ~ .guide-tab-list #guide-tab-label-icx {
+  background: var(--code-bg);
+  border-color: var(--border);
+  color: var(--accent);
+  font-weight: 600;
+}
+#guide-tab-ic10:focus-visible ~ .guide-tab-list #guide-tab-label-ic10,
+#guide-tab-icx:focus-visible ~ .guide-tab-list #guide-tab-label-icx {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 `;

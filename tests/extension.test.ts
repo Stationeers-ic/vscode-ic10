@@ -50,7 +50,9 @@ describe("Package.json", () => {
     expect(debuggerContribution?.languages).toEqual(["ic10", "icx"]);
     expect(pkg.contributes?.breakpoints).toContainEqual({ language: "icx" });
     expect(debuggerContribution?.configurationAttributes?.launch?.properties?.housing).toBeDefined();
-    expect(require.resolve("@stationeers-ic/icx")).toBe(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "dist", "index.js"));
+    expect(fs.realpathSync(require.resolve("@stationeers-ic/icx"))).toBe(
+      fs.realpathSync(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "dist", "index.js")),
+    );
     expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.1.3");
   });
 

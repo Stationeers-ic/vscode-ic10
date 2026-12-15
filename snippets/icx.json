@@ -64,6 +64,26 @@
     "body": ["for ${1:item} in reverse ${2:values} {", "\t$0", "}"],
     "description": "Iterate backwards / Перебрать массив в обратном порядке"
   },
+  "IcX: Function": {
+    "prefix": "func",
+    "body": ["func ${1:name}(${2:args}) {", "\t$0", "}"],
+    "description": "Declare a function with arguments / Объявить функцию с аргументами"
+  },
+  "IcX: Function begin/end": {
+    "prefix": "func-begin",
+    "body": ["func ${1:name}(${2:args}) begin", "\t$0", "end"],
+    "description": "Declare a begin/end function / Объявить функцию begin/end"
+  },
+  "IcX: Function call": {
+    "prefix": "call",
+    "body": ["${1:name}(${2:args})"],
+    "description": "Call a function / Вызвать функцию"
+  },
+  "IcX: Return": {
+    "prefix": "return",
+    "body": ["return ${1:value}"],
+    "description": "Return a function result / Вернуть результат функции"
+  },
   "IcX: Housing": {
     "prefix": "housing",
     "body": ["housing ${1:Main} {", "\t$0", "}"],

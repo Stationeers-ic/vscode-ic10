@@ -73,6 +73,28 @@ describe("IcX extension runtime", () => {
       const result = await request("icx/compile", { textDocument: { uri } });
       expect(result.outputs[0].code).toContain("add r0 r0 r14");
 
+      const functionUri = "file:///node-icx-functions.icx";
+      const functionSource = "func add(a, b) {\n return a + b\n}\nvar result = add(1, 2)";
+      child.send({
+        jsonrpc: "2.0",
+        method: "textDocument/didOpen",
+        params: { textDocument: { uri: functionUri, languageId: "icx", version: 1, text: functionSource } },
+      });
+      const functionResult = await request("icx/compile", { textDocument: { uri: functionUri } });
+      expect(functionResult.diagnostics.filter((diagnostic: any) => diagnostic.severity === 1)).toEqual([]);
+      expect(functionResult.outputs[0].code).toContain("move ra");
+      expect(functionResult.outputs[0].code).toContain("j ra");
+      const functionItems = await request("textDocument/completion", {
+        textDocument: { uri: functionUri },
+        position: { line: 3, character: 13 },
+      });
+      expect(functionItems.some((item: any) => item.label === "add" && item.detail === "func add(a, b)")).toBe(true);
+      const functionDefinition = await request("textDocument/definition", {
+        textDocument: { uri: functionUri },
+        position: { line: 3, character: 14 },
+      });
+      expect(functionDefinition.range.start.line).toBe(0);
+
       const environmentSource = path.join(ROOT, "sampleWorkspace", "main.icx");
       const environmentText = readFileSync(environmentSource, "utf8");
       const environmentUri = pathToFileURL(environmentSource).toString();

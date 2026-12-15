@@ -5,6 +5,7 @@ import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
 import type { SourceMapEntry } from "@stationeers-ic/icx";
 import { t } from "../i18n";
+import type { IcxDebugVariable, IcxDebugVariableValue } from "../icx/output";
 import { ensureI18nInitialized } from "../lsp/helpers";
 import { getNetworksForChip } from "./network";
 
@@ -18,6 +19,8 @@ interface ChipSourceMap {
   sourcePath: string;
   entries: SourceMapEntry[];
   source: string;
+  housing: string;
+  variables: IcxDebugVariable[];
 }
 
 export interface SourceLocation {
@@ -190,7 +193,12 @@ export class IC10DebugSession {
 
   private loadChipSourceMap(chipId: number, chipFilePath: string, debugSource: IcxDebugSource): void {
     const manifest = JSON.parse(fs.readFileSync(debugSource.manifestPath, "utf-8")) as {
-      outputs: Array<{ name: string; file: string; sourceMap: SourceMapEntry[] }>;
+      outputs: Array<{
+        name: string;
+        file: string;
+        sourceMap: SourceMapEntry[];
+        variables?: IcxDebugVariable[];
+      }>;
     };
     const output =
       manifest.outputs.find(
@@ -202,6 +210,8 @@ export class IC10DebugSession {
       sourcePath: debugSource.sourcePath,
       entries: output.sourceMap,
       source: fs.readFileSync(debugSource.sourcePath, "utf-8"),
+      housing: output.name,
+      variables: output.variables ?? [],
     });
   }
 
@@ -385,6 +395,87 @@ export class IC10DebugSession {
     const line = before.split(/\r\n|\n|\r/).length;
     const lastBreak = Math.max(before.lastIndexOf("\n"), before.lastIndexOf("\r"));
     return { path: sourceMap.sourcePath, line, column: offset - lastBreak };
+  }
+
+  getIcxVariableValue(expression: string, chipId = this.mainChipId): IcxDebugVariableValue | undefined {
+    const sourceMap = this.chipSourceMaps.get(chipId);
+    if (!sourceMap) return undefined;
+
+    const sharedMatch = expression.match(/^([A-Za-z_]\w*)\.([A-Za-z_]\w*)$/);
+    const indexMatch = expression.match(/^([A-Za-z_]\w*)\[(\d+)\]$/);
+    const lengthMatch = expression.match(/^([A-Za-z_]\w*)\.length$/);
+    const name = lengthMatch?.[1] ?? indexMatch?.[1] ?? sharedMatch?.[2] ?? expression;
+    let variable: IcxDebugVariable | undefined;
+
+    if (sharedMatch && !lengthMatch) {
+      variable = sourceMap.variables.find(
+        (candidate) => candidate.shared && candidate.housing === sharedMatch[1] && candidate.name === name,
+      );
+    } else {
+      const offset = this.getCurrentIcxOffset(chipId);
+      const candidates = sourceMap.variables
+        .filter(
+          (candidate) =>
+            candidate.housing === sourceMap.housing &&
+            candidate.name === name &&
+            candidate.declarationStart <= offset &&
+            candidate.scopeStart <= offset &&
+            offset <= candidate.scopeEnd,
+        )
+        .sort((left, right) => left.scopeEnd - left.scopeStart - (right.scopeEnd - right.scopeStart));
+      variable = candidates[0];
+    }
+    if (!variable) return undefined;
+
+    if (lengthMatch) {
+      if (variable.arrayLength === undefined) return undefined;
+      return { value: variable.arrayLength, location: `${variable.name}.length` };
+    }
+
+    if (variable.location.kind === "register") {
+      const value = this.getRegisters(chipId)[variable.location.register];
+      if (value === undefined) return undefined;
+      return { value, location: variable.location.register };
+    }
+
+    const { address, device } = variable.location;
+    const memoryName = device ?? "db";
+    if (variable.arrayLength !== undefined && !indexMatch) {
+      const values = Array.from(
+        { length: variable.arrayLength },
+        (_, index) => this.readIcxMemory(chipId, address + index, device) ?? 0,
+      );
+      const lastAddress = address + Math.max(0, variable.arrayLength - 1);
+      return { value: values, location: `${memoryName}[${address}..${lastAddress}]` };
+    }
+
+    const elementAddress = indexMatch ? address + Number(indexMatch[2]) : address;
+    if (indexMatch && Number(indexMatch[2]) >= (variable.arrayLength ?? 0)) return undefined;
+    const value = this.readIcxMemory(chipId, elementAddress, device);
+    if (value === undefined) return undefined;
+    return { value, location: `${memoryName}[${elementAddress}]` };
+  }
+
+  private getCurrentIcxOffset(chipId: number): number {
+    const sourceMap = this.chipSourceMaps.get(chipId);
+    const runner = this.getRunnerForChip(chipId);
+    if (!sourceMap || !runner) return 0;
+    const execIdx = runner.context.getNextLineIndex();
+    const outputLine = runner.lines[execIdx]?.position ?? this.execToSource[execIdx] ?? 0;
+    return (sourceMap.entries[outputLine] ?? sourceMap.entries[0])?.sourceStart ?? 0;
+  }
+
+  private readIcxMemory(chipId: number, address: number, deviceName?: string): number | undefined {
+    if (!deviceName || deviceName.toLowerCase() === "db") {
+      return this.getStack(chipId).values[`[${address}]`];
+    }
+    const housing = this.getRunnerForChip(chipId)?.realContext.housing;
+    if (!housing) return undefined;
+    const alias = housing.chip?.defines.get(deviceName);
+    const target = alias?.type === "alias" ? String(alias.value) : deviceName;
+    const match = target.match(/^d([0-5])$/i);
+    if (!match) return undefined;
+    return housing.connectedDevices.get(Number(match[1]))?.memory?.get(address);
   }
 
   // Get register values for a specific chip (defaults to main chip)

@@ -19,6 +19,7 @@ function makeSession(overrides: Record<string, any> = {}) {
   return {
     start: mock(async () => ({ errors: [], env: null })),
     getMainChipId: () => 1,
+    getIcxVariableValue: () => undefined,
     continue: mock(async () => ({ line: 1, stopped: true, env: {}, errors: [] })),
     isFinished: () => false,
     ...overrides,
@@ -236,6 +237,16 @@ describe("IC10DebugAdapter variables and hovers", () => {
 
     const hover = adapter.evaluate("InputPressure");
     expect(hover.body.result).toBe("InputPressure → r0 = 1013");
+  });
+
+  test("returns the current value of an IcX variable on hover", () => {
+    const adapter = new TestAdapter(makeSession({
+      getIcxVariableValue: (expression: string) => expression === "value" ? { value: 42, location: "r0" } : undefined,
+    }));
+
+    const hover = adapter.evaluate("value");
+
+    expect(hover.body).toMatchObject({ result: "value → r0 = 42", type: "number", variablesReference: 0 });
   });
 
   test("returns instruction documentation instead of undefined while debugging", () => {

@@ -6,7 +6,7 @@ import {
   loadIcxEnvironmentForFile,
 } from "@stationeers-ic/icx";
 import * as vscode from "vscode";
-import { getIcxManifestPath, getIcxOutputPath } from "./output";
+import { createDebugVariables, getIcxManifestPath, getIcxOutputPath } from "./output";
 
 export interface IcxCompiledOutput extends GeneratedOutput {
   path: string;
@@ -46,6 +46,7 @@ export async function compileIcxDocument(
       name: output.name,
       file: output.fileName,
       sourceMap: output.sourceMap,
+      variables: createDebugVariables(result.analysis, output.name),
     })),
   };
   await vscode.workspace.fs.writeFile(

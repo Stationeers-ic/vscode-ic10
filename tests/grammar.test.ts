@@ -301,11 +301,28 @@ describe("IcX TextMate Grammar", () => {
     expect("[0]".match(new RegExp(brackets.match, "g"))).toEqual(["[", "]"]);
   });
 
-  test("language configuration supports array brackets", () => {
+  test("matches function declarations, calls and control keywords", () => {
+    const declaration = grammar.repository.declarations.patterns[5];
+    const keywords = grammar.repository.keywords.patterns[0];
+    const call = grammar.repository.functions.patterns[2];
+    expect("func normalize".match(new RegExp(declaration.match))?.[1]).toBe("func");
+    expect("func normalize".match(new RegExp(declaration.match))?.[2]).toBe("normalize");
+    for (const keyword of ["begin", "end", "return"]) {
+      expect(new RegExp(keywords.match).test(keyword)).toBe(true);
+    }
+    expect(new RegExp(call.match).test("normalize(value)")).toBe(true);
+    const snippets = JSON.parse(fs.readFileSync(path.join(ROOT, "snippets", "icx.json"), "utf-8"));
+    expect(snippets["IcX: Function"].body).not.toContain("end");
+    expect(snippets["IcX: Function begin/end"].body).toContain("end");
+  });
+
+  test("language configuration supports array brackets and begin/end functions", () => {
     const configuration = JSON.parse(fs.readFileSync(path.join(ROOT, "language", "icx.json"), "utf-8"));
     expect(configuration.brackets).toContainEqual(["[", "]"]);
     expect(configuration.autoClosingPairs).toContainEqual({ open: "[", close: "]" });
     expect(configuration.surroundingPairs).toContainEqual(["[", "]"]);
+    expect(configuration.indentationRules.increaseIndentPattern).toContain("func");
+    expect(configuration.indentationRules.decreaseIndentPattern).toContain("end\\b");
   });
 });
 

@@ -116,8 +116,9 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
       if (!output) return undefined;
       return {
         ...config,
-        program: output.path,
+        program: compilation.sourcePath,
         environment: environmentPath,
+        ic10Program: output.path,
         icxSource: compilation.sourcePath,
         icxManifest: compilation.manifestPath,
         icxHousing: output.name,

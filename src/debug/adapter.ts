@@ -18,6 +18,7 @@ import { IC10DebugSession } from "./session";
 
 interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
   program: string;
+  ic10Program?: string;
   environment?: string;
   stopOnEntry?: boolean;
   icxSource?: string;
@@ -99,6 +100,7 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected async launchRequest(response: DebugProtocol.LaunchResponse, args: LaunchArgs): Promise<void> {
     this.programPath = args.program;
+    const executablePath = args.ic10Program ?? args.program;
     this.stopOnEntry = args.stopOnEntry ?? true;
     setExtensionLocale(args.locale);
 
@@ -106,7 +108,7 @@ export class IC10DebugAdapter extends DebugSession {
       // Resolve env path - use provided environment if it exists, otherwise search
       let envPath = args.environment;
       if (!envPath || !fs.existsSync(envPath)) {
-        envPath = this.getDefaultEnvPath(args.program);
+        envPath = this.getDefaultEnvPath(executablePath);
       }
 
       let workspaceChipFiles: string[] = [];
@@ -458,6 +460,19 @@ export class IC10DebugAdapter extends DebugSession {
     const chipId = this.activeThreadId;
 
     if (args.context === "hover") {
+      const icxVariable = this.session.getIcxVariableValue(expr, chipId);
+      if (icxVariable) {
+        const isArray = Array.isArray(icxVariable.value);
+        const value = isArray ? JSON.stringify(icxVariable.value) : String(icxVariable.value);
+        response.body = {
+          result: `${expr} → ${icxVariable.location} = ${value}`,
+          type: isArray ? "object" : "number",
+          variablesReference: 0,
+        };
+        this.sendResponse(response);
+        return;
+      }
+
       const documentation = buildInstructionMarkdown(expr, extensionLocale());
       if (documentation) {
         response.body = { result: documentation, type: "markdown", variablesReference: 0 };

@@ -220,14 +220,18 @@ describe("IC10DebugProvider", () => {
     const config = await provider.resolveDebugConfiguration(undefined, {});
 
     expect(config).toMatchObject({
-      program: path.join(directory, "test.ic10"),
+      program,
+      ic10Program: path.join(directory, "test.ic10"),
       environment,
       icxSource: program,
       icxManifest: path.join(directory, "test.m.json"),
       icxHousing: "test",
     });
-    expect(fs.readFileSync(config!.program, "utf8")).toContain("move r0 2");
+    expect(fs.readFileSync(config!.ic10Program, "utf8")).toContain("move r0 2");
     expect(JSON.parse(fs.readFileSync(config!.icxManifest, "utf8")).outputs[0].sourceMap.length).toBeGreaterThan(0);
+    expect(JSON.parse(fs.readFileSync(config!.icxManifest, "utf8")).outputs[0].variables).toContainEqual(
+      expect.objectContaining({ name: "value", location: { kind: "register", register: "r0" } }),
+    );
     expect(errorMessages).toEqual([]);
   });
 

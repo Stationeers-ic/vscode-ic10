@@ -126,13 +126,20 @@ const icxGrammar = {
             5: { name: "variable.other.icx" },
           },
         },
+        {
+          match: "\\b(func)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+          captures: {
+            1: { name: "keyword.declaration.function.icx" },
+            2: { name: "entity.name.function.icx" },
+          },
+        },
       ],
     },
     keywords: {
       patterns: [
         {
           name: "keyword.control.icx",
-          match: "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|via|in|reverse)\\b",
+          match: "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse)\\b",
         },
         { name: "storage.modifier.shared.icx", match: "\\bshared\\b(?=\\s+var\\b)" },
         { name: "constant.language.boolean.icx", match: "\\b(true|false)\\b" },
@@ -159,6 +166,10 @@ const icxGrammar = {
         {
           name: "support.function.builtin.icx",
           match: "\\b(HASH|STR|atan2|clamp|lerp|pow|sqrt)\\b(?=\\s*\\()",
+        },
+        {
+          name: "entity.name.function.icx",
+          match: "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\()",
         },
       ],
     },

@@ -4,6 +4,7 @@ import { Builer } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
 import { getWorkspaceChipFiles, relativeChipFilePath } from "../debug/workspace-files";
 import { autoOpenGuard } from "./auto-open";
+import { haveSameChipFiles, restoreChipFilePaths } from "./environment";
 
 /**
  * Custom Text Editor for .ic.json files
@@ -242,7 +243,6 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const webviewCanonical = webviewBuilder.toJson();
 
       // Каноникализация файла на диске (file → code для каждого чипа)
-      const fileChips = (fileRawEnv.chips || []) as Array<{ id: number; file?: string }>;
       const fileEnvForBuilder = {
         ...fileRawEnv,
         chips: (fileRawEnv.chips || []).map((chip: Record<string, unknown>) => {
@@ -258,22 +258,12 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const fileBuilder = Builer.from(JSON.stringify(fileEnvForBuilder));
       const fileCanonical = fileBuilder.toJson();
 
-      // Если идентичны — проверяем meta
-      if (webviewCanonical === fileCanonical && webviewMeta === fileMeta) {
+      // Если идентичны — проверяем meta и пути к исходникам чипов
+      if (webviewCanonical === fileCanonical && webviewMeta === fileMeta && haveSameChipFiles(webviewEnv, fileRawEnv)) {
         return;
       }
 
-      // Различаются — заменяем code → file для каждого чипа
-      const webviewChips = webviewEnv.chips || [];
-      for (let i = 0; i < webviewChips.length; i++) {
-        const chip = webviewChips[i];
-        if (chip.code !== undefined) {
-          // Используем оригинальный file путь, если есть
-          const originalFile = fileChips[i]?.file;
-          chip.file = originalFile || `chip${chip.id || i + 1}.ic10`;
-          delete chip.code;
-        }
-      }
+      restoreChipFilePaths(webviewEnv, fileRawEnv);
 
       // Restore meta for disk
       if (webviewMeta !== undefined) {

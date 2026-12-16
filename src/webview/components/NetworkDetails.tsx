@@ -91,8 +91,9 @@ export function NetworkDetails({ networkId }: NetworkDetailsProps) {
           ) {
             return;
           }
-          removeNetwork(network.id);
-          useEditorStore.getState().setSelectedNode(null);
+          if (removeNetwork(network.id)) {
+            useEditorStore.getState().setSelectedNode(null);
+          }
         }}
       >
         Delete Network

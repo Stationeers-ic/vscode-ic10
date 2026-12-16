@@ -273,3 +273,95 @@ test("creates a chip entry when a workspace file is assigned to an empty housing
   expect(state.fileNames.get(2)).toBe("scripts/other.ic");
   expect(state.builder.Chips.size).toBe(2);
 });
+
+test("persists only actual device property changes", () => {
+  loadEnvironment();
+  useEditorStore.getState().setSelectedNode("device-2");
+  const initial = useEditorStore.getState();
+  const initialJson = initial.getBuilderJson();
+  const initialVersion = initial.version;
+  const initialDirtyRevision = initial.dirtyRevision;
+
+  useEditorStore.getState().setDeviceProperty(2, "Pressure", 0);
+
+  let state = useEditorStore.getState();
+  expect(state.getBuilderJson()).toBe(initialJson);
+  expect(state.version).toBe(initialVersion);
+  expect(state.dirtyRevision).toBe(initialDirtyRevision);
+
+  useEditorStore.getState().setDeviceProperty(2, "Pressure", 3000);
+  state = useEditorStore.getState();
+  expect(state.version).toBe(initialVersion + 1);
+  expect(state.dirtyRevision).toBe(initialDirtyRevision + 1);
+  const saved = state.getBuilderJson();
+  expect(JSON.parse(saved).devices.find((device: any) => device.id === 2).props).toEqual([
+    { name: "Pressure", value: 3000 },
+  ]);
+
+  const dirtyRevision = state.dirtyRevision;
+  useEditorStore.getState().setDeviceProperty(2, "Pressure", 3000);
+  expect(useEditorStore.getState().dirtyRevision).toBe(dirtyRevision);
+
+  useEditorStore.getState().setBuilderFromJson(saved);
+  expect(useEditorStore.getState().builder.Devices.get(2)?.props?.forceRead("Pressure")).toBe(3000);
+});
+
+describe("Webview network deletion with housing pins", () => {
+  function loadReportedEnvironment() {
+    useEditorStore.getState().setBuilderFromJson(
+      JSON.stringify({
+        version: 1,
+        chips: [{ id: 1, file: "main.ic10" }],
+        devices: [
+          {
+            id: 1,
+            PrefabName: "StructureCircuitHousingCompact",
+            chip: 1,
+            ports: [{ port: "Data Input", network: "base" }],
+            pins: [{ pin: "d0", device: 2 }],
+          },
+          {
+            id: 2,
+            PrefabName: "StructureFiltration",
+            ports: [{ port: "Data Input", network: "base" }],
+            props: [{ name: "PressureInput", value: 200 }],
+          },
+          { id: 3, PrefabName: "StructureCapsuleTankGas" },
+        ],
+        networks: [{ id: "base", type: "data" }],
+      }),
+    );
+    useEditorStore.setState({ dirtyRevision: 0, error: null });
+  }
+
+  test("removes the network, its connections and the now invalid pin", () => {
+    loadReportedEnvironment();
+
+    expect(useEditorStore.getState().removeNetwork("base")).toBe(true);
+
+    const state = useEditorStore.getState();
+    expect(state.error).toBeNull();
+    expect(state.builder.Networks.size).toBe(0);
+    expect(state.builder.Devices.size).toBe(3);
+    expect(state.connections).toEqual([]);
+    expect(state.builder.toData().devices[0].pins).toBeUndefined();
+
+    state.setBuilderFromJson(state.getBuilderJson());
+    expect(useEditorStore.getState().error).toBeNull();
+    expect(useEditorStore.getState().builder.Devices.size).toBe(3);
+  });
+
+  test("disconnects only the selected port and cleans up its invalid pin", () => {
+    loadReportedEnvironment();
+
+    useEditorStore.getState().setPortNetwork(2, "Data Input", null);
+
+    const state = useEditorStore.getState();
+    expect(state.error).toBeNull();
+    expect([...state.builder.Networks.keys()]).toEqual(["base"]);
+    expect(state.builder.toData().devices[0].ports).toEqual([{ port: "Data Input", network: "base" }]);
+    expect(state.builder.toData().devices[0].pins).toBeUndefined();
+    expect(state.builder.toData().devices[1].ports).toBeUndefined();
+    expect(state.builder.Devices.has(3)).toBe(true);
+  });
+});

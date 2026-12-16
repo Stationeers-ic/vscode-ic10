@@ -93,6 +93,42 @@ export function cleanupEmptyNetworks(
   }
 }
 
+function getDefaultDataNetwork(device: NetworkData["devices"][number]): string | null {
+  return device.ports?.find((port) => port.port === "Data Input")?.network ?? null;
+}
+
+export function cleanupInvalidPins(data: NetworkData): void {
+  const devices = new Map(data.devices.map((device) => [device.id, device]));
+  for (const housing of data.devices) {
+    if (!housing.pins) continue;
+    const housingNetwork = getDefaultDataNetwork(housing);
+    const pins = housing.pins.filter((pin) => {
+      const target = devices.get(pin.device);
+      return housingNetwork !== null && target !== undefined && getDefaultDataNetwork(target) === housingNetwork;
+    });
+    housing.pins = pins.length > 0 ? pins : undefined;
+  }
+}
+
+export function removeNetworkLogic(
+  data: NetworkData,
+  connectionOrder: ConnectionOrderEntry,
+  connections: ConnectionRecord[],
+  networkId: string,
+): NetworkLogicResult {
+  const newConnectionOrder = JSON.parse(JSON.stringify(connectionOrder));
+  delete newConnectionOrder[networkId];
+  const newConnections = connections.filter((connection) => connection.networkId !== networkId);
+
+  data.networks = data.networks.filter((network) => network.id !== networkId);
+  for (const device of data.devices) {
+    device.ports = device.ports?.filter((port) => port.network !== networkId);
+  }
+  cleanupInvalidPins(data);
+
+  return { data, connectionOrder: newConnectionOrder, connections: newConnections };
+}
+
 function sameConnection(connection: ConnectionRecord, other: ConnectionRecord): boolean {
   const direct =
     connection.source.deviceId === other.source.deviceId &&
@@ -285,6 +321,7 @@ export function disconnectEdgeLogic(
 
   splitDisconnectedNetwork(data, newConnectionOrder, newConnections, networkId);
   cleanupEmptyNetworks(data, newConnectionOrder, newConnections, new Set([networkId]));
+  cleanupInvalidPins(data);
   return { data, connectionOrder: newConnectionOrder, connections: newConnections };
 }
 
@@ -362,5 +399,6 @@ export function deleteSelectionLogic(
     }
   }
   cleanupEmptyNetworks(data, newConnectionOrder, newConnections, affectedNetworks);
+  cleanupInvalidPins(data);
   return { data, connectionOrder: newConnectionOrder, connections: newConnections };
 }

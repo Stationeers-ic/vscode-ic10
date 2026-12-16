@@ -1,7 +1,7 @@
 // IC10 Debug Session - manages debug state and execution
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { EnvSchema, Ic10Runner } from "@stationeers-ic/ic10";
+import type { EnvSchema, Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
 import type { IcxConsoleEvent, SourceMapEntry } from "@stationeers-ic/icx";
 import { t } from "../i18n";
@@ -29,6 +29,12 @@ export interface SourceLocation {
   path: string;
   line: number;
   column: number;
+}
+
+function formatSourceError(filePath: string, error: Ic10Error): string {
+  const line = error.line === undefined ? "?" : error.line + 1;
+  const column = error.start === undefined ? "?" : error.start + 1;
+  return `${path.basename(filePath)}:${line}:${column} ${error.code}: ${error.message}`;
 }
 
 export class IC10DebugSession {
@@ -126,7 +132,7 @@ export class IC10DebugSession {
               (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
             );
             if (criticalErrors.length > 0) {
-              return { errors: criticalErrors.map((e) => e.message), env: null };
+              return { errors: criticalErrors.map((error) => formatSourceError(chipFilePath, error)), env: null };
             }
           }
 
@@ -401,10 +407,12 @@ export class IC10DebugSession {
       runner.context.collectErrors();
 
       // Get errors from context
+      const chipId = runner.realContext.housing?.chip?.id ?? 0;
+      const chipFile = this.chipFiles.get(chipId) ?? `chip ${chipId}`;
       for (const error of runner.context.errors) {
         if (!this.seenErrorIds.has(error.id)) {
           this.seenErrorIds.add(error.id);
-          const msg = `[${error.severity}] ${error.code}: ${error.message} (line ${error.line ?? "?"})`;
+          const msg = `[${error.severity}] ${formatSourceError(chipFile, error)}`;
           errors.push(msg);
           console.error("[SESSION]", msg);
         }

@@ -2,7 +2,7 @@
   "name": "stationeers-ic10",
   "displayName": "Stationeers ic10",
   "description": "%description%",
-  "version": "3.1.7",
+  "version": "3.1.8",
   "publisher": "Traineratwot",
   "repository": {
     "type": "git",
@@ -147,6 +147,22 @@
         "language": "icx",
         "scopeName": "source.icx",
         "path": "./syntaxes/icx.tmLanguage.json"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "ic10",
+        "scopes": {
+          "registerAlias": [
+            "variable.parameter.ic10"
+          ],
+          "deviceAlias": [
+            "variable.other.ic10"
+          ],
+          "constant": [
+            "constant.other.ic10"
+          ]
+        }
       }
     ],
     "snippets": [
@@ -387,8 +403,8 @@
     "vite": "^8.2.1"
   },
   "dependencies": {
-    "@stationeers-ic/ic10": "^0.3.13",
-    "@stationeers-ic/icx": "^0.1.4",
+    "@stationeers-ic/ic10": "^0.3.14",
+    "@stationeers-ic/icx": "^0.1.5",
     "@xyflow/react": "^12.11.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

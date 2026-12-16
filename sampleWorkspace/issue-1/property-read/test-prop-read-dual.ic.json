@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "test-prop-read-dual.ic10"
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "name": "StructureCircuitHousingCompact",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        }
+      ],
+      "chip": 1,
+      "pins": [
+        {
+          "pin": "d0",
+          "device": 3
+        },
+        {
+          "pin": "d1",
+          "device": 4
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureCapsuleTankGas",
+      "name": "Gas Capsule Tank Small",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        }
+      ],
+      "props": [
+        {
+          "name": "Pressure",
+          "value": 100
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "PrefabName": "StructureFiltration",
+      "name": "Filtration",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        }
+      ],
+      "props": [
+        {
+          "name": "PressureInput",
+          "value": 200
+        }
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "id": "base",
+      "type": "data"
+    }
+  ]
+}

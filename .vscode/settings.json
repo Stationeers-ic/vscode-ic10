@@ -15,7 +15,7 @@
     "activityBarTop.activeBorder": "#15202b",
     "activityBarTop.background": "#65c89b",
     "activityBarTop.foreground": "#15202b",
-    "activityBarTop.inactiveForeground": "#ffffff99",
+    "activityBarTop.inactiveForeground": "#15202b99",
     "commandCenter.border": "#15202b99",
     "commandCenter.foreground": "#15202b",
     "sash.hoverBorder": "#65c89b",
@@ -31,7 +31,7 @@
     "titleBar.activeForeground": "#15202b",
     "titleBar.inactiveBackground": "#42b88399",
     "titleBar.inactiveForeground": "#15202b99",
-    "activityBar.inactiveForeground": "#ffffff99"
+    "activityBar.inactiveForeground": "#15202b99"
   },
   "peacock.color": "#42b883"
 }

@@ -86,7 +86,7 @@ export function NetworksTab() {
                       ) {
                         return;
                       }
-                      removeNetwork(network.id);
+                      if (removeNetwork(network.id)) setSelectedNode(null);
                     }}
                     className="btn-delete"
                     title="Remove network"

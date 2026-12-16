@@ -3,11 +3,13 @@ import { create } from "zustand";
 import { migrateLegacyConnections } from "./logic/chain-layout";
 import { ensureNodePositions, nextNodePosition } from "./logic/layout";
 import {
+  cleanupInvalidPins,
   connectPortsLogic,
   deleteSelectionLogic,
   disconnectEdgeLogic,
   disconnectPortLogic,
   type EdgeSelection,
+  removeNetworkLogic,
 } from "./logic/network-logic";
 import { type ConnectionOrderEntry, type ConnectionRecord, decodeMeta, encodeMeta } from "./meta";
 
@@ -70,6 +72,7 @@ interface EditorState {
   assignChipFile: (housingId: number, filePath: string) => void;
   renameChipFile: (chipId: number, fileName: string) => void;
   setChipSourceFiles: (files: string[]) => void;
+  setDeviceProperty: (deviceId: number, property: string, value: number) => void;
   setSlotItem: (deviceId: number, slotIndex: number, item: string | null, amount?: number) => void;
 
   // Actions - Devices
@@ -82,7 +85,7 @@ interface EditorState {
   // Actions - Networks
   addNetwork: (type?: string) => void;
   updateNetwork: (id: string, updates: { id?: string; type?: string }) => void;
-  removeNetwork: (id: string) => void;
+  removeNetwork: (id: string) => boolean;
 
   // Actions - Port Connections
   connectPorts: (sourceDeviceId: number, sourcePort: string, targetDeviceId: number, targetPort: string) => void;
@@ -315,6 +318,23 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   setChipSourceFiles: (files) => set({ chipSourceFiles: files }),
 
+  setDeviceProperty: (deviceId, property, value) =>
+    set((state) => {
+      try {
+        const device = state.builder.Devices.get(deviceId);
+        if (!device?.props) return { error: `Device ${deviceId} does not support properties` };
+        if ((device.props.forceRead(property) ?? 0) === value) return {};
+        device.props.forceWrite(property, value);
+        return {
+          version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
+          error: null,
+        };
+      } catch (error) {
+        return { error: `Could not update ${property}: ${error instanceof Error ? error.message : String(error)}` };
+      }
+    }),
+
   setSlotItem: (deviceId, slotIndex, item, amount = 1) =>
     set((state) => {
       try {
@@ -448,26 +468,28 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }),
 
   // Remove a network (serialize-rebuild for structural change)
-  removeNetwork: (id) =>
+  removeNetwork: (id) => {
+    let removed = false;
     set((state) => {
-      const data = state.builder.toData();
-      data.networks = data.networks.filter((n) => n.id !== id);
-      data.devices = data.devices.map((d) => ({
-        ...d,
-        ports: d.ports?.filter((p) => p.network !== id),
-      }));
-      const newConnectionOrder = { ...state.connectionOrder };
-      delete newConnectionOrder[id];
-      const connections = state.connections.filter((connection) => connection.networkId !== id);
-      const newBuilder = Builer.from(JSON.stringify(data));
-      return {
-        builder: newBuilder,
-        version: state.version + 1,
-        dirtyRevision: state.dirtyRevision + 1,
-        connectionOrder: newConnectionOrder,
-        connections,
-      };
-    }),
+      try {
+        const data = state.builder.toData();
+        const result = removeNetworkLogic(data, state.connectionOrder, state.connections, id);
+        const newBuilder = Builer.from(JSON.stringify(result.data));
+        removed = true;
+        return {
+          builder: newBuilder,
+          version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
+          connectionOrder: result.connectionOrder,
+          connections: result.connections,
+          error: null,
+        };
+      } catch (error) {
+        return { error: `Could not remove network: ${error instanceof Error ? error.message : String(error)}` };
+      }
+    });
+    return removed;
+  },
 
   /** Connect the exact selected ports and retain the resulting edge in editor metadata. */
   connectPorts: (sourceDeviceId, sourcePort, targetDeviceId, targetPort) =>
@@ -536,6 +558,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       try {
         const data = state.builder.toData();
+        const currentNetwork = data.devices
+          .find((device) => device.id === deviceId)
+          ?.ports?.find((entry) => entry.port === port)?.network;
+        if ((currentNetwork ?? null) === networkId) return {};
         const result = disconnectPortLogic(data, state.connectionOrder, state.connections, deviceId, port);
         if (networkId) {
           const device = result.data.devices.find((d) => d.id === deviceId);
@@ -550,6 +576,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           result.connectionOrder[networkId] ??= {};
           result.connectionOrder[networkId][deviceId] ??= Date.now();
         }
+        cleanupInvalidPins(result.data);
         const newBuilder = Builer.from(JSON.stringify(result.data));
         return {
           builder: newBuilder,

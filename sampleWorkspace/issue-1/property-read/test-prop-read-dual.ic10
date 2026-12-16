@@ -1,0 +1,19 @@
+alias TankPressure r0
+alias WastePressure r1
+alias FilterPressure r2
+
+main:
+l TankPressure d0 Pressure
+l FilterPressure d1 PressureInput
+
+bgtz TankPressure pass
+bgtz FilterPressure pass
+
+j fail
+
+pass:
+yield
+j main
+
+fail:
+hcf

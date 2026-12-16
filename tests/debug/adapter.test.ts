@@ -167,6 +167,25 @@ describe("IC10DebugAdapter launch synchronization", () => {
     ).toBe(true);
   });
 
+  test("reports validation source positions in Debug Console output", async () => {
+    const session = makeSession({
+      start: mock(async () => ({
+        errors: ["main.ic10:1:1 ARGUMENT_ERROR: Invalid count of arguments: 5 (expected: 3)"],
+        env: null,
+      })),
+    });
+    const adapter = new TestAdapter(session);
+
+    await adapter.launch();
+
+    expect(
+      adapter.events.some(
+        (event) => event.event === "output" && event.body?.output?.includes("main.ic10:1:1 ARGUMENT_ERROR"),
+      ),
+    ).toBe(true);
+    expect(adapter.events.some((event) => event.event === "terminated")).toBe(true);
+  });
+
   test("executes generated IC10 while keeping IcX as the source program", async () => {
     const start = mock(async () => ({ errors: [], env: null }));
     const adapter = new TestAdapter(makeSession({ start }));

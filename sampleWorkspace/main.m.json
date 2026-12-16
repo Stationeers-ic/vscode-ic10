@@ -2,227 +2,242 @@
   "source": "main.icx",
   "outputs": [
     {
-      "name": "main",
-      "file": "main.ic10",
+      "name": "Main",
+      "file": "Main.ic10",
       "sourceMap": [
         {
           "outputLine": 0,
-          "sourceStart": 0,
-          "sourceEnd": 207
+          "sourceStart": 27,
+          "sourceEnd": 317
         },
         {
           "outputLine": 1,
-          "sourceStart": 12,
-          "sourceEnd": 25
+          "sourceStart": 45,
+          "sourceEnd": 66
         },
         {
           "outputLine": 2,
-          "sourceStart": 26,
-          "sourceEnd": 112
+          "sourceStart": 27,
+          "sourceEnd": 317
         },
         {
           "outputLine": 3,
-          "sourceStart": 51,
-          "sourceEnd": 52
+          "sourceStart": 74,
+          "sourceEnd": 172
         },
         {
           "outputLine": 4,
-          "sourceStart": 69,
-          "sourceEnd": 70
+          "sourceStart": 102,
+          "sourceEnd": 103
         },
         {
           "outputLine": 5,
-          "sourceStart": 69,
-          "sourceEnd": 70
+          "sourceStart": 123,
+          "sourceEnd": 124
         },
         {
           "outputLine": 6,
-          "sourceStart": 64,
-          "sourceEnd": 71
+          "sourceStart": 123,
+          "sourceEnd": 124
         },
         {
           "outputLine": 7,
-          "sourceStart": 64,
-          "sourceEnd": 71
+          "sourceStart": 118,
+          "sourceEnd": 125
         },
         {
           "outputLine": 8,
-          "sourceStart": 64,
-          "sourceEnd": 71
+          "sourceStart": 118,
+          "sourceEnd": 125
         },
         {
           "outputLine": 9,
-          "sourceStart": 64,
-          "sourceEnd": 71
+          "sourceStart": 118,
+          "sourceEnd": 125
         },
         {
           "outputLine": 10,
-          "sourceStart": 105,
-          "sourceEnd": 110
+          "sourceStart": 118,
+          "sourceEnd": 125
         },
         {
           "outputLine": 11,
-          "sourceStart": 26,
-          "sourceEnd": 112
+          "sourceStart": 162,
+          "sourceEnd": 167
         },
         {
           "outputLine": 12,
-          "sourceStart": 26,
-          "sourceEnd": 112
+          "sourceStart": 74,
+          "sourceEnd": 172
         },
         {
           "outputLine": 13,
-          "sourceStart": 0,
-          "sourceEnd": 207
+          "sourceStart": 74,
+          "sourceEnd": 172
         },
         {
           "outputLine": 14,
-          "sourceStart": 114,
-          "sourceEnd": 178
+          "sourceStart": 177,
+          "sourceEnd": 186
         },
         {
           "outputLine": 15,
-          "sourceStart": 114,
-          "sourceEnd": 178
+          "sourceStart": 190,
+          "sourceEnd": 199
         },
         {
           "outputLine": 16,
-          "sourceStart": 114,
-          "sourceEnd": 178
+          "sourceStart": 27,
+          "sourceEnd": 317
         },
         {
           "outputLine": 17,
-          "sourceStart": 142,
-          "sourceEnd": 146
+          "sourceStart": 204,
+          "sourceEnd": 277
         },
         {
           "outputLine": 18,
-          "sourceStart": 142,
-          "sourceEnd": 155
+          "sourceStart": 204,
+          "sourceEnd": 277
         },
         {
           "outputLine": 19,
-          "sourceStart": 149,
-          "sourceEnd": 155
+          "sourceStart": 204,
+          "sourceEnd": 277
         },
         {
           "outputLine": 20,
-          "sourceStart": 149,
-          "sourceEnd": 155
+          "sourceStart": 235,
+          "sourceEnd": 239
         },
         {
           "outputLine": 21,
-          "sourceStart": 149,
-          "sourceEnd": 155
+          "sourceStart": 235,
+          "sourceEnd": 248
         },
         {
           "outputLine": 22,
-          "sourceStart": 149,
-          "sourceEnd": 155
+          "sourceStart": 242,
+          "sourceEnd": 248
         },
         {
           "outputLine": 23,
-          "sourceStart": 142,
-          "sourceEnd": 155
+          "sourceStart": 242,
+          "sourceEnd": 248
         },
         {
           "outputLine": 24,
-          "sourceStart": 142,
-          "sourceEnd": 155
+          "sourceStart": 242,
+          "sourceEnd": 248
         },
         {
           "outputLine": 25,
-          "sourceStart": 158,
-          "sourceEnd": 161
+          "sourceStart": 242,
+          "sourceEnd": 248
         },
         {
           "outputLine": 26,
-          "sourceStart": 142,
-          "sourceEnd": 161
+          "sourceStart": 235,
+          "sourceEnd": 248
         },
         {
           "outputLine": 27,
-          "sourceStart": 135,
-          "sourceEnd": 161
+          "sourceStart": 235,
+          "sourceEnd": 248
         },
         {
           "outputLine": 28,
-          "sourceStart": 172,
-          "sourceEnd": 176
+          "sourceStart": 251,
+          "sourceEnd": 254
         },
         {
           "outputLine": 29,
-          "sourceStart": 165,
-          "sourceEnd": 176
+          "sourceStart": 235,
+          "sourceEnd": 254
         },
         {
           "outputLine": 30,
-          "sourceStart": 114,
-          "sourceEnd": 178
+          "sourceStart": 228,
+          "sourceEnd": 254
         },
         {
           "outputLine": 31,
-          "sourceStart": 114,
-          "sourceEnd": 178
+          "sourceStart": 268,
+          "sourceEnd": 272
         },
         {
           "outputLine": 32,
-          "sourceStart": 114,
-          "sourceEnd": 178
+          "sourceStart": 261,
+          "sourceEnd": 272
         },
         {
           "outputLine": 33,
-          "sourceStart": 180,
-          "sourceEnd": 207
+          "sourceStart": 204,
+          "sourceEnd": 277
         },
         {
           "outputLine": 34,
-          "sourceStart": 180,
-          "sourceEnd": 207
+          "sourceStart": 204,
+          "sourceEnd": 277
         },
         {
           "outputLine": 35,
-          "sourceStart": 180,
-          "sourceEnd": 207
+          "sourceStart": 204,
+          "sourceEnd": 277
         },
         {
           "outputLine": 36,
-          "sourceStart": 204,
-          "sourceEnd": 205
+          "sourceStart": 282,
+          "sourceEnd": 315
         },
         {
           "outputLine": 37,
-          "sourceStart": 197,
-          "sourceEnd": 205
+          "sourceStart": 282,
+          "sourceEnd": 315
         },
         {
           "outputLine": 38,
-          "sourceStart": 180,
-          "sourceEnd": 207
+          "sourceStart": 282,
+          "sourceEnd": 315
         },
         {
           "outputLine": 39,
-          "sourceStart": 180,
-          "sourceEnd": 207
+          "sourceStart": 309,
+          "sourceEnd": 310
         },
         {
           "outputLine": 40,
-          "sourceStart": 180,
-          "sourceEnd": 207
+          "sourceStart": 302,
+          "sourceEnd": 310
         },
         {
           "outputLine": 41,
-          "sourceStart": 0,
-          "sourceEnd": 207
+          "sourceStart": 282,
+          "sourceEnd": 315
+        },
+        {
+          "outputLine": 42,
+          "sourceStart": 282,
+          "sourceEnd": 315
+        },
+        {
+          "outputLine": 43,
+          "sourceStart": 282,
+          "sourceEnd": 315
+        },
+        {
+          "outputLine": 44,
+          "sourceStart": 27,
+          "sourceEnd": 317
         }
       ],
       "variables": [
         {
           "name": "test",
-          "housing": "main",
-          "declarationStart": 124,
-          "scopeStart": 114,
-          "scopeEnd": 178,
+          "housing": "Main",
+          "declarationStart": 214,
+          "scopeStart": 204,
+          "scopeEnd": 277,
           "location": {
             "kind": "memory",
             "address": 0
@@ -230,10 +245,10 @@
         },
         {
           "name": "a",
-          "housing": "main",
-          "declarationStart": 43,
-          "scopeStart": 26,
-          "scopeEnd": 112,
+          "housing": "Main",
+          "declarationStart": 94,
+          "scopeStart": 74,
+          "scopeEnd": 172,
           "shared": false,
           "location": {
             "kind": "register",
@@ -242,10 +257,10 @@
         },
         {
           "name": "b",
-          "housing": "main",
-          "declarationStart": 56,
-          "scopeStart": 26,
-          "scopeEnd": 112,
+          "housing": "Main",
+          "declarationStart": 110,
+          "scopeStart": 74,
+          "scopeEnd": 172,
           "shared": false,
           "location": {
             "kind": "register",
@@ -256,10 +271,10 @@
       "consoleEvents": [
         {
           "level": "log",
-          "outputLine": 10,
+          "outputLine": 11,
           "span": {
-            "start": 76,
-            "end": 101
+            "start": 133,
+            "end": 158
           },
           "arguments": [
             {
@@ -267,21 +282,28 @@
               "raw": "\"Message\"",
               "value": "Message",
               "span": {
-                "start": 88,
-                "end": 97
+                "start": 145,
+                "end": 154
               }
             },
             {
               "kind": "Identifier",
               "name": "b",
               "span": {
-                "start": 99,
-                "end": 100
+                "start": 156,
+                "end": 157
               }
             }
           ]
         }
       ]
+    },
+    {
+      "name": "Storage",
+      "file": "Storage.ic10",
+      "sourceMap": [],
+      "variables": [],
+      "consoleEvents": []
     }
   ]
 }

@@ -5,4 +5,6 @@ export const badgeExpirations = {
   hover: { updated: "2027-01-13" },
   debugging: { updated: "2027-01-13" },
   snippets: { updated: "2027-01-13" },
+  features: { updated: "2027-01-16" },
+  settings: { updated: "2027-01-16" },
 } as const;

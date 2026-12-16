@@ -438,6 +438,25 @@ describe("IC10DebugSession - issue #1 fixtures", () => {
     }
   });
 
+  test("reads the reported Tank and Filtration initial properties", async () => {
+    const directory = path.join(fixtures, "property-read");
+    const session = new IC10DebugSession();
+    const result = await session.start(
+      path.join(directory, "test-prop-read-dual.ic10"),
+      path.join(directory, "test-prop-read-dual.ic.json"),
+    );
+
+    expect(result.errors).toEqual([]);
+    for (let i = 0; i < 7; i++) {
+      await session.step();
+    }
+
+    expect(session.getRegisters(1).r0).toBe(100);
+    expect(session.getRegisters(1).r2).toBe(200);
+    expect(session.getDevices(1).d0.Pressure).toBe(100);
+    expect(session.getDevices(1).d1.PressureInput).toBe(200);
+  });
+
   test("uses seconds for sleep and continues afterwards", async () => {
     const directory = path.join(fixtures, "sleep");
     const session = new IC10DebugSession();

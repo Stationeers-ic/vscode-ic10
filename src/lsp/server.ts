@@ -17,6 +17,7 @@ import {
 import { TextDocument } from "vscode-languageserver-textdocument";
 import { getCodeActions } from "./code-actions";
 import { createCompletionHandler } from "./completion";
+import { hasExactRange, toDiagnostic } from "./diagnostics";
 import { formatDocument } from "./formatting";
 import { createHoverHandler } from "./hover";
 import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
@@ -40,6 +41,8 @@ const semanticTokensLegend = {
     "property",
     "constant",
     "string",
+    "registerAlias",
+    "deviceAlias",
   ],
   tokenModifiers: ["declaration", "definition"],
 };
@@ -347,29 +350,8 @@ async function validate(document: TextDocument): Promise<void> {
     documentAnalysisCache.set(document.uri, analysis);
 
     for (const error of analysis.errors) {
-      let severity: 1 | 2 | 3 | 4 = 2;
-      if (error.severity === "error" || error.severity === "strong" || error.severity === "critical") {
-        severity = 1;
-      } else if (error.severity === "weak") {
-        severity = 4;
-      }
-
-      const hasExactRange =
-        error.start !== undefined && error.start > 0 && error.length !== undefined && error.length > 0;
-
-      if (hasExactRange) {
-        const startChar = error.start;
-        const endChar = startChar + error.length;
-        diagnostics.push({
-          severity,
-          range: {
-            start: { line: error.line, character: startChar },
-            end: { line: error.line, character: endChar },
-          },
-          message: error.message,
-          source: "ic10",
-          code: error.code || undefined,
-        });
+      if (hasExactRange(error)) {
+        diagnostics.push(toDiagnostic(error));
       } else {
         approximateErrors.push({
           line: error.line,

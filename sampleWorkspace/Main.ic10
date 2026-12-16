@@ -1,27 +1,45 @@
+# Device connections:
+# d5: Storage (remote)
+move sp 1
+__icx_Main_while_start_4:
+move r0 2
+move r14 r0
+poke 0 r14
+move ra __icx_Main_call_return_6
+j __icx_Main_func_name_0
+__icx_Main_call_return_6:
+move r1 r14
+yield
+j __icx_Main_while_start_4
+__icx_Main_while_end_5:
+#fsdfsdfs
 move r0 0
-alias furnace d0
-move r14 r0
-l r15 d0 Pressure
-bne r14 r15 __icx_Main_else_0
-move r0 1
-__icx_Main_else_0:
-l r1 d0 Pressure
-move r14 10
-mul r1 r1 r14
-move r14 2
-add r1 r1 r14
-s d0 Activate 1
-move r14 r1
-s d0 Setting r14
-__icx_Main_while_start_2:
-move r14 r0
-move r15 10
-bge r14 r15 __icx_Main_while_end_3
-move r14 1
-add r0 r0 r14
-move r14 r1
-move r15 r0
+j __icx_Main_program_end_7
+__icx_Main_func_name_0:
+push ra
+move r14 0
+get r14 db 0
+push r14
+move ra __icx_Main_call_return_8
+j __icx_Main_func_test_2
+__icx_Main_call_return_8:
+move r15 r14
+pop r14
+mul r14 r14 r15
+move r15 4
 add r14 r14 r15
-s d0 Setting r14
-j __icx_Main_while_start_2
-__icx_Main_while_end_3:
+poke 0 r14
+get r14 db 0
+j __icx_Main_return_name_1
+__icx_Main_return_name_1:
+pop ra
+j ra
+__icx_Main_func_test_2:
+push ra
+move r14 0
+move r14 3
+j __icx_Main_return_test_3
+__icx_Main_return_test_3:
+pop ra
+j ra
+__icx_Main_program_end_7:

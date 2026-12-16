@@ -1,4 +1,7 @@
 import type { FC } from "react";
+import { badgeExpirations } from "../badges";
+import { GuideBadge } from "../GuideBadge";
+import { Html } from "../Html";
 
 type Props = { t: (key: string) => string };
 
@@ -7,8 +10,11 @@ export const Settings: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon">⚙️</span>
       {t("settingsTitle")}
+      <GuideBadge kind="updated" until={badgeExpirations.settings.updated} t={t} />
     </h2>
-    <p>{t("settingsDesc")}</p>
+    <p>
+      <Html html={t("settingsDesc")} />
+    </p>
     <table>
       <tbody>
         <tr>

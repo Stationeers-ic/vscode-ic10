@@ -41,8 +41,7 @@ export function useKeyboardShortcuts() {
       if ((event.key === "Delete" || event.key === "Backspace") && selectedNodeId?.startsWith("network-")) {
         event.preventDefault();
         const networkId = selectedNodeId.replace("network-", "");
-        removeNetwork(networkId);
-        setSelectedNode(null);
+        if (removeNetwork(networkId)) setSelectedNode(null);
         return;
       }
 

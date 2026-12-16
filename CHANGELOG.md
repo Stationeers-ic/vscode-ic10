@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.1.8] - 2026-12-16
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.14 and `@stationeers-ic/icx` to 0.1.5
+- Guide describes theme-dependent semantic colors and formats the Ctrl+, shortcut as keyboard input
+
+### Fixed
+
+- Device search receives keyboard focus as soon as the visual editor catalog opens
+- Chip file-only edits are compared by chip ID and persist for second and subsequent chips
+- Unchanged device property input no longer adds entries to the environment or triggers autosave
+- Deleting a network and disconnecting a port clean up invalid housing pins instead of failing during environment rebuilding
+- Initial device properties, registers, stack contents, and reagents survive emulator initialization, including Filtration and Air Conditioner values
+- Argument-count errors starting at column zero appear in Problems, and debugger errors include 1-based source locations
+- Register aliases, device aliases, and defined constants use distinct semantic token types with TextMate fallback scopes
+
 ## [3.1.7] - 2026-12-15
 
 ### Added

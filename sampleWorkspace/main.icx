@@ -1,19 +1,32 @@
-use defines
+use comment
+
 const aaa = 4
-while true {
+housing Main {
+   remote Storage via d5
 
-   var a = 2
-   var b = name(a)
+   while true {
 
-   console.log("Message", b)
+      var a = 2
+      var b = name(a)
+
+      console.log("Message", b)
    yield
+   }
+
+   #fsdfsdfs
+   move r0 0
+
+   func name(test) {
+      test = test * test() + aaa
+      return test
+   }
+
+   func test() {
+      return 3
+   }
 }
 
-func name(test) {
-   test = test * test() + aaa
-   return test
-}
+housing Storage {
 
-func test() {
-   return 3
+
 }

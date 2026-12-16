@@ -46,6 +46,7 @@ export function DeviceCatalog({
     <div className="device-catalog">
       <input
         type="text"
+        aria-label="Search devices"
         value={searchQuery}
         onChange={(e) => onSearchQueryChange(e.target.value)}
         placeholder="Search devices..."

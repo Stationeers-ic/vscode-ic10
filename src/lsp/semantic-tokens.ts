@@ -16,6 +16,8 @@ const TOKEN = {
   PROPERTY: 7,
   CONSTANT: 8,
   STRING: 9,
+  REGISTER_ALIAS: 10,
+  DEVICE_ALIAS: 11,
 } as const;
 
 // Token modifier flags
@@ -40,8 +42,8 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
   const builder = new SemanticTokensBuilder();
   const lines = text.split("\n");
 
-  // Build case-insensitive set for aliases
-  const aliases = new Set(Object.keys(analysis.aliases).map((k) => k.toLowerCase()));
+  const aliases = new Map(Object.entries(analysis.aliases).map(([name, target]) => [name.toLowerCase(), target]));
+  const defines = new Set(Object.keys(analysis.defines).map((name) => name.toLowerCase()));
 
   for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
     const line = lines[lineIdx];
@@ -96,9 +98,22 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
       const argLower = arg.toLowerCase();
 
       // Classify argument type
-      if (aliases.has(argLower)) {
-        // Alias reference (from analysis)
-        addToken(builder, lineIdx, argStart, arg.length, TOKEN.ALIAS, MODIFIER.DECLARATION);
+      const aliasTarget = aliases.get(argLower);
+      const isDeclaration =
+        argIdx === 1 && ((instruction === "alias" && aliasTarget !== undefined) || instruction === "define");
+      const modifiers = isDeclaration ? MODIFIER.DECLARATION : 0;
+      if (defines.has(argLower)) {
+        addToken(builder, lineIdx, argStart, arg.length, TOKEN.CONSTANT, modifiers);
+      } else if (argLower === "sp" || argLower === "ra") {
+        addToken(builder, lineIdx, argStart, arg.length, TOKEN.REGISTER, 0);
+      } else if (aliasTarget !== undefined) {
+        const target = aliasTarget.toLowerCase();
+        const tokenType = isRegister(target)
+          ? TOKEN.REGISTER_ALIAS
+          : isDevicePin(target)
+            ? TOKEN.DEVICE_ALIAS
+            : TOKEN.ALIAS;
+        addToken(builder, lineIdx, argStart, arg.length, tokenType, modifiers);
       } else if (isRegister(argLower)) {
         // Register (r0-r17, sp, ra)
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.REGISTER, 0);
@@ -115,7 +130,6 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
         // String function call
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.STRING, 0);
       }
-      // Constants and labels are handled by TextMate grammar
     }
   }
 

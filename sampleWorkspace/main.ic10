@@ -1,5 +1,4 @@
 move sp 1
-define aaa 4
 __icx_main_while_start_4:
 move r0 2
 move r14 r0
@@ -23,7 +22,7 @@ __icx_main_call_return_8:
 move r15 r14
 pop r14
 mul r14 r14 r15
-move r15 aaa
+move r15 4
 add r14 r14 r15
 poke 0 r14
 get r14 db 0

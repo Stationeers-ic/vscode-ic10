@@ -41,6 +41,20 @@ main:
     expect(result.errors[0].line).toBe(4); // 0-indexed line 4 = line 5 in editor
   });
 
+  test("detects extra s arguments on the first line", async () => {
+    const result = await analyzeCode("s LED Color 0 0 1\n");
+
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0]).toMatchObject({
+      line: 0,
+      start: 0,
+      length: 17,
+      severity: "strong",
+      code: "ARGUMENT_ERROR",
+    });
+    expect(result.errors[0].message).toContain("Invalid count of arguments: 5 (expected: 3)");
+  });
+
   test("extracts aliases correctly", async () => {
     const code = `alias Sensor d0
 alias Lights d1

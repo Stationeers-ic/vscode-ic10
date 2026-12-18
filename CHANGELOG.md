@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.9] - 2026-12-18
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.15 and `@stationeers-ic/icx` to 0.1.6
+- Updated the device catalog, environment schema, constants, instruction metadata, and translations from the latest Stationeers assets
+
 ## [3.1.8] - 2026-12-16
 
 ### Changed

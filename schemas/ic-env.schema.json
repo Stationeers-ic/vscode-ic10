@@ -206,6 +206,9 @@
                           "const": "Activate"
                         },
                         {
+                          "const": "Advance"
+                        },
+                        {
                           "const": "AirRelease"
                         },
                         {
@@ -1082,7 +1085,13 @@
                           "const": "SettingInput"
                         },
                         {
+                          "const": "SettingInput2"
+                        },
+                        {
                           "const": "SettingOutput"
+                        },
+                        {
+                          "const": "SettingOutput2"
                         },
                         {
                           "const": "SignalID"
@@ -2063,7 +2072,7 @@
                           "const": "ItemKitCrateMount"
                         },
                         {
-                          "const": "ItemKitCrewModuleCableConnector"
+                          "const": "ItemKitCrewModule"
                         },
                         {
                           "const": "ItemKitCrewModuleChair"
@@ -2073,9 +2082,6 @@
                         },
                         {
                           "const": "ItemKitCrewModuleScreen"
-                        },
-                        {
-                          "const": "ItemKitCrewParts"
                         },
                         {
                           "const": "ItemKitCryoTube"
@@ -2139,6 +2145,9 @@
                         },
                         {
                           "const": "ItemKitFlagODA"
+                        },
+                        {
+                          "const": "ItemKitForge"
                         },
                         {
                           "const": "ItemKitFridgeBig"
@@ -2235,6 +2244,9 @@
                         },
                         {
                           "const": "ItemKitLargeExtendableRadiator"
+                        },
+                        {
+                          "const": "ItemKitLargePayloadBay"
                         },
                         {
                           "const": "ItemKitLargeSatelliteDish"
@@ -2382,6 +2394,9 @@
                         },
                         {
                           "const": "ItemKitPumpedLiquidEngine"
+                        },
+                        {
+                          "const": "ItemKitPylonMicrowaveOrbital"
                         },
                         {
                           "const": "ItemKitRailing"
@@ -3642,6 +3657,9 @@
                     "const": "StructureFlatBench"
                   },
                   {
+                    "const": "StructureForge"
+                  },
+                  {
                     "const": "StructureFridgeBig"
                   },
                   {
@@ -3733,6 +3751,9 @@
                   },
                   {
                     "const": "StructureLargeHangerDoor"
+                  },
+                  {
+                    "const": "StructureLargePayloadBay"
                   },
                   {
                     "const": "StructureLargeRocketGasFuelTank"
@@ -4555,6 +4576,9 @@
                         },
                         {
                           "const": "Activate"
+                        },
+                        {
+                          "const": "Advance"
                         },
                         {
                           "const": "AirRelease"
@@ -5433,7 +5457,13 @@
                           "const": "SettingInput"
                         },
                         {
+                          "const": "SettingInput2"
+                        },
+                        {
                           "const": "SettingOutput"
+                        },
+                        {
+                          "const": "SettingOutput2"
                         },
                         {
                           "const": "SignalID"
@@ -6414,7 +6444,7 @@
                           "const": "ItemKitCrateMount"
                         },
                         {
-                          "const": "ItemKitCrewModuleCableConnector"
+                          "const": "ItemKitCrewModule"
                         },
                         {
                           "const": "ItemKitCrewModuleChair"
@@ -6424,9 +6454,6 @@
                         },
                         {
                           "const": "ItemKitCrewModuleScreen"
-                        },
-                        {
-                          "const": "ItemKitCrewParts"
                         },
                         {
                           "const": "ItemKitCryoTube"
@@ -6490,6 +6517,9 @@
                         },
                         {
                           "const": "ItemKitFlagODA"
+                        },
+                        {
+                          "const": "ItemKitForge"
                         },
                         {
                           "const": "ItemKitFridgeBig"
@@ -6586,6 +6616,9 @@
                         },
                         {
                           "const": "ItemKitLargeExtendableRadiator"
+                        },
+                        {
+                          "const": "ItemKitLargePayloadBay"
                         },
                         {
                           "const": "ItemKitLargeSatelliteDish"
@@ -6733,6 +6766,9 @@
                         },
                         {
                           "const": "ItemKitPumpedLiquidEngine"
+                        },
+                        {
+                          "const": "ItemKitPylonMicrowaveOrbital"
                         },
                         {
                           "const": "ItemKitRailing"

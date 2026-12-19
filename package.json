@@ -153,6 +153,41 @@
       {
         "language": "ic10",
         "scopes": {
+          "instruction": [
+            "entity.name.function.ic10"
+          ],
+          "register": [
+            "variable.parameter.ic10"
+          ],
+          "device": [
+            "variable.parameter.ic10"
+          ],
+          "registerAlias": [
+            "variable.parameter.ic10"
+          ],
+          "deviceAlias": [
+            "variable.other.ic10"
+          ],
+          "constant": [
+            "constant.other.ic10"
+          ]
+        }
+      },
+      {
+        "language": "icx",
+        "scopes": {
+          "declaration": [
+            "entity.name.function.ic10"
+          ],
+          "function": [
+            "entity.name.function.ic10"
+          ],
+          "register": [
+            "variable.parameter.ic10"
+          ],
+          "device": [
+            "variable.parameter.ic10"
+          ],
           "registerAlias": [
             "variable.parameter.ic10"
           ],

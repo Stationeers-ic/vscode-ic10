@@ -230,11 +230,11 @@ describe("TextMate Grammar", () => {
     const grammarPath = path.join(ROOT, "syntaxes", "ic10.tmLanguage.json");
     const grammar = JSON.parse(fs.readFileSync(grammarPath, "utf-8"));
 
-    const devicePattern = grammar.repository.variable.patterns[1].match;
+    const devicePattern = new RegExp(grammar.repository.variable.patterns[1].match);
 
-    // Should match d0-d5, db
-    expect(devicePattern).toContain("d[0-5]");
-    expect(devicePattern).toContain("db");
+    for (const device of ["d0", "d5", "db", "dr10", "drr10"]) {
+      expect(devicePattern.test(device)).toBe(true);
+    }
   });
 
   test("constant pattern matches hex and binary", () => {
@@ -263,6 +263,15 @@ describe("TextMate Grammar", () => {
 
 describe("IcX TextMate Grammar", () => {
   const grammar = JSON.parse(fs.readFileSync(path.join(ROOT, "syntaxes", "icx.tmLanguage.json"), "utf-8"));
+  const ic10Grammar = JSON.parse(fs.readFileSync(path.join(ROOT, "syntaxes", "ic10.tmLanguage.json"), "utf-8"));
+
+  function declaration(keyword: string) {
+    const pattern = grammar.repository.declarations.patterns.find((entry: any) =>
+      entry.match.includes(`(${keyword})`),
+    );
+    expect(pattern).toBeDefined();
+    return pattern;
+  }
 
   test("is registered and contains IcX scopes", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf-8"));
@@ -274,28 +283,59 @@ describe("IcX TextMate Grammar", () => {
     expect(grammar.repository.operators).toBeDefined();
   });
 
-  test("matches declarations, control flow, device properties and raw IC10", () => {
-    const declaration = grammar.repository.declarations.patterns[0];
+  test("inherits shared IC10 rules before applying IcX functions and strings", () => {
+    const inheritedRule = grammar.patterns.findIndex((entry: any) => entry.include === "source.ic10");
+    const functionsRule = grammar.patterns.findIndex((entry: any) => entry.include === "#functions");
+    const stringsRule = grammar.patterns.findIndex((entry: any) => entry.include === "#strings");
+
+    expect(inheritedRule).toBeGreaterThanOrEqual(0);
+    expect(inheritedRule).toBeLessThan(functionsRule);
+    expect(inheritedRule).toBeLessThan(stringsRule);
+    expect(grammar.repository.comments).toBeUndefined();
+    expect(grammar.repository.variables).toBeUndefined();
+    expect(grammar.repository.constants).toBeUndefined();
+
+    const builtin = grammar.repository.functions.patterns[0];
+    expect(builtin.match).toContain("batch");
+    expect(builtin.match).not.toContain("HASH");
+    expect(builtin.match).not.toContain("STR");
+    expect(new RegExp(ic10Grammar.repository.entity.patterns[0].match).test("add r0 r0 1")).toBe(true);
+  });
+
+  test("uses IC10 scopes for equivalent declarations and numeric literals", () => {
+    const ic10Declaration = ic10Grammar.repository.declarations.patterns[0];
+    const constDeclaration = declaration("const");
+    expect(constDeclaration.captures[1].name).toBe(ic10Declaration.captures[1].name);
+    expect(constDeclaration.captures[2].name).toBe(ic10Declaration.captures[2].name);
+    expect(ic10Declaration.captures[1].name).toBe("entity.name.function.ic10");
+
+    const extendedNumbers = grammar.repository.extendedConstants.patterns;
+    const ic10Numbers = ic10Grammar.repository.constant.patterns;
+    for (let index = 0; index < extendedNumbers.length; index++) {
+      expect(extendedNumbers[index].name).toBe(ic10Numbers[index].name);
+    }
+  });
+
+  test("matches declarations, control flow and device properties", () => {
+    const varDeclaration = declaration("var");
     const keywords = grammar.repository.keywords.patterns[0];
     const property = grammar.repository.deviceAccess.patterns[0];
-    const instructions = grammar.repository.functions.patterns[0];
-    expect("var value".match(new RegExp(declaration.match))?.[2]).toBe("value");
+    expect("var value".match(new RegExp(varDeclaration.match))?.[2]).toBe("value");
     expect(new RegExp(keywords.match).test("while")).toBe(true);
     expect(".Pressure".match(new RegExp(property.match))?.[2]).toBe("Pressure");
-    expect(new RegExp(instructions.match).test("add r0 r0 1")).toBe(true);
   });
 
   test("matches directives, arrays and forward/reverse for-in loops", () => {
-    const declaration = grammar.repository.declarations.patterns[0];
-    const directive = grammar.repository.declarations.patterns[3];
-    const forOf = grammar.repository.declarations.patterns[4];
+    const constDeclaration = declaration("const");
+    const directive = declaration("use");
+    const forOf = declaration("for");
     const keywords = grammar.repository.keywords.patterns[0];
     const shared = grammar.repository.keywords.patterns[1];
     const brackets = grammar.repository.punctuation.patterns[0];
     expect("use comment".match(new RegExp(directive.match))?.[2]).toBe("comment");
     expect("use defines".match(new RegExp(directive.match))?.[2]).toBe("defines");
     expect("use comment defines".match(new RegExp(directive.match))?.[2]).toBe("comment defines");
-    expect("const factor".match(new RegExp(declaration.match))?.[1]).toBe("const");
+    expect("const factor".match(new RegExp(constDeclaration.match))?.[1]).toBe("const");
     const loop = "for value in reverse values".match(new RegExp(forOf.match));
     expect(loop?.[2]).toBe("value");
     expect(loop?.[4]).toBe("reverse");
@@ -306,13 +346,17 @@ describe("IcX TextMate Grammar", () => {
   });
 
   test("matches function declarations, calls and control keywords", () => {
-    const declaration = grammar.repository.declarations.patterns[5];
+    const funcDeclaration = declaration("func");
     const keywords = grammar.repository.keywords.patterns[0];
-    const call = grammar.repository.functions.patterns[2];
-    const builtin = grammar.repository.functions.patterns[1];
-    const batchMode = grammar.repository.keywords.patterns[4];
-    expect("func normalize".match(new RegExp(declaration.match))?.[1]).toBe("func");
-    expect("func normalize".match(new RegExp(declaration.match))?.[2]).toBe("normalize");
+    const call = grammar.repository.functions.patterns.find(
+      (entry: any) => entry.name === "entity.name.function.icx",
+    );
+    const builtin = grammar.repository.functions.patterns[0];
+    const batchMode = grammar.repository.keywords.patterns.find(
+      (entry: any) => entry.name === "constant.language.batch.icx",
+    );
+    expect("func normalize".match(new RegExp(funcDeclaration.match))?.[1]).toBe("func");
+    expect("func normalize".match(new RegExp(funcDeclaration.match))?.[2]).toBe("normalize");
     for (const keyword of ["begin", "end", "return"]) {
       expect(new RegExp(keywords.match).test(keyword)).toBe(true);
     }

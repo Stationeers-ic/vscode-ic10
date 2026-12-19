@@ -103,10 +103,30 @@ describe("Package.json", () => {
     expect(pkg.contributes?.semanticTokenScopes).toContainEqual({
       language: "ic10",
       scopes: {
+        instruction: ["entity.name.function.ic10"],
+        register: ["variable.parameter.ic10"],
+        device: ["variable.parameter.ic10"],
         registerAlias: ["variable.parameter.ic10"],
         deviceAlias: ["variable.other.ic10"],
         constant: ["constant.other.ic10"],
       },
+    });
+  });
+
+  test("maps shared IcX semantic tokens to the IC10 TextMate scopes", () => {
+    const pkg = loadJson("package.json");
+    const configurations = pkg.contributes?.semanticTokenScopes;
+    const ic10 = configurations?.find((entry: any) => entry.language === "ic10")?.scopes;
+    const icx = configurations?.find((entry: any) => entry.language === "icx")?.scopes;
+
+    expect(icx).toMatchObject({
+      declaration: ic10.instruction,
+      function: ic10.instruction,
+      register: ic10.register,
+      device: ic10.device,
+      registerAlias: ic10.registerAlias,
+      deviceAlias: ic10.deviceAlias,
+      constant: ic10.constant,
     });
   });
 

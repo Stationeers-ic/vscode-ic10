@@ -7,5 +7,5 @@ housing Main {
    debug.log("Acceleration", LogicType.Acceleration)
    debug.log("packedText", packedText)
    batch(furnaceHash, "Furnace").write(Activate, 1)
-   batch("StructureCircuitHousingCompact", furnaceName).write(Activate, 1)
+   batch("StructureCircuitHousingCompact", furnaceName).write(On, 1)
 }

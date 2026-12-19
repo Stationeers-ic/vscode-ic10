@@ -1,14 +1,11 @@
 use comment defines alias
-const furnaceHash = HASH("")
+const furnaceHash = HASH("StructureCircuitHousingCompact")
+const furnaceName = HASH("Furnace")
 const packedText = STR("Hello")
 const aaa = 4
 housing Main {
-   debug.log("Acceleration", Acceleration)
    debug.log("Acceleration", LogicType.Acceleration)
    debug.log("packedText", packedText)
-
-}
-
-housing Storage {
-
+   batch(furnaceHash, "Furnace").write(Activate, 1)
+   batch("StructureCircuitHousingCompact", furnaceName).write(Activate, 1)
 }

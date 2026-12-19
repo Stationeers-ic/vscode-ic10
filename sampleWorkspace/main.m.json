@@ -7,18 +7,38 @@
       "sourceMap": [
         {
           "outputLine": 0,
-          "sourceStart": 55,
-          "sourceEnd": 86
+          "sourceStart": 26,
+          "sourceEnd": 84
+        },
+        {
+          "outputLine": 1,
+          "sourceStart": 85,
+          "sourceEnd": 120
+        },
+        {
+          "outputLine": 2,
+          "sourceStart": 121,
+          "sourceEnd": 152
+        },
+        {
+          "outputLine": 3,
+          "sourceStart": 277,
+          "sourceEnd": 325
+        },
+        {
+          "outputLine": 4,
+          "sourceStart": 329,
+          "sourceEnd": 394
         }
       ],
       "variables": [],
       "consoleEvents": [
         {
           "level": "log",
-          "outputLine": 1,
+          "outputLine": 3,
           "span": {
-            "start": 119,
-            "end": 168
+            "start": 185,
+            "end": 234
           },
           "arguments": [
             {
@@ -26,8 +46,8 @@
               "raw": "\"Acceleration\"",
               "value": "Acceleration",
               "span": {
-                "start": 129,
-                "end": 143
+                "start": 195,
+                "end": 209
               }
             },
             {
@@ -36,36 +56,37 @@
                 "kind": "Identifier",
                 "name": "LogicType",
                 "span": {
-                  "start": 145,
-                  "end": 154
+                  "start": 211,
+                  "end": 220
                 }
               },
               "property": {
                 "kind": "Identifier",
                 "name": "Acceleration",
                 "span": {
-                  "start": 155,
-                  "end": 167
+                  "start": 221,
+                  "end": 233
                 }
               },
               "span": {
-                "start": 145,
-                "end": 167
+                "start": 211,
+                "end": 233
               }
             }
           ],
           "constants": {
-            "furnaceHash": "0",
+            "furnaceHash": "2037291645",
+            "furnaceName": "-2085733260",
             "packedText": "310939249775",
             "aaa": "4"
           }
         },
         {
           "level": "log",
-          "outputLine": 1,
+          "outputLine": 3,
           "span": {
-            "start": 172,
-            "end": 207
+            "start": 238,
+            "end": 273
           },
           "arguments": [
             {
@@ -73,33 +94,27 @@
               "raw": "\"packedText\"",
               "value": "packedText",
               "span": {
-                "start": 182,
-                "end": 194
+                "start": 248,
+                "end": 260
               }
             },
             {
               "kind": "Identifier",
               "name": "packedText",
               "span": {
-                "start": 196,
-                "end": 206
+                "start": 262,
+                "end": 272
               }
             }
           ],
           "constants": {
-            "furnaceHash": "0",
+            "furnaceHash": "2037291645",
+            "furnaceName": "-2085733260",
             "packedText": "310939249775",
             "aaa": "4"
           }
         }
       ]
-    },
-    {
-      "name": "Storage",
-      "file": "Storage.ic10",
-      "sourceMap": [],
-      "variables": [],
-      "consoleEvents": []
     }
   ]
 }

@@ -1,1 +1,5 @@
+define furnaceHash 2037291645
+define furnaceName -2085733260
 define packedText 310939249775
+sbn furnaceHash HASH("Furnace") Activate 1
+sbn HASH("StructureCircuitHousingCompact") furnaceName On 1

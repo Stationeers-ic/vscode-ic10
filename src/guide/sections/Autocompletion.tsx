@@ -11,10 +11,14 @@ export const Autocompletion: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon"> </span>
       {t("completionTitle")}
+      <GuideBadge kind="new" until={badgeExpirations.autocompletion.new} t={t} />
       <GuideBadge kind="updated" until={badgeExpirations.autocompletion.updated} t={t} />
     </h2>
     <p>
       <Html html={t("completionDesc")} />
+    </p>
+    <p>
+      <Html html={t("completionQuickFix")} />
     </p>
     <table>
       <tbody>

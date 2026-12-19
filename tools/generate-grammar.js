@@ -110,7 +110,7 @@ const icxGrammar = {
           },
         },
         {
-          match: "\\b(use)\\s+(alias|comment|defines)\\b",
+          match: "\\b(use)\\s+((?:alias|comment|defines)(?:\\s+(?:alias|comment|defines))*)\\b",
           captures: {
             1: { name: "keyword.control.directive.icx" },
             2: { name: "keyword.other.directive.icx" },
@@ -139,13 +139,18 @@ const icxGrammar = {
       patterns: [
         {
           name: "keyword.control.icx",
-          match: "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse)\\b",
+          match:
+            "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse|debug)\\b",
         },
         { name: "storage.modifier.shared.icx", match: "\\bshared\\b(?=\\s+var\\b)" },
         { name: "constant.language.boolean.icx", match: "\\b(true|false)\\b" },
         {
           name: "constant.language.ic10",
           match: "\\b(pi|tau|deg2rad|rad2deg|rgas|epsilon|nan|pinf|ninf)\\b",
+        },
+        {
+          name: "constant.language.batch.icx",
+          match: "\\b(Average|Sum|Minimum|Maximum|Count)\\b",
         },
       ],
     },
@@ -165,7 +170,7 @@ const icxGrammar = {
         { name: "entity.name.function.ic10", match: instructionPattern },
         {
           name: "support.function.builtin.icx",
-          match: "\\b(HASH|STR|atan2|clamp|lerp|pow|sqrt)\\b(?=\\s*\\()",
+          match: "\\b(HASH|STR|batch|atan2|clamp|lerp|pow|sqrt)\\b(?=\\s*\\()",
         },
         {
           name: "entity.name.function.icx",

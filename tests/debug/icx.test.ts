@@ -97,11 +97,11 @@ describe("IcX source-mapped debugging", () => {
 
   test("prints strings, arrays, expressions and an empty message without generating IC10", async () => {
     const source = `var a = 555
-console.log("Message", a)
+debug.log("Message", a)
 var values = [1, 2, 3]
-console.warn("Array", values, values[1], values.length)
-console.error("Sum", a + values[2])
-console.log()`;
+debug.warn("Array", values, values[1], values.length)
+debug.error("Sum", a + values[2])
+debug.log()`;
     const { session, sourcePath } = await fixture(source);
     const outputs: Array<{ level: string; text: string; sourcePath: string; line: number; column: number }> = [];
     session.onConsoleOutput((output) => outputs.push(output));
@@ -116,10 +116,28 @@ console.log()`;
     ]);
   });
 
+  test("prints HASH and STR constants from debug events", async () => {
+    const source = `use comment defines
+const furnaceHash = HASH("StructureFurnace")
+const packedText = STR("Hello")
+const aaa = 4
+housing program {
+ debug.log("furnaceHash", furnaceHash)
+ debug.log("packedText", packedText)
+}`;
+    const { session } = await fixture(source);
+    const outputs: string[] = [];
+    session.onConsoleOutput((output) => outputs.push(output.text));
+
+    while (await session.step()) {}
+
+    expect(outputs).toEqual(["furnaceHash 1947944864", "packedText 310939249775"]);
+  });
+
   test("repeats console events on each loop iteration", async () => {
     const source = `var i = 0
 while i < 2 {
- console.log("i", i)
+ debug.log("i", i)
  i++
  yield
 }`;
@@ -135,7 +153,7 @@ while i < 2 {
   test("marks shared values with their housing", async () => {
     const source = `housing program {
  shared var value = 20
- console.log("Value", value)
+ debug.log("Value", value)
  yield
 }`;
     const { session } = await fixture(source);

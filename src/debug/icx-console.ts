@@ -27,12 +27,12 @@ type ConsoleValue = {
 const constants = CONSTS as Record<string, number>;
 
 export function evaluateIcxConsoleEvent(
-  event: IcxConsoleEvent,
+  event: IcxConsoleEvent & { constants?: Record<string, string> },
   sourcePath: string,
   source: string,
   runtime: ConsoleRuntime,
 ): IcxConsoleOutput {
-  const evaluator = new IcxConsoleEvaluator(source, runtime);
+  const evaluator = new IcxConsoleEvaluator(source, runtime, event.constants ?? {});
   const values = event.arguments.map((argument) => evaluator.format(argument));
   const before = source.slice(0, Math.max(0, Math.min(event.span.start, source.length)));
   const lastBreak = Math.max(before.lastIndexOf("\n"), before.lastIndexOf("\r"));
@@ -49,6 +49,7 @@ class IcxConsoleEvaluator {
   constructor(
     private readonly source: string,
     private readonly runtime: ConsoleRuntime,
+    private readonly eventConstants: Record<string, string>,
   ) {}
 
   format(expression: Expression): string {
@@ -98,6 +99,7 @@ class IcxConsoleEvaluator {
   private evaluateIdentifier(name: string): ConsoleValue {
     const variable = this.runtime.getIcxVariableValue(name);
     if (variable) return withMetadata(variable);
+    if (Object.hasOwn(this.eventConstants, name)) return { value: parseNumber(this.eventConstants[name]!) };
     if (Object.hasOwn(constants, name)) return { value: constants[name] };
     const namedConstants: Record<string, number> = {
       pi: Math.PI,
@@ -254,6 +256,9 @@ function withMetadata(result: IcxDebugVariableValue): ConsoleValue {
 
 function parseNumber(raw: string): number {
   const normalized = raw.replaceAll("_", "");
+  if (normalized === "pinf") return Number.POSITIVE_INFINITY;
+  if (normalized === "ninf") return Number.NEGATIVE_INFINITY;
+  if (normalized === "nan") return Number.NaN;
   if (normalized.startsWith("$")) return Number.parseInt(normalized.slice(1), 16);
   if (normalized.startsWith("%")) return Number.parseInt(normalized.slice(1), 2);
   return Number(normalized);

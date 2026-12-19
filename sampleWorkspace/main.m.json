@@ -7,294 +7,90 @@
       "sourceMap": [
         {
           "outputLine": 0,
-          "sourceStart": 27,
-          "sourceEnd": 317
-        },
-        {
-          "outputLine": 1,
-          "sourceStart": 45,
-          "sourceEnd": 66
-        },
-        {
-          "outputLine": 2,
-          "sourceStart": 27,
-          "sourceEnd": 317
-        },
-        {
-          "outputLine": 3,
-          "sourceStart": 74,
-          "sourceEnd": 172
-        },
-        {
-          "outputLine": 4,
-          "sourceStart": 102,
-          "sourceEnd": 103
-        },
-        {
-          "outputLine": 5,
-          "sourceStart": 123,
-          "sourceEnd": 124
-        },
-        {
-          "outputLine": 6,
-          "sourceStart": 123,
-          "sourceEnd": 124
-        },
-        {
-          "outputLine": 7,
-          "sourceStart": 118,
-          "sourceEnd": 125
-        },
-        {
-          "outputLine": 8,
-          "sourceStart": 118,
-          "sourceEnd": 125
-        },
-        {
-          "outputLine": 9,
-          "sourceStart": 118,
-          "sourceEnd": 125
-        },
-        {
-          "outputLine": 10,
-          "sourceStart": 118,
-          "sourceEnd": 125
-        },
-        {
-          "outputLine": 11,
-          "sourceStart": 162,
-          "sourceEnd": 167
-        },
-        {
-          "outputLine": 12,
-          "sourceStart": 74,
-          "sourceEnd": 172
-        },
-        {
-          "outputLine": 13,
-          "sourceStart": 74,
-          "sourceEnd": 172
-        },
-        {
-          "outputLine": 14,
-          "sourceStart": 177,
-          "sourceEnd": 186
-        },
-        {
-          "outputLine": 15,
-          "sourceStart": 190,
-          "sourceEnd": 199
-        },
-        {
-          "outputLine": 16,
-          "sourceStart": 27,
-          "sourceEnd": 317
-        },
-        {
-          "outputLine": 17,
-          "sourceStart": 204,
-          "sourceEnd": 277
-        },
-        {
-          "outputLine": 18,
-          "sourceStart": 204,
-          "sourceEnd": 277
-        },
-        {
-          "outputLine": 19,
-          "sourceStart": 204,
-          "sourceEnd": 277
-        },
-        {
-          "outputLine": 20,
-          "sourceStart": 235,
-          "sourceEnd": 239
-        },
-        {
-          "outputLine": 21,
-          "sourceStart": 235,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 22,
-          "sourceStart": 242,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 23,
-          "sourceStart": 242,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 24,
-          "sourceStart": 242,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 25,
-          "sourceStart": 242,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 26,
-          "sourceStart": 235,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 27,
-          "sourceStart": 235,
-          "sourceEnd": 248
-        },
-        {
-          "outputLine": 28,
-          "sourceStart": 251,
-          "sourceEnd": 254
-        },
-        {
-          "outputLine": 29,
-          "sourceStart": 235,
-          "sourceEnd": 254
-        },
-        {
-          "outputLine": 30,
-          "sourceStart": 228,
-          "sourceEnd": 254
-        },
-        {
-          "outputLine": 31,
-          "sourceStart": 268,
-          "sourceEnd": 272
-        },
-        {
-          "outputLine": 32,
-          "sourceStart": 261,
-          "sourceEnd": 272
-        },
-        {
-          "outputLine": 33,
-          "sourceStart": 204,
-          "sourceEnd": 277
-        },
-        {
-          "outputLine": 34,
-          "sourceStart": 204,
-          "sourceEnd": 277
-        },
-        {
-          "outputLine": 35,
-          "sourceStart": 204,
-          "sourceEnd": 277
-        },
-        {
-          "outputLine": 36,
-          "sourceStart": 282,
-          "sourceEnd": 315
-        },
-        {
-          "outputLine": 37,
-          "sourceStart": 282,
-          "sourceEnd": 315
-        },
-        {
-          "outputLine": 38,
-          "sourceStart": 282,
-          "sourceEnd": 315
-        },
-        {
-          "outputLine": 39,
-          "sourceStart": 309,
-          "sourceEnd": 310
-        },
-        {
-          "outputLine": 40,
-          "sourceStart": 302,
-          "sourceEnd": 310
-        },
-        {
-          "outputLine": 41,
-          "sourceStart": 282,
-          "sourceEnd": 315
-        },
-        {
-          "outputLine": 42,
-          "sourceStart": 282,
-          "sourceEnd": 315
-        },
-        {
-          "outputLine": 43,
-          "sourceStart": 282,
-          "sourceEnd": 315
-        },
-        {
-          "outputLine": 44,
-          "sourceStart": 27,
-          "sourceEnd": 317
+          "sourceStart": 55,
+          "sourceEnd": 86
         }
       ],
-      "variables": [
-        {
-          "name": "test",
-          "housing": "Main",
-          "declarationStart": 214,
-          "scopeStart": 204,
-          "scopeEnd": 277,
-          "location": {
-            "kind": "memory",
-            "address": 0
-          }
-        },
-        {
-          "name": "a",
-          "housing": "Main",
-          "declarationStart": 94,
-          "scopeStart": 74,
-          "scopeEnd": 172,
-          "shared": false,
-          "location": {
-            "kind": "register",
-            "register": "r0"
-          }
-        },
-        {
-          "name": "b",
-          "housing": "Main",
-          "declarationStart": 110,
-          "scopeStart": 74,
-          "scopeEnd": 172,
-          "shared": false,
-          "location": {
-            "kind": "register",
-            "register": "r1"
-          }
-        }
-      ],
+      "variables": [],
       "consoleEvents": [
         {
           "level": "log",
-          "outputLine": 11,
+          "outputLine": 1,
           "span": {
-            "start": 133,
-            "end": 158
+            "start": 119,
+            "end": 168
           },
           "arguments": [
             {
               "kind": "StringLiteral",
-              "raw": "\"Message\"",
-              "value": "Message",
+              "raw": "\"Acceleration\"",
+              "value": "Acceleration",
+              "span": {
+                "start": 129,
+                "end": 143
+              }
+            },
+            {
+              "kind": "MemberExpression",
+              "object": {
+                "kind": "Identifier",
+                "name": "LogicType",
+                "span": {
+                  "start": 145,
+                  "end": 154
+                }
+              },
+              "property": {
+                "kind": "Identifier",
+                "name": "Acceleration",
+                "span": {
+                  "start": 155,
+                  "end": 167
+                }
+              },
               "span": {
                 "start": 145,
-                "end": 154
+                "end": 167
+              }
+            }
+          ],
+          "constants": {
+            "furnaceHash": "0",
+            "packedText": "310939249775",
+            "aaa": "4"
+          }
+        },
+        {
+          "level": "log",
+          "outputLine": 1,
+          "span": {
+            "start": 172,
+            "end": 207
+          },
+          "arguments": [
+            {
+              "kind": "StringLiteral",
+              "raw": "\"packedText\"",
+              "value": "packedText",
+              "span": {
+                "start": 182,
+                "end": 194
               }
             },
             {
               "kind": "Identifier",
-              "name": "b",
+              "name": "packedText",
               "span": {
-                "start": 156,
-                "end": 157
+                "start": 196,
+                "end": 206
               }
             }
-          ]
+          ],
+          "constants": {
+            "furnaceHash": "0",
+            "packedText": "310939249775",
+            "aaa": "4"
+          }
         }
       ]
     },

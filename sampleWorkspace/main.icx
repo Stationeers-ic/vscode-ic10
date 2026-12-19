@@ -1,32 +1,14 @@
-use comment
-
+use comment defines alias
+const furnaceHash = HASH("")
+const packedText = STR("Hello")
 const aaa = 4
 housing Main {
-   remote Storage via d5
+   debug.log("Acceleration", Acceleration)
+   debug.log("Acceleration", LogicType.Acceleration)
+   debug.log("packedText", packedText)
 
-   while true {
-
-      var a = 2
-      var b = name(a)
-
-      console.log("Message", b)
-   yield
-   }
-
-   #fsdfsdfs
-   move r0 0
-
-   func name(test) {
-      test = test * test() + aaa
-      return test
-   }
-
-   func test() {
-      return 3
-   }
 }
 
 housing Storage {
-
 
 }

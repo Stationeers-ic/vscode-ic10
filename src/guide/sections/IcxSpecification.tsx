@@ -21,9 +21,7 @@ if temperature < target {
 
 yield`;
 
-const directivesExample = `use alias
-use comment
-use defines
+const directivesExample = `use alias comment defines
 
 const target = 293.15
 # Temperature sensor
@@ -137,9 +135,9 @@ var third = next()  # 3`;
 const consoleExample = `var a = 555
 var values = [1, 2, 3]
 
-console.log("Message", a)
-console.warn("Array", values, values[1], values.length)
-console.error("Sum", a + values[2])`;
+debug.log("Message", a)
+debug.warn("Array", values, values[1], values.length)
+debug.error("Sum", a + values[2])`;
 
 const arraysExample = `var values = [10, 20, 30]
 var index = 1
@@ -184,6 +182,13 @@ var temperature = Sensor.Temperature
 Vent.Setting = 75
 Vent.Activate()
 d0.Setting(temperature)`;
+
+const batchDevicesExample = `var average = batch("StructureFurnace").read(Average, Temperature)
+var total = batch("StructureFurnace").read(Sum, Temperature)
+batch("StructureFurnace").write(Activate, 1)
+
+var namedAverage = batch("StructureFurnace", "Furnace").read(Average, Temperature)
+batch("StructureFurnace", "Furnace").write(Activate, 1)`;
 
 const controlExample = `var value = 100
 
@@ -283,7 +288,7 @@ while true {
     Fan.On = false
   }
 
-  console.log("Average", average)
+  debug.log("Average", average)
   yield
 }`;
 
@@ -597,6 +602,16 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     </pre>
     <p>
       <Html html={t("icxSpecDevicesEnvironment")} />
+    </p>
+    <h3>{t("icxSpecBatchTitle")}</h3>
+    <p>
+      <Html html={t("icxSpecBatchDesc")} />
+    </p>
+    <pre>
+      <code>{batchDevicesExample}</code>
+    </pre>
+    <p>
+      <Html html={t("icxSpecBatchNamed")} />
     </p>
 
     <h2 id="icx-spec-control">{t("icxSpecControlTitle")}</h2>

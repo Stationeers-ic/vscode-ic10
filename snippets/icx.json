@@ -94,19 +94,19 @@
     "body": ["return ${1:value}"],
     "description": "Return a function result / Вернуть результат функции"
   },
-  "IcX: Console log": {
-    "prefix": "console-log",
-    "body": ["console.log(${1:\"Message\"}, ${2:value})"],
+  "IcX: Debug log": {
+    "prefix": "debug-log",
+    "body": ["debug.log(${1:\"Message\"}, ${2:value})"],
     "description": "Print debug values without generating IC10 / Вывести debug-значения без генерации IC10"
   },
-  "IcX: Console warn": {
-    "prefix": "console-warn",
-    "body": ["console.warn(${1:\"Warning\"}, ${2:value})"],
+  "IcX: Debug warn": {
+    "prefix": "debug-warn",
+    "body": ["debug.warn(${1:\"Warning\"}, ${2:value})"],
     "description": "Print a debug warning / Вывести debug-предупреждение"
   },
-  "IcX: Console error": {
-    "prefix": "console-error",
-    "body": ["console.error(${1:\"Error\"}, ${2:value})"],
+  "IcX: Debug error": {
+    "prefix": "debug-error",
+    "body": ["debug.error(${1:\"Error\"}, ${2:value})"],
     "description": "Print a debug error / Вывести debug-ошибку"
   },
   "IcX: Housing": {
@@ -133,5 +133,25 @@
     "prefix": "device-command",
     "body": ["${1:d0}.${2:Activate}(${3:true})"],
     "description": "Invoke a writable device property / Вызвать записываемое свойство"
+  },
+  "IcX: Batch read": {
+    "prefix": "batch-read",
+    "body": ["batch(\"${1:StructureFurnace}\").read(${2:Average}, ${3:Temperature})"],
+    "description": "Read an aggregate from devices by PrefabName / Прочитать агрегат устройств по PrefabName"
+  },
+  "IcX: Batch write": {
+    "prefix": "batch-write",
+    "body": ["batch(\"${1:StructureFurnace}\").write(${2:Activate}, ${3:1})"],
+    "description": "Write devices by PrefabName / Записать значение устройствам по PrefabName"
+  },
+  "IcX: Named batch read": {
+    "prefix": "batch-read-named",
+    "body": ["batch(\"${1:StructureFurnace}\", \"${2:Furnace}\").read(${3:Average}, ${4:Temperature})"],
+    "description": "Read an aggregate from named devices / Прочитать агрегат именованных устройств"
+  },
+  "IcX: Named batch write": {
+    "prefix": "batch-write-named",
+    "body": ["batch(\"${1:StructureFurnace}\", \"${2:Furnace}\").write(${3:Activate}, ${4:1})"],
+    "description": "Write named devices / Записать значение именованным устройствам"
   }
 }

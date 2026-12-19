@@ -294,6 +294,7 @@ describe("IcX TextMate Grammar", () => {
     const brackets = grammar.repository.punctuation.patterns[0];
     expect("use comment".match(new RegExp(directive.match))?.[2]).toBe("comment");
     expect("use defines".match(new RegExp(directive.match))?.[2]).toBe("defines");
+    expect("use comment defines".match(new RegExp(directive.match))?.[2]).toBe("comment defines");
     expect("const factor".match(new RegExp(declaration.match))?.[1]).toBe("const");
     const loop = "for value in reverse values".match(new RegExp(forOf.match));
     expect(loop?.[2]).toBe("value");
@@ -308,18 +309,24 @@ describe("IcX TextMate Grammar", () => {
     const declaration = grammar.repository.declarations.patterns[5];
     const keywords = grammar.repository.keywords.patterns[0];
     const call = grammar.repository.functions.patterns[2];
+    const builtin = grammar.repository.functions.patterns[1];
+    const batchMode = grammar.repository.keywords.patterns[4];
     expect("func normalize".match(new RegExp(declaration.match))?.[1]).toBe("func");
     expect("func normalize".match(new RegExp(declaration.match))?.[2]).toBe("normalize");
     for (const keyword of ["begin", "end", "return"]) {
       expect(new RegExp(keywords.match).test(keyword)).toBe(true);
     }
     expect(new RegExp(call.match).test("normalize(value)")).toBe(true);
+    expect(new RegExp(builtin.match).test('batch("StructureFurnace")')).toBe(true);
+    expect(new RegExp(batchMode.match).test("Average")).toBe(true);
     const snippets = JSON.parse(fs.readFileSync(path.join(ROOT, "snippets", "icx.json"), "utf-8"));
     expect(snippets["IcX: Function"].body).not.toContain("end");
     expect(snippets["IcX: Function begin/end"].body).toContain("end");
-    expect(snippets["IcX: Console log"].body[0]).toContain("console.log");
+    expect(snippets["IcX: Debug log"].body[0]).toContain("debug.log");
     expect(snippets["IcX: Constant"].body[0]).toContain("const");
     expect(snippets["IcX: Use defines"].body).toEqual(["use defines"]);
+    expect(snippets["IcX: Batch read"].body[0]).toContain(".read(");
+    expect(snippets["IcX: Named batch write"].body[0]).toContain(".write(");
   });
 
   test("language configuration supports array brackets and begin/end functions", () => {

@@ -251,9 +251,9 @@ describe("IC10DebugAdapter launch synchronization", () => {
       const manifestPath = path.join(directory, "program.m.json");
       const environmentPath = path.join(directory, "program.ic.json");
       const source = `var a = 555
-console.log("Message", a)
-console.warn("Warn", a)
-console.error("Error", a)`;
+debug.log("Message", a)
+debug.warn("Warn", a)
+debug.error("Error", a)`;
       const result = await compile(source, { sourceName: "program", locale: "en" });
       const output = result.outputs[0]!;
       fs.writeFileSync(sourcePath, source);

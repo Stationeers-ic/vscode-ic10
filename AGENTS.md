@@ -101,12 +101,12 @@ Raw IC10 completion and hover live in `IcX/src/lsp/ic10-shared.ts` and are consu
 
 ### Build Separation
 
-Two independent TypeScript projects:
+Independent TypeScript projects and build steps:
 
-- **Extension**: `tsc -p tsconfig.src.json` → `out/` (CommonJS, Node)
+- **Extension**: `bun check -p tsconfig.src.json` and `bun tools/bundle.ts` → `out/` (CommonJS, Node)
 - **Webview**: `vite build --config src/webview/vite.config.ts` → `out/webview/` (ESNext, browser)
 
-`npm run compile` only checks extension code. Webview errors are invisible until `npm run build:webview`.
+`bun run check` validates extension code. Webview errors are invisible until `npm run build:webview`.
 
 ## Code Style
 

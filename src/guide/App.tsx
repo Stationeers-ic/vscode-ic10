@@ -1,4 +1,5 @@
 import type { FC } from "react";
+
 import { Autocompletion } from "./sections/Autocompletion";
 import { Commands } from "./sections/Commands";
 import { Debugging } from "./sections/Debugging";

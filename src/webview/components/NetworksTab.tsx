@@ -1,5 +1,6 @@
 import type { NetworkType } from "@stationeers-ic/ic10";
 import { useCallback, useState } from "react";
+
 import { NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
 import "./NetworksTab.css";

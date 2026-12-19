@@ -1,4 +1,5 @@
 import type { FC } from "react";
+
 import { Html } from "../Html";
 
 type Props = { t: (key: string) => string };

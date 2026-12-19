@@ -1,11 +1,13 @@
 import * as path from "node:path";
+
 import {
   compile,
-  type GeneratedOutput,
   type Diagnostic as IcxCompilerDiagnostic,
+  type GeneratedOutput,
   loadIcxEnvironmentForFile,
 } from "@stationeers-ic/icx";
 import * as vscode from "vscode";
+
 import { createDebugVariables, getIcxManifestPath, getIcxOutputPath } from "./output";
 
 export interface IcxCompiledOutput extends GeneratedOutput {

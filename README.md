@@ -1,6 +1,7 @@
 # IC10 Language Support for VS Code
 
 <!-- [![CI](https://github.com/Stationeers-ic/vscode-ic10/actions/workflows/ci.yml/badge.svg)](https://github.com/Stationeers-ic/vscode-ic10/actions/workflows/ci.yml) -->
+
 [![Version](https://img.shields.io/visual-studio-marketplace/v/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/Traineratwot.stationeers-ic10)](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -52,37 +53,37 @@ Context-aware argument hints. After `s` — devices, after `s d0` — properties
 
 Hover over any element to see detailed information:
 
-| Element | Shows |
-|---------|-------|
-| Instructions (`add`, `l`, `s`...) | Description, arguments, example |
-| Aliases (`Sensor`) | Definition (e.g. `alias Sensor d0`), type (device/register) |
-| Properties (`Temperature`) | Type, description, value range |
-| Constants (`HASH("...")`) | Numeric value (decimal + hex) |
-| Registers (`r0`..`r17`) | Associated alias if defined, otherwise "Register N" |
-| Defines (`MAX_TEMP`) | Defined value (e.g. `define MAX_TEMP 100`) |
-| Labels (`main`) | Line number where the label is defined |
+| Element                           | Shows                                                       |
+| --------------------------------- | ----------------------------------------------------------- |
+| Instructions (`add`, `l`, `s`...) | Description, arguments, example                             |
+| Aliases (`Sensor`)                | Definition (e.g. `alias Sensor d0`), type (device/register) |
+| Properties (`Temperature`)        | Type, description, value range                              |
+| Constants (`HASH("...")`)         | Numeric value (decimal + hex)                               |
+| Registers (`r0`..`r17`)           | Associated alias if defined, otherwise "Register N"         |
+| Defines (`MAX_TEMP`)              | Defined value (e.g. `define MAX_TEMP 100`)                  |
+| Labels (`main`)                   | Line number where the label is defined                      |
 
 ### Debugger
 
 Full Debug Adapter Protocol (DAP) implementation with breakpoints, step-through execution, and variable inspection using real context.
 
-| Feature | Description |
-|---------|-------------|
-| **Breakpoints** | Click on line number. Conditional: right-click → "Edit Condition" |
-| **Scopes** | Registers (r0-r17), Devices (d0-d5, db), Aliases |
-| **Debug Console** | Type `r0`, `d0`, `Sensor` to inspect values |
-| **Step/Continue** | F10 (step over), F11 (step into), F5 (continue) |
+| Feature           | Description                                                       |
+| ----------------- | ----------------------------------------------------------------- |
+| **Breakpoints**   | Click on line number. Conditional: right-click → "Edit Condition" |
+| **Scopes**        | Registers (r0-r17), Devices (d0-d5, db), Aliases                  |
+| **Debug Console** | Type `r0`, `d0`, `Sensor` to inspect values                       |
+| **Step/Continue** | F10 (step over), F11 (step into), F5 (continue)                   |
 
 ### Navigation & Refactoring
 
-| Feature | Shortcut | Description |
-|---------|----------|-------------|
-| **Go to Definition** | Ctrl+Click | Jump to alias or label definition |
-| **Find All References** | Shift+F12 | Show all usages of alias/label |
-| **Rename Symbol** | F2 | Rename alias/label across the entire file |
-| **Document Symbols** | Outline panel | Shows all aliases, defines, and labels |
-| **Formatting** | Shift+Alt+F | Normalizes indentation, removes trailing whitespace |
-| **Code Actions** | Ctrl+. | Light bulb suggests fixes: "Did you mean?", "Create alias" |
+| Feature                 | Shortcut      | Description                                                |
+| ----------------------- | ------------- | ---------------------------------------------------------- |
+| **Go to Definition**    | Ctrl+Click    | Jump to alias or label definition                          |
+| **Find All References** | Shift+F12     | Show all usages of alias/label                             |
+| **Rename Symbol**       | F2            | Rename alias/label across the entire file                  |
+| **Document Symbols**    | Outline panel | Shows all aliases, defines, and labels                     |
+| **Formatting**          | Shift+Alt+F   | Normalizes indentation, removes trailing whitespace        |
+| **Code Actions**        | Ctrl+.        | Light bulb suggests fixes: "Did you mean?", "Create alias" |
 
 ### Visual Environment Editor
 
@@ -96,21 +97,21 @@ Visual node-based editor for `.ic.json` environment files. Drag-and-drop devices
 
 **Side Panel Tabs:**
 
-| Tab | Description |
-|-----|-------------|
-| **Chips** | Manage chips linked to `.ic10` code files |
-| **Devices** | Add devices from the catalog, view and edit device properties |
-| **Networks** | View and manage networks (Data, Power, Pipe, Chute, Landing) |
+| Tab          | Description                                                   |
+| ------------ | ------------------------------------------------------------- |
+| **Chips**    | Manage chips linked to `.ic10` code files                     |
+| **Devices**  | Add devices from the catalog, view and edit device properties |
+| **Networks** | View and manage networks (Data, Power, Pipe, Chute, Landing)  |
 
 **Network Types:**
 
-| Type | Color | Purpose |
-|------|-------|---------|
-| `data` | Green | Data transfer |
-| `power` | Red | Power supply |
-| `pipe` | Yellow | Pipes (gas) |
-| `chute` | White | Conveyor belts |
-| `landing` | Pink | Landing pads |
+| Type      | Color  | Purpose        |
+| --------- | ------ | -------------- |
+| `data`    | Green  | Data transfer  |
+| `power`   | Red    | Power supply   |
+| `pipe`    | Yellow | Pipes (gas)    |
+| `chute`   | White  | Conveyor belts |
+| `landing` | Pink   | Landing pads   |
 
 Switch between visual editor and raw JSON: right-click tab → **Open Visual Editor** or **Open as JSON**.
 
@@ -231,17 +232,17 @@ Extension commands, settings, IcX diagnostics, LSP hints, and debugger messages 
 
 Open `Ctrl+,` and search for "IC10":
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `ic10.linting.enabled` | `true` | Enable linting |
-| `ic10.linting.severity` | `warning` | Diagnostic severity level |
-| `ic10.formatting.indentStyle` | `tab` | Indent style (tab/space) |
-| `ic10.formatting.indentSize` | `4` | Indent size |
-| `ic10.completion.contextAware` | `true` | Context-aware hints |
-| `ic10.debug.stopOnEntry` | `true` | Stop on first line |
-| `ic10.editor.autoOpen` | `false` | Auto-open visual editor for `.ic.json` files |
-| `icx.compileOnSave` | `true` | Automatically compile IcX files when they are saved |
-| `icx.formatOnSave` | `false` | Format IcX files before they are saved |
+| Setting                        | Default   | Description                                         |
+| ------------------------------ | --------- | --------------------------------------------------- |
+| `ic10.linting.enabled`         | `true`    | Enable linting                                      |
+| `ic10.linting.severity`        | `warning` | Diagnostic severity level                           |
+| `ic10.formatting.indentStyle`  | `tab`     | Indent style (tab/space)                            |
+| `ic10.formatting.indentSize`   | `4`       | Indent size                                         |
+| `ic10.completion.contextAware` | `true`    | Context-aware hints                                 |
+| `ic10.debug.stopOnEntry`       | `true`    | Stop on first line                                  |
+| `ic10.editor.autoOpen`         | `false`   | Auto-open visual editor for `.ic.json` files        |
+| `icx.compileOnSave`            | `true`    | Automatically compile IcX files when they are saved |
+| `icx.formatOnSave`             | `false`   | Format IcX files before they are saved              |
 
 ---
 
@@ -249,18 +250,18 @@ Open `Ctrl+,` and search for "IC10":
 
 Open the command palette with `Ctrl+Shift+P`:
 
-| Command | Description |
-|---------|-------------|
-| **IcX: Compile Active File** | Compile the active `.icx` file beside the source with a source-map manifest |
-| **IC10: Generate Environment** | Create `.ic.json` from `.ic10` file |
-| **IC10: Validate File** | Validate the current IC10 file |
-| **IC10: Validate All Files** | Validate every IC10 file in the workspace |
-| **IC10: Toggle Linting** | Quickly enable or disable linting |
-| **IC10: Show Guide** | Open the built-in guide |
+| Command                                     | Description                                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **IcX: Compile Active File**                | Compile the active `.icx` file beside the source with a source-map manifest                            |
+| **IC10: Generate Environment**              | Create `.ic.json` from `.ic10` file                                                                    |
+| **IC10: Validate File**                     | Validate the current IC10 file                                                                         |
+| **IC10: Validate All Files**                | Validate every IC10 file in the workspace                                                              |
+| **IC10: Toggle Linting**                    | Quickly enable or disable linting                                                                      |
+| **IC10: Show Guide**                        | Open the built-in guide                                                                                |
 | **IC10: Configure vscode-icons File Icons** | Add IC10 icons to `vscode-icons` and apply its customization; visible when `vscode-icons` is installed |
-| **IC10: Open Visual Editor** | Open `.ic.json` in the visual editor |
-| **IC10: Save Environment** | Save from the visual editor |
-| **IC10: Open With Built-In Editor** | Switch to raw JSON editor |
+| **IC10: Open Visual Editor**                | Open `.ic.json` in the visual editor                                                                   |
+| **IC10: Save Environment**                  | Save from the visual editor                                                                            |
+| **IC10: Open With Built-In Editor**         | Switch to raw JSON editor                                                                              |
 
 ---
 
@@ -268,20 +269,20 @@ Open the command palette with `Ctrl+Shift+P`:
 
 Type the prefix and press `Tab`:
 
-| Prefix | Description |
-|--------|-------------|
-| `loop` | Main loop with yield |
-| `ifeq` | Conditional branch if equal |
-| `ifne` | Conditional branch if not equal |
-| `device` | Load device property |
-| `set` | Set device property |
-| `math` | Math operation (add, sub, mul, div) |
-| `compare` | Compare and store result |
-| `hash` | Hash a string value |
-| `const` | Define a constant |
-| `alias` | Create register alias |
-| `sleep` | Sleep for N seconds |
-| `batch` | Batch load by device hash |
+| Prefix    | Description                         |
+| --------- | ----------------------------------- |
+| `loop`    | Main loop with yield                |
+| `ifeq`    | Conditional branch if equal         |
+| `ifne`    | Conditional branch if not equal     |
+| `device`  | Load device property                |
+| `set`     | Set device property                 |
+| `math`    | Math operation (add, sub, mul, div) |
+| `compare` | Compare and store result            |
+| `hash`    | Hash a string value                 |
+| `const`   | Define a constant                   |
+| `alias`   | Create register alias               |
+| `sleep`   | Sleep for N seconds                 |
+| `batch`   | Batch load by device hash           |
 
 ---
 

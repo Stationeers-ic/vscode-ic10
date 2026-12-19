@@ -1,9 +1,11 @@
 // IC10 Debug Session - manages debug state and execution
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import type { EnvSchema, Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
 import type { IcxConsoleEvent, SourceMapEntry } from "@stationeers-ic/icx";
+
 import { t } from "../i18n";
 import type { IcxDebugVariable, IcxDebugVariableValue } from "../icx/output";
 import { ensureI18nInitialized } from "../lsp/helpers";

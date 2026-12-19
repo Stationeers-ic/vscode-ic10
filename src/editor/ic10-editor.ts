@@ -1,7 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import { Builer } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
+
 import { getWorkspaceChipFiles, relativeChipFilePath } from "../debug/workspace-files";
 import { autoOpenGuard } from "./auto-open";
 import { haveSameChipFiles, restoreChipFilePaths } from "./environment";

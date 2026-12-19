@@ -1,4 +1,5 @@
 import { DevicePorts, type NetworkType } from "@stationeers-ic/ic10";
+
 import type { ConnectionOrderEntry, ConnectionRecord } from "../meta";
 
 export interface NetworkData {

@@ -2,6 +2,7 @@
 // Provides syntax highlighting, linting, debugging, and snippets for IC10 language
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import * as vscode from "vscode";
 import {
   LanguageClient,
@@ -9,6 +10,7 @@ import {
   type ServerOptions,
   TransportKind,
 } from "vscode-languageclient/node";
+
 import { activateDebug } from "./debug/provider";
 import { autoOpenGuard } from "./editor/auto-open";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";

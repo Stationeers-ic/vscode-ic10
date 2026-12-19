@@ -1,4 +1,5 @@
 import { type Diagnostic, DiagnosticSeverity } from "vscode-languageserver/node";
+
 import type { AnalyzeError } from "./ic10-analyzer";
 
 export function hasExactRange(error: AnalyzeError): boolean {

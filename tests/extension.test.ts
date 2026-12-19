@@ -178,9 +178,11 @@ describe("Language files", () => {
     expect(ru["command.compileIcx"]).toContain("Скомпилировать");
   });
 
-  test("biome.json exists and is valid", () => {
-    assertFileExists("biome.json");
-    assertJsonValid("biome.json");
+  test("bunfig.toml configures Bun formatting and linting", () => {
+    assertFileExists("bunfig.toml");
+    const config = fs.readFileSync(path.join(ROOT, "bunfig.toml"), "utf-8");
+    expect(config).toContain("[fmt]");
+    expect(config).toContain("[lint.rules]");
   });
 });
 

@@ -1,5 +1,6 @@
 import { Housing } from "@stationeers-ic/ic10";
 import { useCallback } from "react";
+
 import { deviceIdToNodeId } from "../constants";
 import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";

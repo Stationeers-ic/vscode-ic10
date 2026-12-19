@@ -1,5 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
+
 import { renderToString } from "react-dom/server";
+
 import { App } from "./App";
 import en from "./i18n/en.json";
 import ru from "./i18n/ru.json";

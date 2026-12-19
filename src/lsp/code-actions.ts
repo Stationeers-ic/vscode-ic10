@@ -2,6 +2,7 @@
 import { INSTRUCTIONS } from "@stationeers-ic/ic10";
 import type { Diagnostic } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+
 import { DEVICE_PINS, REGISTERS } from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
 import { findCloseMatches } from "./symbols";

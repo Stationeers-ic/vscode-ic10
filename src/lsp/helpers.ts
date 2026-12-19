@@ -1,7 +1,8 @@
 // Shared helpers for IC10 LSP - eliminates code duplication
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { DEVICES, INSTRUCTIONS, i18n, instructions, Languages } from "@stationeers-ic/ic10";
+
+import { DEVICES, i18n, INSTRUCTIONS, instructions, Languages } from "@stationeers-ic/ic10";
 
 // ==================== Constants ====================
 

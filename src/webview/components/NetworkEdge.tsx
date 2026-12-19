@@ -1,5 +1,6 @@
 import { BaseEdge, type EdgeProps, getSmoothStepPath } from "@xyflow/react";
 import { memo, useMemo } from "react";
+
 import { NETWORK_COLORS, NETWORK_LABELS } from "../constants";
 import { useEditorStore } from "../store";
 

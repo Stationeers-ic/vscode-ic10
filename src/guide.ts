@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import * as vscode from "vscode";
 
 const GUIDE_VIEW_TYPE = "ic10Guide";

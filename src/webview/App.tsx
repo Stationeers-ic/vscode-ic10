@@ -1,5 +1,6 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import { useEffect } from "react";
+
 import { Editor } from "./components/Editor";
 import { SidePanel } from "./components/SidePanel";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";

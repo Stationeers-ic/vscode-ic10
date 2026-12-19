@@ -1,7 +1,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider } from "vscode";
 import * as vscode from "vscode";
+
 import { IC10CustomEditorProvider } from "../editor/ic10-editor";
 import { t } from "../i18n";
 import { compileIcxDocument, type IcxCompiledOutput, type IcxDocumentCompilation } from "../icx/compiler";

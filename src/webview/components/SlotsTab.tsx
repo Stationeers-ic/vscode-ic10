@@ -1,4 +1,5 @@
 import { ITEMS } from "@stationeers-ic/ic10";
+
 import { useEditorStore } from "../store";
 import { ChipAssignmentSelect } from "./ChipAssignmentSelect";
 import "./PropertyEditor.css";

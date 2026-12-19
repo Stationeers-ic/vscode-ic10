@@ -1,5 +1,6 @@
 import type { Builer, Housing } from "@stationeers-ic/ic10";
 import { useCallback, useMemo } from "react";
+
 import { useEditorStore } from "../store";
 import "./PropertyEditor.css";
 

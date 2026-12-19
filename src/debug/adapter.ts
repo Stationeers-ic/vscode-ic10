@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+
 import {
   DebugSession,
   InitializedEvent,
@@ -11,6 +12,7 @@ import {
   Thread,
 } from "vscode-debugadapter";
 import type { DebugProtocol } from "vscode-debugprotocol";
+
 import { extensionLocale, setExtensionLocale, t } from "../i18n";
 import { buildInstructionMarkdown } from "../lsp/documentation";
 import { findEnvForChip } from "../lsp/helpers";

@@ -10,11 +10,14 @@ tests/**
 sampleWorkspace/**
 tools/**
 AGENTS.md
-biome.json
+bunfig.toml
+.eslintignore
+.prettierignore
 bun.lock
 tsconfig.json
 tsconfig.src.json
 tsconfig.test.json
-tsconfig.src.tsbuildinfo
+**/*.tsbuildinfo
+out-tests/**
 launch-extension.sh
 out/**/*.map

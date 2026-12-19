@@ -1,5 +1,6 @@
 import { CONSTS, crc32, stringToCode } from "@stationeers-ic/ic10";
 import type { Expression, IcxConsoleEvent } from "@stationeers-ic/icx";
+
 import type { IcxDebugVariableValue } from "../icx/output";
 
 export interface IcxConsoleOutput {

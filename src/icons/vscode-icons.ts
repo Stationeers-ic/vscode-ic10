@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+
 import { installVscodeIcons, VSCODE_ICONS_APPLY_COMMAND, VSCODE_ICONS_EXTENSION_ID } from "./vscode-icons-config";
 
 async function configureVscodeIcons(context: vscode.ExtensionContext): Promise<void> {

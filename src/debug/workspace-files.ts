@@ -1,4 +1,5 @@
 import * as path from "node:path";
+
 import * as vscode from "vscode";
 
 const CHIP_FILE_PATTERN = "**/*.{ic10,ic}";

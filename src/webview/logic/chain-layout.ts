@@ -1,5 +1,6 @@
 import type { Builer } from "@stationeers-ic/ic10";
 import type { Edge } from "@xyflow/react";
+
 import type { ConnectionOrderEntry, ConnectionRecord } from "../meta";
 import { resolvePortName, selectChainEdgePorts } from "./port-selection";
 

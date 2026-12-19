@@ -1,4 +1,5 @@
 import type { FC } from "react";
+
 import { badgeExpirations } from "../badges";
 import { GuideBadge } from "../GuideBadge";
 import { Html } from "../Html";

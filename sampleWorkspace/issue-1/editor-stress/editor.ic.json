@@ -35,7 +35,10 @@
       "id": 5,
       "PrefabName": "StructurePipeAnalysizer",
       "name": "Input analyzer",
-      "ports": [{ "port": "Data Input", "network": "base" }, { "port": "Pipe Input", "network": "input" }]
+      "ports": [
+        { "port": "Data Input", "network": "base" },
+        { "port": "Pipe Input", "network": "input" }
+      ]
     }
   ],
   "networks": [

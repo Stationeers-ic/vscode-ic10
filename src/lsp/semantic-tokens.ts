@@ -1,6 +1,7 @@
 // Semantic tokens provider - converts analysis results to LSP semantic tokens
 // Used for syntax highlighting in VS Code
 import { SemanticTokensBuilder } from "vscode-languageserver/node";
+
 import { INSTRUCTION_SET, isDevicePin, isNumber, isRegister, isStringFunction, PROPERTIES_SET } from "./helpers";
 import type { AnalyzeResult } from "./ic10-analyzer";
 

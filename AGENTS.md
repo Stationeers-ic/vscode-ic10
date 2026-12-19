@@ -10,20 +10,21 @@ bun test
 
 ## Commands
 
-| Command | Purpose |
-|---------|---------|
-| `bun test` | Run all tests |
-| `npm run compile` | Compile TypeScript (extension only) |
-| `npm run build:webview` | Build React webview (Vite) |
-| `bun run fix` | Fix lint + format issues (Biome) |
-| `npm run watch` | Watch mode for TypeScript |
-| `npm run dev` | Watch mode for webview (Vite) |
-| `npm run generate:grammar` | Regenerate TextMate grammar |
-| `npm run generate:schema` | Regenerate JSON schema |
-| `npm run package` | Package extension (.vsix) |
-| `npm run open` | Open VS Code with extension loaded |
+| Command                    | Purpose                                           |
+| -------------------------- | ------------------------------------------------- |
+| `bun test`                 | Run all tests                                     |
+| `npm run compile`          | Compile TypeScript (extension only)               |
+| `npm run build:webview`    | Build React webview (Vite)                        |
+| `bun run fix`              | Fix lint + format issues (Bun)                    |
+| `bun run check`            | Type-check the extension project with `bun check` |
+| `npm run watch`            | Watch mode for TypeScript                         |
+| `npm run dev`              | Watch mode for webview (Vite)                     |
+| `npm run generate:grammar` | Regenerate TextMate grammar                       |
+| `npm run generate:schema`  | Regenerate JSON schema                            |
+| `npm run package`          | Package extension (.vsix)                         |
+| `npm run open`             | Open VS Code with extension loaded                |
 
-**CI order**: `lint` → `format:check` → `compile` → `test` → `package`
+**CI order**: `lint` → `format:check` → `check` → `compile` → `test` → `package`
 
 ## Release Rules
 
@@ -101,6 +102,7 @@ Raw IC10 completion and hover live in `IcX/src/lsp/ic10-shared.ts` and are consu
 ### Build Separation
 
 Two independent TypeScript projects:
+
 - **Extension**: `tsc -p tsconfig.src.json` → `out/` (CommonJS, Node)
 - **Webview**: `vite build --config src/webview/vite.config.ts` → `out/webview/` (ESNext, browser)
 
@@ -108,12 +110,13 @@ Two independent TypeScript projects:
 
 ## Code Style
 
-Biome enforces:
+Bun formatter and linter enforce:
+
 - **Indentation**: 2 spaces
 - **Quotes**: double
 - **Line width**: 120 chars
 - `noExplicitAny`: disabled
-- `files.includes`: excludes `out/`, `tests/`, `node_modules/`
+- `.prettierignore` and `.eslintignore`: exclude `out/`, `tests/`, `node_modules/`
 
 Run `bun run fix` before committing.
 
@@ -140,6 +143,7 @@ await i18n.init({ lng: "en", fallbackLng: "en", resources: Languages });
 ### Core Classes
 
 **`Builer`** (note: upstream typo, not `Builder`) — environment container
+
 - `Builer.from(jsonString)` — parse JSON env into Builder
 - `builder.init()` — initialize all runners (call once, do NOT call `runner.init()` after)
 - `builder.toData()` — serialize back to `EnvSchema` JSON
@@ -150,6 +154,7 @@ await i18n.init({ lng: "en", fallbackLng: "en", resources: Languages });
 - `builder.Runners` — `Map<number, Ic10Runner>`
 
 **`Device`** — abstract base for all devices
+
 - `device.id` — numeric ID
 - `device.rawData` — static device definition from `DEVICES` (PrefabName, connections, logics, slots, tags, image)
 - `device.ports` — `DevicePorts` (iterable: yields `{ port, index, network, isDefault }`)
@@ -159,10 +164,12 @@ await i18n.init({ lng: "en", fallbackLng: "en", resources: Languages });
 - `device.hasMemory` / `device.hasProps` / `device.hasSlots` — capability checks
 
 **`Housing extends Device`** — circuit housing (holds a chip)
+
 - `housing.chip` — `Chip | undefined`
 - `housing.connectedDevices` — `Map<number, Device>`
 
 **`DevicePorts`** — port management
+
 - `DevicePorts.getPortTypes(portName)` — returns `NetworkType[]` (e.g. `["data"]`, `["power"]`, `["data", "power"]`)
 - `device.ports.getAllPorts()` — `BiMap<PortType, number>` (port name → index)
 - `device.ports.getPortIndex(type)` — index or -1
@@ -171,11 +178,13 @@ await i18n.init({ lng: "en", fallbackLng: "en", resources: Languages });
 - `device.ports[Symbol.iterator]()` — yields `{ port, index, network, isDefault }`
 
 **`Network`** — network container
+
 - `network.id` — string ID (e.g. "base", "network1")
 - `network.type` — `NetworkType`: `"data" | "power" | "chute" | "pipe" | "wireless" | "landing"`
 - `network.devices` — `Set<Device>`
 
 **`BiMap<K, V>`** — bidirectional map
+
 - `getByKey(key)` / `getByValue(value)` — lookup
 - `hasKey(key)` / `hasValue(value)` — existence check
 
@@ -195,21 +204,36 @@ const devInfo = DevicesByPrefabName["StructureCircuitHousingCompact"];
 ```
 
 **`DeviceType`** (from `DEVICES`):
+
 - `PrefabName`, `Title`, `image`, `connections`, `logics`, `slots`, `tags`, `hasChip`, `hasMemory`
 
 ### Connection Types
 
 ```typescript
 type ConnectionsType = (
-  | "Data Input" | "Data Output"
-  | "Power Input" | "Power Output"
-  | "Power and Data Input" | "Power and Data Output"
-  | "Pipe Input" | "Pipe Output" | "Pipe Input 2" | "Pipe Output 2" | "Pipe Waste"
-  | "Pipe Liquid Input" | "Pipe Liquid Output" | "Pipe Liquid Input 2" | "Pipe Liquid Output 2" | "Pipe Liquid Waste"
-  | "Chute Input" | "Chute Output" | "Chute Input 2" | "Chute Output 2"
+  | "Data Input"
+  | "Data Output"
+  | "Power Input"
+  | "Power Output"
+  | "Power and Data Input"
+  | "Power and Data Output"
+  | "Pipe Input"
+  | "Pipe Output"
+  | "Pipe Input 2"
+  | "Pipe Output 2"
+  | "Pipe Waste"
+  | "Pipe Liquid Input"
+  | "Pipe Liquid Output"
+  | "Pipe Liquid Input 2"
+  | "Pipe Liquid Output 2"
+  | "Pipe Liquid Waste"
+  | "Chute Input"
+  | "Chute Output"
+  | "Chute Input 2"
+  | "Chute Output 2"
   | "Landing Pad Input"
   | "Connection"
-)[]
+)[];
 ```
 
 ### Environment JSON Format
@@ -218,12 +242,20 @@ type ConnectionsType = (
 {
   "version": 1,
   "chips": [{ "id": 1, "file": "main.ic10" }],
-  "devices": [{ "id": 1, "PrefabName": "StructureCircuitHousingCompact", "chip": 1, "ports": [{ "port": "default", "network": "base" }] }],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 1,
+      "ports": [{ "port": "default", "network": "base" }]
+    }
+  ],
   "networks": [{ "id": "base", "type": "data" }]
 }
 ```
 
 Before passing to `Builer.from()`, replace `file` with `code`:
+
 ```typescript
 delete chipConfig.file;
 chipConfig.code = fs.readFileSync(path.resolve(envDir, chipConfig.file), "utf-8");
@@ -252,31 +284,21 @@ const builder = Builer.from(JSON.stringify(envData));
 ### Store Pattern
 
 Every structural change (add/remove device/network, port changes) follows serialize-modify-rebuild:
+
 ```typescript
-const data = builder.toData();       // serialize
-data.devices.push(newDevice);         // modify
-const newBuilder = Builer.from(JSON.stringify(data));  // rebuild
-return { builder: newBuilder, version: state.version + 1 };  // increment version
+const data = builder.toData(); // serialize
+data.devices.push(newDevice); // modify
+const newBuilder = Builer.from(JSON.stringify(data)); // rebuild
+return { builder: newBuilder, version: state.version + 1 }; // increment version
 ```
+
 Direct mutation of Builder's Maps does NOT trigger React re-renders. The `version` counter is the re-render trigger. Local edits also increment `dirtyRevision`, which drives autosave; external document loads and Undo increment only `version`.
 
 ## Critical Gotchas
 
-### Biome breaks useMemo dependency arrays
+### useMemo recalculation version
 
-Biome's `useExhaustiveDependencies` rule removes `version` from `useMemo` dependency arrays, even when `version` is the recalculation trigger. Place `biome-ignore` BEFORE the `useMemo` call:
-
-```typescript
-// CORRECT:
-// biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
-const nodes: Node[] = useMemo(() => { ... }, [version, other]);
-
-// WRONG — biome ignores comment inside the body:
-const nodes: Node[] = useMemo(() => {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ...
-  return ...;
-}, [other]); // biome silently rewrites this
-```
+`version` is an intentional `useMemo` dependency because it triggers recalculation after structural Builder changes. Keep it in the dependency arrays in `src/webview/components/Editor.tsx`; `react-hooks/exhaustive-deps` is disabled in `bunfig.toml` for this store pattern.
 
 ### Builer class name typo
 
@@ -340,20 +362,20 @@ npm run generate:devices
 
 ## Registered Commands
 
-| Command | Description |
-|---------|-------------|
-| `ic10.validate` | Validate current IC10 file |
-| `ic10.generateEnvironment` | Generate .ic.json from .ic10 file |
-| `ic10.validateAll` | Validate all IC10 files |
-| `ic10.toggleLinting` | Toggle linting on/off |
-| `ic10.showGuide` | Show user guide |
-| `ic10.openEditor` | Open visual editor |
-| `ic10.saveEnvironment` | Save environment from visual editor |
-| `ic10.openWithBuiltInEditor` | Switch to JSON editor |
-| `ic10.openWithVisualEditor` | Switch to visual editor |
-| `ic10.debugEnvironment` | Debug the first chip of the active `.ic.json` environment |
-| `ic10.configureVscodeIcons` | Install IC10 file-icon overrides into the optional `vscode-icons` extension and apply its customization |
-| `icx.compile` | Compile the active `.icx` file beside the source with a `<source-name>.m.json` manifest |
+| Command                      | Description                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `ic10.validate`              | Validate current IC10 file                                                                              |
+| `ic10.generateEnvironment`   | Generate .ic.json from .ic10 file                                                                       |
+| `ic10.validateAll`           | Validate all IC10 files                                                                                 |
+| `ic10.toggleLinting`         | Toggle linting on/off                                                                                   |
+| `ic10.showGuide`             | Show user guide                                                                                         |
+| `ic10.openEditor`            | Open visual editor                                                                                      |
+| `ic10.saveEnvironment`       | Save environment from visual editor                                                                     |
+| `ic10.openWithBuiltInEditor` | Switch to JSON editor                                                                                   |
+| `ic10.openWithVisualEditor`  | Switch to visual editor                                                                                 |
+| `ic10.debugEnvironment`      | Debug the first chip of the active `.ic.json` environment                                               |
+| `ic10.configureVscodeIcons`  | Install IC10 file-icon overrides into the optional `vscode-icons` extension and apply its customization |
+| `icx.compile`                | Compile the active `.icx` file beside the source with a `<source-name>.m.json` manifest                 |
 
 ## Dependencies
 
@@ -364,8 +386,8 @@ npm run generate:devices
 - `react` / `react-dom` — UI framework
 - `vscode-languageclient` / `vscode-languageserver` — LSP
 - `vscode-debugadapter` — DAP
-- `@biomejs/biome` — linting/formatting
-- `typescript` — type checking
+- Bun 1.5 — linting, formatting, and type checking
+- `typescript` — editor support and watch mode
 - `vite` — webview bundler
 - `@vscode/vsce` — packaging
 

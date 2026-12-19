@@ -1,3 +1,4 @@
+import { TextDocument } from "vscode-languageserver-textdocument";
 // IC10 Language Server - provides diagnostics, semantic highlighting, completions, hover,
 // go-to-definition, references, symbols, rename, formatting, and code actions
 import {
@@ -10,17 +11,17 @@ import {
   type InitializeResult,
   type Location,
   ProposedFeatures,
-  TextDocumentSyncKind,
   TextDocuments,
+  TextDocumentSyncKind,
   type TextEdit,
 } from "vscode-languageserver/node";
-import { TextDocument } from "vscode-languageserver-textdocument";
+
 import { getCodeActions } from "./code-actions";
 import { createCompletionHandler } from "./completion";
 import { hasExactRange, toDiagnostic } from "./diagnostics";
 import { formatDocument } from "./formatting";
 import { createHoverHandler } from "./hover";
-import { type AnalyzeResult, analyzeCode } from "./ic10-analyzer";
+import { analyzeCode, type AnalyzeResult } from "./ic10-analyzer";
 import { buildSemanticTokens } from "./semantic-tokens";
 import { findAllReferencesWithDefinition, resolveSymbolAtPosition } from "./symbols";
 

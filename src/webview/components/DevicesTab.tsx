@@ -1,5 +1,6 @@
 import { Housing } from "@stationeers-ic/ic10";
 import { useCallback, useState } from "react";
+
 import { useDeviceData } from "../hooks/useDeviceData";
 import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";

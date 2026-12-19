@@ -1,8 +1,8 @@
 import {
+  type Device as Ic10Device,
   DeviceClasses,
   DevicesByPrefabName,
   type DeviceType,
-  type Device as Ic10Device,
   i18n,
   Languages,
 } from "@stationeers-ic/ic10";

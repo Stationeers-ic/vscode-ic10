@@ -22,6 +22,7 @@ import {
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
 import { DevicePorts } from "@stationeers-ic/ic10";
+
 import { parseDeviceId } from "../constants";
 import { buildNetworkEdges } from "../logic/chain-layout";
 import { useEditorStore } from "../store";
@@ -64,7 +65,6 @@ export function Editor() {
 
   const devices = Array.from(builder.Devices.values());
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialNodes: Node[] = useMemo(() => {
     return devices.map((device, index) => ({
       id: `device-${device.id}`,
@@ -75,7 +75,6 @@ export function Editor() {
     }));
   }, [version, selectedNodeId, nodePositions, lastAddedDeviceId]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version triggers recalculation
   const initialEdges: Edge[] = useMemo(() => {
     return buildNetworkEdges(builder, connections);
   }, [version, connections]);

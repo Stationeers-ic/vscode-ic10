@@ -1,7 +1,8 @@
 import { normalizeIc10Locale, rawIc10Hover } from "@stationeers-ic/icx";
 import type { Hover, TextDocumentPositionParams } from "vscode-languageserver";
-import type { TextDocuments } from "vscode-languageserver/node";
 import type { TextDocument } from "vscode-languageserver-textdocument";
+import type { TextDocuments } from "vscode-languageserver/node";
+
 import type { AnalyzeResult } from "./ic10-analyzer";
 
 export function createHoverHandler(

@@ -1,5 +1,6 @@
 import * as path from "node:path";
-import { formatIcx, type Diagnostic as IcxCompilerDiagnostic } from "@stationeers-ic/icx";
+
+import { type Diagnostic as IcxCompilerDiagnostic, formatIcx } from "@stationeers-ic/icx";
 import * as vscode from "vscode";
 import {
   LanguageClient,
@@ -7,6 +8,7 @@ import {
   type ServerOptions,
   TransportKind,
 } from "vscode-languageclient/node";
+
 import { t } from "../i18n";
 import { compileIcxDocument } from "./compiler";
 

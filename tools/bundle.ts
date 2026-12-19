@@ -1,5 +1,6 @@
 import { mkdirSync, renameSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
+
 import { build } from "bun";
 
 // Clean only extension/LSP output; webview and guide are built by separate commands

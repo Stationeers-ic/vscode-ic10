@@ -1,0 +1,4 @@
+.mimocode/
+out/
+node_modules/
+tests/

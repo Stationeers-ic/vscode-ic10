@@ -8,4 +8,5 @@ housing Main {
    debug.log("packedText", packedText)
    batch(furnaceHash, "Furnace").write(Activate, 1)
    batch("StructureCircuitHousingCompact", furnaceName).write(On, 1)
+   d0.Activate = 1
 }

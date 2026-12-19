@@ -249,15 +249,19 @@ describe("TextMate Grammar", () => {
     expect(binaryPattern).toContain("%");
   });
 
-  test("string pattern matches HASH() and STR()", () => {
+  test("string patterns distinguish HASH/STR functions from their arguments", () => {
     const grammarPath = path.join(ROOT, "syntaxes", "ic10.tmLanguage.json");
     const grammar = JSON.parse(fs.readFileSync(grammarPath, "utf-8"));
 
-    const hashPattern = grammar.repository.string.patterns[0].match;
-    const strPattern = grammar.repository.string.patterns[1].match;
+    for (const [index, functionName] of ["HASH", "STR"].entries()) {
+      const pattern = grammar.repository.string.patterns[index];
+      const call = `${functionName}("Hello")`.match(new RegExp(pattern.match));
 
-    expect(hashPattern).toContain("HASH");
-    expect(strPattern).toContain("STR");
+      expect(call?.[1]).toBe(functionName);
+      expect(call?.[3]).toBe('"Hello"');
+      expect(pattern.captures[1].name).toBe("support.function.builtin.ic10");
+      expect(pattern.captures[3].name).toContain("string.quoted.double");
+    }
   });
 });
 
@@ -302,10 +306,12 @@ describe("IcX TextMate Grammar", () => {
     expect(new RegExp(ic10Grammar.repository.entity.patterns[0].match).test("add r0 r0 1")).toBe(true);
   });
 
-  test("uses IC10 scopes for equivalent declarations and numeric literals", () => {
+  test("shares declaration keyword, constant name and numeric scopes", () => {
     const ic10Declaration = ic10Grammar.repository.declarations.patterns[0];
     const constDeclaration = declaration("const");
-    expect(constDeclaration.captures[1].name).toBe(ic10Declaration.captures[1].name);
+    const varDeclaration = declaration("var");
+    expect(constDeclaration.captures[1].name).toBe(varDeclaration.captures[1].name);
+    expect(constDeclaration.captures[1].name).toBe("storage.type.variable.icx");
     expect(constDeclaration.captures[2].name).toBe(ic10Declaration.captures[2].name);
     expect(ic10Declaration.captures[1].name).toBe("entity.name.function.ic10");
 

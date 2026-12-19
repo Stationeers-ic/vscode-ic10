@@ -44,6 +44,7 @@ const semanticTokensLegend = {
     "string",
     "registerAlias",
     "deviceAlias",
+    "builtin",
   ],
   tokenModifiers: ["declaration", "definition"],
 };

@@ -24,6 +24,20 @@ function alternation(values) {
 const instructionPattern = `\\b(${alternation(Object.keys(INSTRUCTIONS))})\\b`;
 const constantPattern = `\\b(${alternation(Object.keys(CONSTS))})\\b`;
 
+function stringFunctionPattern(functionName) {
+  const id = functionName.toLowerCase();
+  return {
+    name: `meta.function-call.${id}.ic10`,
+    match: `\\b(${functionName})(\\()("(?:\\\\.|[^"\\\\])*")(\\))`,
+    captures: {
+      1: { name: "support.function.builtin.ic10" },
+      2: { name: "punctuation.definition.function-call.begin.ic10" },
+      3: { name: `string.quoted.double.${id}.ic10` },
+      4: { name: "punctuation.definition.function-call.end.ic10" },
+    },
+  };
+}
+
 function createIc10Grammar() {
   return {
     $schema: SCHEMA,
@@ -82,10 +96,7 @@ function createIc10Grammar() {
         ],
       },
       string: {
-        patterns: [
-          { name: "string.quoted.double.hash.ic10", match: 'HASH\\("[^"]*"\\)' },
-          { name: "string.quoted.double.str.ic10", match: 'STR\\("[^"]*"\\)' },
-        ],
+        patterns: [stringFunctionPattern("HASH"), stringFunctionPattern("STR")],
       },
     },
   };
@@ -113,7 +124,7 @@ function createIcxGrammar() {
           {
             match: "\\b(const)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
             captures: {
-              1: { name: "entity.name.function.ic10" },
+              1: { name: "storage.type.variable.icx" },
               2: { name: "variable.other.declaration.ic10" },
             },
           },

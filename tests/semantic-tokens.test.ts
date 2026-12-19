@@ -62,4 +62,16 @@ describe("IC10 semantic tokens", () => {
     expect(at(4, 8)).toMatchObject({ length: 5, type: 8, modifiers: 0 });
     expect(at(5, 5)).toMatchObject({ length: 2, type: 1, modifiers: 0 });
   });
+
+  test("distinguishes HASH/STR builtins from their string arguments", () => {
+    const text = 'sbn HASH("Furnace") STR("Hello") On 1';
+    const analysis = { aliases: {}, labels: {}, defines: {}, errors: [] };
+    const tokens = decode(buildSemanticTokens(text, analysis).data);
+    const at = (start: number) => tokens.find((token) => token.line === 0 && token.start === start);
+
+    expect(at(4)).toMatchObject({ length: 4, type: 12 });
+    expect(at(9)).toMatchObject({ length: 9, type: 9 });
+    expect(at(20)).toMatchObject({ length: 3, type: 12 });
+    expect(at(24)).toMatchObject({ length: 7, type: 9 });
+  });
 });

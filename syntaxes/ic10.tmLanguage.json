@@ -101,12 +101,40 @@
     "string": {
       "patterns": [
         {
-          "name": "string.quoted.double.hash.ic10",
-          "match": "HASH\\(\"[^\"]*\"\\)"
+          "name": "meta.function-call.hash.ic10",
+          "match": "\\b(HASH)(\\()(\"(?:\\\\.|[^\"\\\\])*\")(\\))",
+          "captures": {
+            "1": {
+              "name": "support.function.builtin.ic10"
+            },
+            "2": {
+              "name": "punctuation.definition.function-call.begin.ic10"
+            },
+            "3": {
+              "name": "string.quoted.double.hash.ic10"
+            },
+            "4": {
+              "name": "punctuation.definition.function-call.end.ic10"
+            }
+          }
         },
         {
-          "name": "string.quoted.double.str.ic10",
-          "match": "STR\\(\"[^\"]*\"\\)"
+          "name": "meta.function-call.str.ic10",
+          "match": "\\b(STR)(\\()(\"(?:\\\\.|[^\"\\\\])*\")(\\))",
+          "captures": {
+            "1": {
+              "name": "support.function.builtin.ic10"
+            },
+            "2": {
+              "name": "punctuation.definition.function-call.begin.ic10"
+            },
+            "3": {
+              "name": "string.quoted.double.str.ic10"
+            },
+            "4": {
+              "name": "punctuation.definition.function-call.end.ic10"
+            }
+          }
         }
       ]
     }

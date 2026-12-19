@@ -19,6 +19,7 @@ const TOKEN = {
   STRING: 9,
   REGISTER_ALIAS: 10,
   DEVICE_ALIAS: 11,
+  BUILTIN: 12,
 } as const;
 
 // Token modifier flags
@@ -36,6 +37,14 @@ function addToken(
   modifiers: number,
 ): void {
   builder.push(line, start, length, type, modifiers);
+}
+
+function addStringFunctionTokens(builder: SemanticTokensBuilder, line: number, start: number, value: string): void {
+  const match = value.match(/^(HASH|STR)\("((?:\\.|[^"\\])*)"\)$/);
+  if (!match) return;
+
+  addToken(builder, line, start, match[1].length, TOKEN.BUILTIN, 0);
+  addToken(builder, line, start + match[1].length + 1, match[2].length + 2, TOKEN.STRING, 0);
 }
 
 // Build semantic tokens from code text and analysis results
@@ -128,8 +137,7 @@ export function buildSemanticTokens(text: string, analysis: AnalyzeResult): { da
         // Number (decimal, hex $FF, binary %1010)
         addToken(builder, lineIdx, argStart, arg.length, TOKEN.NUMBER, 0);
       } else if (isStringFunction(arg)) {
-        // String function call
-        addToken(builder, lineIdx, argStart, arg.length, TOKEN.STRING, 0);
+        addStringFunctionTokens(builder, lineIdx, argStart, arg);
       }
     }
   }

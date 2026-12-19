@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.1.11] - 2026-12-19
+
+### Added
+
+- IcX batch device reads and writes, named-device selection, snippets, environment-aware completion, diagnostics, and guide examples
+- Quick fixes for missing `LogicType.` prefixes and close typos in logic names, aliases, batch modes, and `debug`/`batch` methods
+- Distinct TextMate and semantic highlighting for `HASH`/`STR` builtins and their string arguments
+- Shared semantic token fallback scopes for IC10 and IcX registers, devices, aliases, constants, functions, and builtins
+
+### Changed
+
+- IcX debug statements now use `debug.log`, `debug.warn`, and `debug.error`; snippets, samples, and the guide reflect the new names
+- Multiple IcX output directives can be combined in one `use` statement
+- Updated `@stationeers-ic/ic10` to 0.3.17 and `@stationeers-ic/icx` to 0.1.8
+
+### Fixed
+
+- Load the bundled IcX language server from the published package layout
+
 ## [3.1.10] - 2026-12-19
 
 ### Changed

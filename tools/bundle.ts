@@ -49,7 +49,7 @@ console.log("Bundling IcX language server...");
 const icxResult = await build({
   ...commonOptions,
   format: "esm",
-  entrypoints: [resolve("node_modules/@stationeers-ic/icx/dist/lsp/server.js")],
+  entrypoints: [resolve("node_modules/@stationeers-ic/icx/lsp/server.js")],
   outdir: "./out/icx",
 });
 if (!icxResult.success) {

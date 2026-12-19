@@ -41,7 +41,7 @@ describe("Package.json", () => {
     expect(pkg.activationEvents).toContain("onLanguage:icx");
     expect(pkg.contributes?.languages?.some((language: any) => language.id === "icx" && language.extensions.includes(".icx"))).toBe(true);
     expect(pkg.contributes?.commands?.some((command: any) => command.command === "icx.compile")).toBe(true);
-    expect(pkg.dependencies?.["@stationeers-ic/icx"]).toBe("^0.1.7");
+    expect(pkg.dependencies?.["@stationeers-ic/icx"]).toBe("^0.1.8");
     expect(pkg.contributes?.configuration?.properties?.["icx.compileOnSave"]?.default).toBe(true);
     expect(pkg.contributes?.configuration?.properties?.["icx.formatOnSave"]?.default).toBe(false);
     expect(pkg.contributes?.snippets).toContainEqual({ language: "icx", path: "./snippets/ic10.json" });
@@ -51,9 +51,9 @@ describe("Package.json", () => {
     expect(pkg.contributes?.breakpoints).toContainEqual({ language: "icx" });
     expect(debuggerContribution?.configurationAttributes?.launch?.properties?.housing).toBeDefined();
     expect(fs.realpathSync(require.resolve("@stationeers-ic/icx"))).toBe(
-      fs.realpathSync(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "dist", "index.js")),
+      fs.realpathSync(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "index.js")),
     );
-    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.1.7");
+    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.1.8");
   });
 
   test("registers vscode-icons integration only when it is installed", () => {
@@ -103,6 +103,7 @@ describe("Package.json", () => {
     expect(pkg.contributes?.semanticTokenScopes).toContainEqual({
       language: "ic10",
       scopes: {
+        builtin: ["support.function.builtin.ic10"],
         instruction: ["entity.name.function.ic10"],
         register: ["variable.parameter.ic10"],
         device: ["variable.parameter.ic10"],
@@ -120,7 +121,7 @@ describe("Package.json", () => {
     const icx = configurations?.find((entry: any) => entry.language === "icx")?.scopes;
 
     expect(icx).toMatchObject({
-      declaration: ic10.instruction,
+      builtin: ic10.builtin,
       function: ic10.instruction,
       register: ic10.register,
       device: ic10.device,

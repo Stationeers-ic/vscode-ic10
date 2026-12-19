@@ -21,7 +21,7 @@
   "featureCompletion": "Autocompletion",
   "featureCompletionDesc": "Context-aware argument hints. After <code>s</code> — devices, after <code>s d0</code> — properties (Setting, On...).",
   "featureDebugger": "Debugger",
-  "featureDebuggerDesc": "Breakpoints, stepping, register/device/alias inspection. Conditional breakpoints and debug debug.",
+  "featureDebuggerDesc": "Breakpoints, stepping, register/device/alias inspection. Conditional breakpoints and debug console.",
   "featureIcx": "IcX Language",
   "featureIcxDesc": "Write high-level IcX with variables, functions, expressions, arrays, device properties, conditionals, and loops, then compile it to IC10 directly in VS Code.",
   "icxTitle": "IcX Language Support",

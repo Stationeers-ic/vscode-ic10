@@ -41,7 +41,7 @@ describe("Package.json", () => {
     expect(pkg.activationEvents).toContain("onLanguage:icx");
     expect(pkg.contributes?.languages?.some((language: any) => language.id === "icx" && language.extensions.includes(".icx"))).toBe(true);
     expect(pkg.contributes?.commands?.some((command: any) => command.command === "icx.compile")).toBe(true);
-    expect(pkg.dependencies?.["@stationeers-ic/icx"]).toBe("^0.1.6");
+    expect(pkg.dependencies?.["@stationeers-ic/icx"]).toBe("^0.1.7");
     expect(pkg.contributes?.configuration?.properties?.["icx.compileOnSave"]?.default).toBe(true);
     expect(pkg.contributes?.configuration?.properties?.["icx.formatOnSave"]?.default).toBe(false);
     expect(pkg.contributes?.snippets).toContainEqual({ language: "icx", path: "./snippets/ic10.json" });
@@ -53,7 +53,7 @@ describe("Package.json", () => {
     expect(fs.realpathSync(require.resolve("@stationeers-ic/icx"))).toBe(
       fs.realpathSync(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "dist", "index.js")),
     );
-    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.1.6");
+    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.1.7");
   });
 
   test("registers vscode-icons integration only when it is installed", () => {

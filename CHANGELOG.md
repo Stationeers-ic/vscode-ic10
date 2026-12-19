@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.10] - 2026-12-19
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.3.16 and `@stationeers-ic/icx` to 0.1.7
+- Replaced Biome with Bun linting, formatting, and type checking
+
 ## [3.1.9] - 2026-12-18
 
 ### Changed

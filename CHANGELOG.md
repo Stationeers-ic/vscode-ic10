@@ -1,5 +1,15 @@
 # Changelog
 
+## [3.2.1] - 2026-12-20
+
+### Changed
+
+- Updated the sample workspace to demonstrate `housing Main loop` and its optimized IC10 output
+
+### Fixed
+
+- Register the IcX housing resource sidebar as a webview so VS Code uses its registered provider
+
 ## [3.2.0] - 2026-12-20
 
 ### Added
@@ -21,7 +31,6 @@
 ### Fixed
 
 - IcX debugging executes the selected generated IC10 program when the environment references a stale chip file, fixing incorrect debug values and repeated console events
-- Register the IcX housing resource sidebar as a webview so VS Code uses its registered provider
 - IcX compile-time constants now show their values in debugger hovers, watches, and the Defines scope
 - IcX breakpoints received before chip initialization are preserved, and updating another source no longer clears them
 - F5 now provides a dynamic IC10 launch configuration when no `launch.json` exists

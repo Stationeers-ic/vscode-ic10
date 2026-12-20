@@ -331,6 +331,19 @@ describe("IcX TextMate Grammar", () => {
     expect(".Pressure".match(new RegExp(property.match))?.[2]).toBe("Pressure");
   });
 
+  test("matches housing loop syntax and its snippet", () => {
+    const housing = grammar.repository.declarations.patterns.find(
+      (entry: any) => entry.captures?.[1]?.name === "keyword.declaration.housing.icx",
+    );
+    const keywords = grammar.repository.keywords.patterns[0];
+    expect("housing Main loop {".match(new RegExp(housing.match))?.[2]).toBe("Main");
+    expect(new RegExp(keywords.match).test("loop")).toBe(true);
+
+    const snippets = JSON.parse(fs.readFileSync(path.join(ROOT, "snippets", "icx.json"), "utf-8"));
+    expect(snippets["IcX: Housing loop"].prefix).toBe("housing-loop");
+    expect(snippets["IcX: Housing loop"].body).toEqual(["housing ${1:Main} loop {", "\t$0", "\tyield", "}"]);
+  });
+
   test("matches directives, arrays and forward/reverse for-in loops", () => {
     const constDeclaration = declaration("const");
     const directive = declaration("use");

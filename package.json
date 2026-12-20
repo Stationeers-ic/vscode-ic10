@@ -2,7 +2,7 @@
   "name": "stationeers-ic10",
   "displayName": "Stationeers ic10",
   "description": "%description%",
-  "version": "3.1.11",
+  "version": "3.2.0",
   "publisher": "Traineratwot",
   "repository": {
     "type": "git",
@@ -437,7 +437,7 @@
   },
   "dependencies": {
     "@stationeers-ic/ic10": "^0.3.17",
-    "@stationeers-ic/icx": "^0.2.1",
+    "@stationeers-ic/icx": "^0.3.0",
     "@xyflow/react": "^12.11.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

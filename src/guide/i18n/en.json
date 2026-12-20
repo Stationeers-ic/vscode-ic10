@@ -110,7 +110,7 @@
   "icxSpecControlTerminators": "Terminator-based forms use <code>if/endif</code>, <code>while/endwhile</code>, and <code>for/endfor</code>. Both forms support nesting and a standalone <code>{ }</code> lexical block.",
   "icxSpecControlLoop": "<code>break</code> exits a loop and <code>continue</code> starts its next iteration. Insert raw <code>yield</code> or <code>sleep</code> where execution must pause; the analyzer warns about an infinite loop without a boundary.",
   "icxSpecHousingTitle": "Multiple housings",
-  "icxSpecHousingDesc": "Each <code>housing Name { }</code> block becomes a separate IC10 program intended for its own chip. Variables and functions are private to that housing unless explicitly shared.",
+  "icxSpecHousingDesc": "Each <code>housing Name { }</code> block becomes a separate IC10 program intended for its own chip. Variables and functions are private to that housing unless explicitly shared. Use <code>housing Name loop { }</code> to repeat the entire body like <code>while true</code>, with <code>break</code> and <code>continue</code> support.",
   "icxSpecSharedTitle": "Shared variables and remote memory",
   "icxSpecSharedDesc": "Declare <code>shared var</code> at the top level of an explicit housing. Shared values occupy stable memory cells and are read or written through <code>get</code>/<code>put</code>. Declaration order determines their addresses.",
   "icxSpecRemoteDesc": "A client declares <code>remote Owner via dN</code> before using <code>Owner.value</code>. Remote memory can also receive spilled private variables. Reads, writes, compound assignments, and updates are supported. Programs must synchronize request/response sequences themselves, typically with a readiness flag and <code>yield</code>.",

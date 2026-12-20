@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.2.0] - 2026-12-20
 
 ### Added
 
@@ -14,7 +14,7 @@
 ### Changed
 
 - Standardized the sample workspace on `Main.icx`, `Main.ic10`, `Main.ic.json`, and `Main.m.json` to avoid case-only filename collisions on Linux
-- Updated `@stationeers-ic/icx` to 0.2.1 for compilation resource statistics
+- Updated `@stationeers-ic/icx` to 0.3.0 for `housing Name loop` and optimized IC10 generation
 - Recommend deleting obsolete IC10 `.vscode/launch.json` configurations and log the recommendation to `IC10 Warnings` on every debug launch
 - Removed IC10 `launch.json` configuration snippets; press F5 in a source or environment file instead
 

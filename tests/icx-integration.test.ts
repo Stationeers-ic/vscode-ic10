@@ -73,7 +73,7 @@ describe("IcX extension runtime", () => {
         params: { textDocument: { uri, languageId: "icx", version: 1, text: "var a = 1\na += 2" } },
       });
       const result = await request("icx/compile", { textDocument: { uri } });
-      expect(result.outputs[0].code).toContain("add r0 r0 r14");
+      expect(result.outputs[0].code).toContain("add r0 r0 2");
       expect(result.outputs[0].memUsage.lines.used).toBe(result.outputs[0].code.split("\n").length);
 
       const functionUri = "file:///node-icx-functions.icx";
@@ -160,12 +160,11 @@ housing Storage2 {
       const main = featureResult.outputs.find((output: any) => output.name === "Main");
       expect(featureResult.outputs.map((output: any) => output.name)).toEqual(["Main", "Storage", "Storage2"]);
       expect(main.code).toStartWith("alias Storage d5\nalias Storage2 d4\n");
-      expect(main.code).toContain("poke 0 r14");
-      expect(main.code).toContain("poke 2 r14");
+      expect(main.code).toContain("move sp 0\npush 1\npush 2\npush 3");
       expect(main.code).toContain("bge r14 3");
       expect(main.code).toContain("blt r14 0");
-      expect(main.code).toContain("put Storage 0 r14");
-      expect(main.code).toContain("put Storage2 0 r14");
+      expect(main.code).toContain("put Storage 0 r0");
+      expect(main.code).toContain("put Storage2 0 r1");
       expect(main.code).toMatch(/get r\d+ Storage2 0/);
     } finally {
       child.kill();

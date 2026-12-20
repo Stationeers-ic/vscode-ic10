@@ -21,15 +21,15 @@ describe("IcX extension runtime", () => {
   });
 
   test("writes outputs beside the source with a source-named manifest", () => {
-    const source = path.join(ROOT, "sampleWorkspace", "main.icx");
+    const source = path.join(ROOT, "sampleWorkspace", "Main.icx");
     expect(getIcxOutputPath(source, "Main.ic10")).toBe(path.join(ROOT, "sampleWorkspace", "Main.ic10"));
     expect(getIcxOutputPath(source, "Storage.ic10")).toBe(path.join(ROOT, "sampleWorkspace", "Storage.ic10"));
-    expect(getIcxManifestPath(source)).toBe(path.join(ROOT, "sampleWorkspace", "main.m.json"));
+    expect(getIcxManifestPath(source)).toBe(path.join(ROOT, "sampleWorkspace", "Main.m.json"));
   });
 
   test("sample IcX environment initializes with connected housing pins", async () => {
     await i18n.init({ lng: "en", fallbackLng: "en", resources: Languages });
-    const data = JSON.parse(readFileSync(path.join(ROOT, "sampleWorkspace", "main.ic.json"), "utf8"));
+    const data = JSON.parse(readFileSync(path.join(ROOT, "sampleWorkspace", "Main.ic.json"), "utf8"));
     for (const chip of data.chips) {
       chip.code = "";
       delete chip.file;
@@ -98,7 +98,7 @@ describe("IcX extension runtime", () => {
       });
       expect(functionDefinition.range.start.line).toBe(0);
 
-      const environmentSource = path.join(ROOT, "sampleWorkspace", "main.icx");
+      const environmentSource = path.join(ROOT, "sampleWorkspace", "Main.icx");
       const environmentText = "var pressure = d0.Pressure\nd0.Setting(pressure)\nd0.Activate()";
       const environmentUri = pathToFileURL(environmentSource).toString();
       child.send({

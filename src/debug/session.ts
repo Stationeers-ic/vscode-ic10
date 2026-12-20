@@ -100,6 +100,7 @@ export class IC10DebugSession {
     const envData = JSON.parse(envRaw);
     delete envData.meta; // Strip editor metadata (not needed for debugging)
     const envDir = path.dirname(envPath);
+    const mainProgramPath = path.resolve(programPath);
 
     // Store chip configs
     this.chipConfigs = envData.chips ?? [];
@@ -111,7 +112,10 @@ export class IC10DebugSession {
     for (const chipConfig of this.chipConfigs) {
       const housing = envData.devices?.find((device: any) => device.chip === chipConfig.id);
       if (chipConfig.file) {
-        let chipFilePath = path.resolve(envDir, chipConfig.file);
+        let chipFilePath =
+          chipConfig.id === this.mainChipId && fs.existsSync(mainProgramPath)
+            ? mainProgramPath
+            : path.resolve(envDir, chipConfig.file);
         if (!fs.existsSync(chipFilePath) && !path.isAbsolute(chipConfig.file)) {
           const matches = this.findWorkspaceChipFile(chipConfig.file, workspaceChipFiles);
           if (matches.length > 1) {

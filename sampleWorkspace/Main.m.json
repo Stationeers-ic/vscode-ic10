@@ -1,5 +1,5 @@
 {
-  "source": "main.icx",
+  "source": "Main.icx",
   "outputs": [
     {
       "name": "Main",
@@ -7,38 +7,128 @@
       "sourceMap": [
         {
           "outputLine": 0,
+          "sourceStart": 167,
+          "sourceEnd": 519
+        },
+        {
+          "outputLine": 1,
+          "sourceStart": 167,
+          "sourceEnd": 519
+        },
+        {
+          "outputLine": 2,
+          "sourceStart": 167,
+          "sourceEnd": 519
+        },
+        {
+          "outputLine": 3,
+          "sourceStart": 167,
+          "sourceEnd": 519
+        },
+        {
+          "outputLine": 4,
           "sourceStart": 26,
           "sourceEnd": 84
         },
         {
-          "outputLine": 1,
+          "outputLine": 5,
           "sourceStart": 85,
           "sourceEnd": 120
         },
         {
-          "outputLine": 2,
+          "outputLine": 6,
           "sourceStart": 121,
           "sourceEnd": 152
         },
         {
-          "outputLine": 3,
+          "outputLine": 7,
           "sourceStart": 278,
           "sourceEnd": 326
         },
         {
-          "outputLine": 4,
+          "outputLine": 8,
           "sourceStart": 330,
           "sourceEnd": 395
         },
         {
-          "outputLine": 5,
+          "outputLine": 9,
           "sourceStart": 413,
           "sourceEnd": 414
         },
         {
-          "outputLine": 6,
+          "outputLine": 10,
           "sourceStart": 399,
           "sourceEnd": 414
+        },
+        {
+          "outputLine": 11,
+          "sourceStart": 432,
+          "sourceEnd": 434
+        },
+        {
+          "outputLine": 12,
+          "sourceStart": 432,
+          "sourceEnd": 434
+        },
+        {
+          "outputLine": 13,
+          "sourceStart": 436,
+          "sourceEnd": 438
+        },
+        {
+          "outputLine": 14,
+          "sourceStart": 436,
+          "sourceEnd": 438
+        },
+        {
+          "outputLine": 15,
+          "sourceStart": 440,
+          "sourceEnd": 442
+        },
+        {
+          "outputLine": 16,
+          "sourceStart": 440,
+          "sourceEnd": 442
+        },
+        {
+          "outputLine": 17,
+          "sourceStart": 479,
+          "sourceEnd": 480
+        },
+        {
+          "outputLine": 18,
+          "sourceStart": 479,
+          "sourceEnd": 480
+        },
+        {
+          "outputLine": 19,
+          "sourceStart": 472,
+          "sourceEnd": 481
+        },
+        {
+          "outputLine": 20,
+          "sourceStart": 485,
+          "sourceEnd": 487
+        },
+        {
+          "outputLine": 21,
+          "sourceStart": 471,
+          "sourceEnd": 488
+        },
+        {
+          "outputLine": 22,
+          "sourceStart": 511,
+          "sourceEnd": 512
+        },
+        {
+          "outputLine": 23,
+          "sourceStart": 497,
+          "sourceEnd": 512
+        },
+        {
+          "outputLine": 24,
+          "sourceStart": 469,
+          "sourceEnd": 517
         }
       ],
       "variables": [
@@ -47,7 +137,7 @@
           "housing": "Main",
           "declarationStart": 26,
           "scopeStart": 167,
-          "scopeEnd": 416,
+          "scopeEnd": 519,
           "location": {
             "kind": "constant",
             "value": 2037291645
@@ -58,7 +148,7 @@
           "housing": "Main",
           "declarationStart": 85,
           "scopeStart": 167,
-          "scopeEnd": 416,
+          "scopeEnd": 519,
           "location": {
             "kind": "constant",
             "value": -2085733260
@@ -69,7 +159,7 @@
           "housing": "Main",
           "declarationStart": 121,
           "scopeStart": 167,
-          "scopeEnd": 416,
+          "scopeEnd": 519,
           "location": {
             "kind": "constant",
             "value": 310939249775
@@ -80,17 +170,30 @@
           "housing": "Main",
           "declarationStart": 153,
           "scopeStart": 167,
-          "scopeEnd": 416,
+          "scopeEnd": 519,
           "location": {
             "kind": "constant",
             "value": 4
+          }
+        },
+        {
+          "name": "values",
+          "housing": "Main",
+          "declarationStart": 418,
+          "scopeStart": 167,
+          "scopeEnd": 519,
+          "shared": false,
+          "arrayLength": 3,
+          "location": {
+            "kind": "memory",
+            "address": 0
           }
         }
       ],
       "consoleEvents": [
         {
           "level": "log",
-          "outputLine": 3,
+          "outputLine": 7,
           "span": {
             "start": 186,
             "end": 235
@@ -138,7 +241,7 @@
         },
         {
           "level": "log",
-          "outputLine": 3,
+          "outputLine": 7,
           "span": {
             "start": 239,
             "end": 274
@@ -159,6 +262,30 @@
               "span": {
                 "start": 263,
                 "end": 273
+              }
+            }
+          ],
+          "constants": {
+            "furnaceHash": "2037291645",
+            "furnaceName": "-2085733260",
+            "packedText": "310939249775",
+            "aaa": "4"
+          }
+        },
+        {
+          "level": "warn",
+          "outputLine": 17,
+          "span": {
+            "start": 447,
+            "end": 465
+          },
+          "arguments": [
+            {
+              "kind": "Identifier",
+              "name": "values",
+              "span": {
+                "start": 458,
+                "end": 464
               }
             }
           ],

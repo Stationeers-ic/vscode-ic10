@@ -15,20 +15,23 @@ afterEach(() => {
 async function fixture(
   source = "var value = 1\nvalue += 2\nwhile value < 4 {\n value++\n yield\n}",
   beforeStart?: (session: IC10DebugSession, sourcePath: string) => void,
+  environmentChipFile?: string,
+  sourceName = "program",
 ) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "icx-debug-"));
   directories.push(directory);
-  const sourcePath = path.join(directory, "program.icx");
-  const programPath = path.join(directory, "program.ic10");
-  const manifestPath = path.join(directory, "program.m.json");
-  const environmentPath = path.join(directory, "program.ic.json");
+  environmentChipFile ??= `${sourceName}.ic10`;
+  const sourcePath = path.join(directory, `${sourceName}.icx`);
+  const programPath = path.join(directory, `${sourceName}.ic10`);
+  const manifestPath = path.join(directory, `${sourceName}.m.json`);
+  const environmentPath = path.join(directory, `${sourceName}.ic.json`);
   fs.writeFileSync(sourcePath, source);
-  const result = await compile(source, { sourceName: "program", locale: "en" });
+  const result = await compile(source, { sourceName, locale: "en" });
   expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
   const output = result.outputs[0]!;
   fs.writeFileSync(programPath, output.code);
   fs.writeFileSync(manifestPath, JSON.stringify({
-    source: "program.icx",
+    source: `${sourceName}.icx`,
     outputs: [{
       name: output.name,
       file: output.fileName,
@@ -37,9 +40,13 @@ async function fixture(
       consoleEvents: output.consoleEvents,
     }],
   }));
+  if (environmentChipFile !== `${sourceName}.ic10`) {
+    const staleCode = ["move r14 2", "poke 0 r14", ...Array.from({ length: 20 }, () => "yield")].join("\n");
+    fs.writeFileSync(path.join(directory, environmentChipFile), staleCode);
+  }
   fs.writeFileSync(environmentPath, JSON.stringify({
     version: 1,
-    chips: [{ id: 1, file: "program.ic10" }],
+    chips: [{ id: 1, file: environmentChipFile }],
     devices: [{ id: 1, PrefabName: "StructureCircuitHousingCompact", chip: 1 }],
     networks: [],
   }));
@@ -138,6 +145,26 @@ debug.log()`;
       { level: "error", text: "Sum 558", sourcePath, line: 5, column: 1 },
       { level: "log", text: "", sourcePath, line: 6, column: 1 },
     ]);
+  });
+
+  test("distinguishes Main.ic10 from main.ic10 when printing arrays", async () => {
+    const source = `use comment defines
+const furnaceHash = HASH("StructureFurnace")
+const packedText = STR("Hello")
+const aaa = 4
+housing Main {
+ debug.log("Acceleration", LogicType.Acceleration)
+ debug.log("packedText", packedText)
+ var values = [10, 20, 30]
+ debug.warn(values)
+}`;
+    const { session } = await fixture(source, undefined, "main.ic10", "Main");
+    const outputs: string[] = [];
+    session.onConsoleOutput((output) => outputs.push(output.text));
+
+    while (await session.step()) {}
+
+    expect(outputs).toEqual(["Acceleration 216", "packedText 310939249775", "[10, 20, 30]"]);
   });
 
   test("prints HASH and STR constants from debug events", async () => {

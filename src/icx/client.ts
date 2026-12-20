@@ -11,6 +11,7 @@ import {
 
 import { t } from "../i18n";
 import { compileIcxDocument } from "./compiler";
+import { ICX_RESOURCE_VIEW_ID, IcxResourceUsageView } from "./resource-view";
 
 let client: LanguageClient | undefined;
 let outputChannel: vscode.OutputChannel | undefined;
@@ -33,6 +34,12 @@ export function activateIcx(context: vscode.ExtensionContext): void {
   };
 
   outputChannel = vscode.window.createOutputChannel("IcX");
+  const resourceUsageView = new IcxResourceUsageView(context);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(ICX_RESOURCE_VIEW_ID, resourceUsageView, {
+      webviewOptions: { retainContextWhenHidden: true },
+    }),
+  );
   client = new LanguageClient("icxLanguageServer", "IcX Language Server", serverOptions, clientOptions);
   context.subscriptions.push(outputChannel);
   void client.start().catch(reportIcxError);

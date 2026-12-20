@@ -30,5 +30,7 @@
   "command.openJson": "IC10: Открыть как JSON",
   "command.openVisual": "IC10: Открыть визуальный редактор",
   "command.debugEnvironment": "IC10: Отладить окружение",
-  "command.compileIcx": "IcX: Скомпилировать активный файл"
+  "command.compileIcx": "IcX: Скомпилировать активный файл",
+  "viewContainer.icx": "IcX",
+  "view.icx.resourceUsage": "Ресурсы housing"
 }

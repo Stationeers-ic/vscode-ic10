@@ -94,6 +94,8 @@ src/
 
 Raw IC10 completion and hover live in `IcX/src/lsp/ic10-shared.ts` and are consumed by both language servers. `snippets/ic10.json` is registered for both `ic10` and `icx`; `snippets/icx.json` contains only high-level IcX constructs. Package contributions use `package.nls.json`/`package.nls.ru.json`, while runtime IcX/debug messages use `src/i18n.ts`. F5 on `.icx` compiles the active buffer, writes generated IC10 plus `<source>.m.json`, and launches the IC10 adapter. `src/debug/session.ts` keeps per-chip source maps so breakpoints, current locations, and stack frames reference the original IcX source. The resolved launch `program` remains the IcX source, while `ic10Program` points to the generated executable. Multi-housing launch configurations can select the main output with `housing`.
 
+`src/icx/compiler.ts` emits compilation results for the Activity Bar housing resource view. `src/icx/resource-view.ts` tracks the active IcX document and renders the view, while `src/icx/resource-usage.ts` generates the themed, scriptless HTML progress bars from each output's `memUsage`. Bar width represents used capacity and the green/yellow/red/burgundy color represents remaining capacity.
+
 ### Generated Files (DO NOT EDIT)
 
 - `syntaxes/ic10.tmLanguage.json` and `syntaxes/icx.tmLanguage.json` — regenerate with `npm run generate:grammar`

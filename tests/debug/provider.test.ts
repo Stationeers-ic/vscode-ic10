@@ -17,8 +17,14 @@ class TabInputCustom {
   ) {}
 }
 
+class EventEmitter {
+  event = () => ({ dispose: () => {} });
+  fire(): void {}
+}
+
 mock.module("vscode", () => ({
   TabInputCustom,
+  EventEmitter,
   env: {
     get language() {
       return vscodeLanguage;

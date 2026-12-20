@@ -7,9 +7,12 @@
 - The guide opens automatically after installing or updating the extension
 - Full English and Russian IC10 language specifications in a dedicated guide tab
 - A versioned changelog guide tab generated from this file
+- IcX compilation results now expose per-housing line, register, and stack usage through `memUsage` and the new `IcX` object API
+- IcX Activity Bar sidebar with per-housing line, register, and stack progress bars, colored by remaining capacity
 
 ### Changed
 
+- Updated `@stationeers-ic/icx` to 0.2.1 for compilation resource statistics
 - Recommend deleting obsolete IC10 `.vscode/launch.json` configurations and log the recommendation to `IC10 Warnings` on every debug launch
 - Removed IC10 `launch.json` configuration snippets; press F5 in a source or environment file instead
 

@@ -21,6 +21,9 @@ export interface IcxDocumentCompilation {
   outputs: IcxCompiledOutput[];
 }
 
+const compilationEmitter = new vscode.EventEmitter<IcxDocumentCompilation>();
+export const onDidCompileIcxDocument = compilationEmitter.event;
+
 export async function compileIcxDocument(
   document: Pick<vscode.TextDocument, "uri" | "getText">,
   locale: string,
@@ -31,7 +34,9 @@ export async function compileIcxDocument(
   const result = await compile(document.getText(), { environment, sourceName, locale });
   const manifestPath = getIcxManifestPath(sourcePath);
   if (result.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
-    return { sourcePath, manifestPath, diagnostics: result.diagnostics, outputs: [] };
+    const compilation = { sourcePath, manifestPath, diagnostics: result.diagnostics, outputs: [] };
+    compilationEmitter.fire(compilation);
+    return compilation;
   }
 
   const outputs = result.outputs.map((output) => ({
@@ -56,5 +61,7 @@ export async function compileIcxDocument(
     vscode.Uri.file(manifestPath),
     encoder.encode(`${JSON.stringify(manifest, null, 2)}\n`),
   );
-  return { sourcePath, manifestPath, diagnostics: result.diagnostics, outputs };
+  const compilation = { sourcePath, manifestPath, diagnostics: result.diagnostics, outputs };
+  compilationEmitter.fire(compilation);
+  return compilation;
 }

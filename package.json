@@ -21,10 +21,28 @@
     "onStartupFinished",
     "onLanguage:ic10",
     "onLanguage:icx",
-    "onCommand:icx.compile"
+    "onCommand:icx.compile",
+    "onView:icx.resourceUsage"
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "icx",
+          "title": "%viewContainer.icx%",
+          "icon": "icons/icx-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "icx": [
+        {
+          "id": "icx.resourceUsage",
+          "name": "%view.icx.resourceUsage%"
+        }
+      ]
+    },
     "iconThemes": [
       {
         "id": "ic10-file-icons",
@@ -419,7 +437,7 @@
   },
   "dependencies": {
     "@stationeers-ic/ic10": "^0.3.17",
-    "@stationeers-ic/icx": "^0.1.8",
+    "@stationeers-ic/icx": "^0.2.1",
     "@xyflow/react": "^12.11.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",

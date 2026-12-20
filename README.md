@@ -154,6 +154,7 @@ The extension provides:
 - **Hover information** with register or memory allocation and generated IC10
 - **Navigation and refactoring** — definitions, references, rename, and document symbols
 - **Formatting** with `Shift+Alt+F`, preserving raw IC10 lines
+- **Housing resource sidebar** with line, register, and stack usage bars for every generated IC10 program
 
 ### Compiling IcX
 
@@ -162,6 +163,12 @@ Saving an `.icx` file compiles it automatically by default. You can also run **I
 The compiler writes one `.ic10` file beside the source for each housing and creates `<source-name>.m.json` with output names and source maps. A single-file program without explicit `housing` blocks uses the source basename, so `main.icx` produces `main.ic10` and `main.m.json`. Compilation errors are shown in the **IcX** output channel.
 
 Use `use alias` to preserve device aliases in generated IC10 and `use comment` to preserve comments and add a device-connection header.
+
+### Housing Resources
+
+Open **IcX → Housing Resources** in the Activity Bar. After saving or compiling an `.icx` file, the sidebar shows three thin progress bars for each housing: generated IC10 lines, user registers, and statically allocated stack slots. Bar width shows used capacity; text shows `used / limit` and the remaining amount.
+
+Colors indicate the remaining capacity: green at 50% or more, yellow from 25% to 49%, red above 1% and below 25%, and burgundy at 1% or less. The panel follows the active IcX editor and refreshes after manual compilation, compile-on-save, and compilation before debugging.
 
 ### Device Environment
 

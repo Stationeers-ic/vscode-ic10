@@ -14,6 +14,8 @@ describe("IcX extension runtime", () => {
     const result = await compile("var value = d0.Pressure * 10 + 2");
     expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
     expect(result.outputs[0]?.code).toContain("l r0 d0 Pressure");
+    expect(result.outputs[0]?.memUsage.lines.used).toBe(result.outputs[0]?.lines.length);
+    expect(result.outputs[0]?.memUsage.registers.used).toBe(1);
     const invalid = await compile("var value = pow(2)");
     expect(invalid.diagnostics.some((diagnostic) => diagnostic.code === "ICX226")).toBe(true);
   });
@@ -72,6 +74,7 @@ describe("IcX extension runtime", () => {
       });
       const result = await request("icx/compile", { textDocument: { uri } });
       expect(result.outputs[0].code).toContain("add r0 r0 r14");
+      expect(result.outputs[0].memUsage.lines.used).toBe(result.outputs[0].code.split("\n").length);
 
       const functionUri = "file:///node-icx-functions.icx";
       const functionSource = "func add(a, b) {\n return a + b\n}\nvar result = add(1, 2)";

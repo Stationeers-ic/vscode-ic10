@@ -39,7 +39,8 @@
       "icx": [
         {
           "id": "icx.resourceUsage",
-          "name": "%view.icx.resourceUsage%"
+          "name": "%view.icx.resourceUsage%",
+          "type": "webview"
         }
       ]
     },

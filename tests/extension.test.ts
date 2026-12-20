@@ -67,6 +67,7 @@ describe("Package.json", () => {
     expect(pkg.contributes?.views?.icx).toContainEqual({
       id: "icx.resourceUsage",
       name: "%view.icx.resourceUsage%",
+      type: "webview",
     });
     assertFileExists("icons/icx-activity.svg");
   });

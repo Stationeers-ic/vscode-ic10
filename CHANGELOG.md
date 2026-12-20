@@ -16,6 +16,12 @@
 - Recommend deleting obsolete IC10 `.vscode/launch.json` configurations and log the recommendation to `IC10 Warnings` on every debug launch
 - Removed IC10 `launch.json` configuration snippets; press F5 in a source or environment file instead
 
+### Fixed
+
+- IcX compile-time constants now show their values in debugger hovers, watches, and the Defines scope
+- IcX breakpoints received before chip initialization are preserved, and updating another source no longer clears them
+- F5 now provides a dynamic IC10 launch configuration when no `launch.json` exists
+
 ## [3.1.11] - 2026-12-19
 
 ### Added

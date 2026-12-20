@@ -12,7 +12,10 @@ afterEach(() => {
   while (directories.length) fs.rmSync(directories.pop()!, { recursive: true, force: true });
 });
 
-async function fixture(source = "var value = 1\nvalue += 2\nwhile value < 4 {\n value++\n yield\n}") {
+async function fixture(
+  source = "var value = 1\nvalue += 2\nwhile value < 4 {\n value++\n yield\n}",
+  beforeStart?: (session: IC10DebugSession, sourcePath: string) => void,
+) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "icx-debug-"));
   directories.push(directory);
   const sourcePath = path.join(directory, "program.icx");
@@ -41,13 +44,14 @@ async function fixture(source = "var value = 1\nvalue += 2\nwhile value < 4 {\n 
     networks: [],
   }));
   const session = new IC10DebugSession();
+  beforeStart?.(session, sourcePath);
   const started = await session.start(programPath, environmentPath, [], {
     sourcePath,
     manifestPath,
     housing: output.name,
   });
   expect(started.errors).toEqual([]);
-  return { session, sourcePath };
+  return { session, sourcePath, programPath };
 }
 
 describe("IcX source-mapped debugging", () => {
@@ -62,6 +66,26 @@ describe("IcX source-mapped debugging", () => {
     const { session, sourcePath } = await fixture();
     expect(session.setBreakpoints(sourcePath, [{ line: 2 }])).toEqual([{ verified: true, line: 2 }]);
     const result = await session.continue();
+    expect(result).toMatchObject({ stopped: true, reason: "breakpoint", chipId: 1, line: 2 });
+  });
+
+  test("keeps a breakpoint requested before the chips finish loading", async () => {
+    const { session } = await fixture(undefined, (pendingSession, sourcePath) => {
+      expect(pendingSession.setBreakpoints(sourcePath, [{ line: 2 }])).toEqual([{ verified: false, line: 2 }]);
+    });
+
+    const result = await session.continue();
+
+    expect(result).toMatchObject({ stopped: true, reason: "breakpoint", chipId: 1, line: 2 });
+  });
+
+  test("does not clear IcX breakpoints when another source is updated", async () => {
+    const { session, sourcePath, programPath } = await fixture();
+    session.setBreakpoints(sourcePath, [{ line: 2 }]);
+
+    session.setBreakpoints(programPath, []);
+    const result = await session.continue();
+
     expect(result).toMatchObject({ stopped: true, reason: "breakpoint", chipId: 1, line: 2 });
   });
 
@@ -132,6 +156,34 @@ housing program {
     while (await session.step()) {}
 
     expect(outputs).toEqual(["furnaceHash 1947944864", "packedText 310939249775"]);
+  });
+
+  test("resolves compile-time constants on hover and in the defines scope", async () => {
+    const source = `use comment defines alias
+const furnaceHash = HASH("StructureCircuitHousingCompact")
+const furnaceName = HASH("Furnace")
+const packedText = STR("Hello")
+const aaa = 4
+housing Main {
+ debug.log("Acceleration", LogicType.Acceleration)
+ debug.log("packedText", packedText)
+ batch(furnaceHash, "Furnace").write(Activate, 1)
+ batch("StructureCircuitHousingCompact", furnaceName).write(On, 1)
+ d0.Activate = 1
+}`;
+    const { session, sourcePath } = await fixture(source);
+    session.setBreakpoints(sourcePath, [{ line: 9 }]);
+    await session.continue();
+
+    expect(session.getIcxVariableValue("furnaceHash")).toEqual({ value: 2037291645, location: "const" });
+    expect(session.getIcxVariableValue("furnaceName")).toEqual({ value: -2085733260, location: "const" });
+    expect(session.getIcxVariableValue("packedText")).toEqual({ value: 310939249775, location: "const" });
+    expect(session.getIcxVariableValue("aaa")).toEqual({ value: 4, location: "const" });
+    expect(session.getDefines()).toMatchObject({
+      furnaceHash: { type: "const", value: "2037291645" },
+      packedText: { type: "const", value: "310939249775" },
+      aaa: { type: "const", value: "4" },
+    });
   });
 
   test("repeats console events on each loop iteration", async () => {

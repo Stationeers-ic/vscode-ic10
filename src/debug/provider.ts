@@ -63,6 +63,18 @@ export async function startActiveEnvironment(): Promise<boolean> {
 export class IC10DebugProvider implements DebugConfigurationProvider {
   constructor(private readonly warningsChannel?: vscode.OutputChannel) {}
 
+  provideDebugConfigurations(): DebugConfiguration[] {
+    return [
+      {
+        type: "ic10",
+        request: "launch",
+        name: "Debug IC10",
+        program: "${file}",
+        stopOnEntry: true,
+      },
+    ];
+  }
+
   async resolveDebugConfiguration(
     _folder: vscode.WorkspaceFolder | undefined,
     config: DebugConfiguration,
@@ -197,7 +209,11 @@ export function activateDebug(context: vscode.ExtensionContext, warningsChannel:
   IC10DebugAdapter.workspaceChipFilesProvider = getWorkspaceChipFiles;
   reportObsoleteLaunchJson(warningsChannel, undefined, true);
   context.subscriptions.push(
-    vscode.debug.registerDebugConfigurationProvider("ic10", new IC10DebugProvider(warningsChannel)),
+    vscode.debug.registerDebugConfigurationProvider(
+      "ic10",
+      new IC10DebugProvider(warningsChannel),
+      vscode.DebugConfigurationProviderTriggerKind.Dynamic,
+    ),
   );
   context.subscriptions.push(vscode.commands.registerCommand("ic10.debugEnvironment", startActiveEnvironment));
   context.subscriptions.push(

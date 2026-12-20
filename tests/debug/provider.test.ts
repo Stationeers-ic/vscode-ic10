@@ -157,6 +157,23 @@ function makeEnvironment(visual = false, firstChipFile?: string) {
 }
 
 describe("IC10DebugProvider", () => {
+  test("provides a dynamic launch configuration when launch.json is absent", async () => {
+    const { program, environment } = makeWorkspace(".ic10");
+    const provider = new IC10DebugProvider();
+
+    const configurations = await provider.provideDebugConfigurations(undefined);
+
+    expect(configurations).toEqual([{
+      type: "ic10",
+      request: "launch",
+      name: "Debug IC10",
+      program: "${file}",
+      stopOnEntry: true,
+    }]);
+    const config = await provider.resolveDebugConfiguration(undefined, { ...configurations![0], program });
+    expect(config).toMatchObject({ program, environment, type: "ic10", request: "launch" });
+  });
+
   for (const extension of [".ic10", ".ic"] as const) {
     test(`uses the active ${extension} file without launch.json`, async () => {
       const { program, environment } = makeWorkspace(extension);

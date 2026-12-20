@@ -592,6 +592,9 @@ export class IC10DebugAdapter extends DebugSession {
     const key = expr.trim();
     const id = chipId ?? this.session.getMainChipId();
 
+    const icxVariable = this.session.getIcxVariableValue(key, id);
+    if (icxVariable) return icxVariable.value;
+
     const regs = this.session.getRegisters(id);
     if (key in regs) return regs[key];
 

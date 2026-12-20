@@ -27,6 +27,11 @@ interface ChipSourceMap {
   consoleEvents: IcxConsoleEvent[];
 }
 
+interface BreakpointRequest {
+  line: number;
+  condition?: string;
+}
+
 export interface SourceLocation {
   path: string;
   line: number;
@@ -46,6 +51,7 @@ export class IC10DebugSession {
   private execToSource: number[] = [];
   private sourceToExec: number[] = [];
   private breakpoints = new Map<number, Map<number, string | undefined>>();
+  private breakpointRequests = new Map<string, BreakpointRequest[]>();
   private chipSourceMaps = new Map<number, ChipSourceMap>();
   private finished = false;
   private seenErrorIds = new Set<number>();
@@ -197,6 +203,8 @@ export class IC10DebugSession {
         this.sourceToExec[this.execToSource[i]] = i;
       }
     }
+
+    this.applyBreakpoints();
 
     // Get initial environment
     this.lastEnv = this.builder.toData(true);
@@ -469,7 +477,7 @@ export class IC10DebugSession {
           (candidate) =>
             candidate.housing === sourceMap.housing &&
             candidate.name === name &&
-            candidate.declarationStart <= offset &&
+            (candidate.location.kind === "constant" || candidate.declarationStart <= offset) &&
             candidate.scopeStart <= offset &&
             offset <= candidate.scopeEnd,
         )
@@ -481,6 +489,10 @@ export class IC10DebugSession {
     if (lengthMatch) {
       if (variable.arrayLength === undefined) return undefined;
       return this.withSharedMetadata(variable, { value: variable.arrayLength, location: `${variable.name}.length` });
+    }
+
+    if (variable.location.kind === "constant") {
+      return this.withSharedMetadata(variable, { value: variable.location.value, location: "const" });
     }
 
     if (variable.location.kind === "register") {
@@ -623,14 +635,21 @@ export class IC10DebugSession {
     const runner = this.getRunnerForChip(targetId);
     if (!runner) return {};
 
+    const defines: Record<string, { type: string; value: string }> = {};
+    const sourceMap = this.chipSourceMaps.get(targetId);
+    for (const variable of sourceMap?.variables ?? []) {
+      if (variable.location.kind === "constant") {
+        defines[variable.name] = { type: "const", value: String(variable.location.value) };
+      }
+    }
+
     const chip = runner.realContext.housing?.chip;
-    if (!chip?.defines) return {};
+    if (!chip?.defines) return defines;
 
     // Parse source code to find user-declared define names
     const userDefineNames = this.getUserDefineNames(targetId);
-    if (userDefineNames.size === 0) return {};
+    if (userDefineNames.size === 0) return defines;
 
-    const defines: Record<string, { type: string; value: string }> = {};
     for (const name of userDefineNames) {
       const define = chip.defines.get(name);
       if (define) {
@@ -702,26 +721,40 @@ export class IC10DebugSession {
     sourcePath: string,
     breakpoints: Array<{ line: number; condition?: string }>,
   ): Array<{ verified: boolean; line: number }> {
-    this.removeAllBreakpoints();
+    const normalizedPath = path.normalize(sourcePath);
+    this.breakpointRequests.set(normalizedPath, breakpoints);
+    this.applyBreakpoints();
     return breakpoints.map((breakpoint) => {
-      let verified = false;
-      for (const runner of this.runners) {
+      const verified = this.runners.some((runner) => {
         const chipId = runner.realContext.housing?.chip?.id ?? 0;
-        const execIdx = this.sourceLineToExec(chipId, sourcePath, breakpoint.line);
-        if (execIdx === undefined) continue;
-        let chipBreakpoints = this.breakpoints.get(chipId);
-        if (!chipBreakpoints) {
-          chipBreakpoints = new Map<number, string | undefined>();
-          this.breakpoints.set(chipId, chipBreakpoints);
-        }
-        chipBreakpoints.set(execIdx, breakpoint.condition);
-        verified = true;
-      }
+        const execIdx = this.sourceLineToExec(chipId, normalizedPath, breakpoint.line);
+        return execIdx !== undefined && this.breakpoints.get(chipId)?.has(execIdx) === true;
+      });
       return { verified, line: breakpoint.line };
     });
   }
 
+  private applyBreakpoints(): void {
+    this.breakpoints.clear();
+    for (const [sourcePath, requests] of this.breakpointRequests) {
+      for (const breakpoint of requests) {
+        for (const runner of this.runners) {
+          const chipId = runner.realContext.housing?.chip?.id ?? 0;
+          const execIdx = this.sourceLineToExec(chipId, sourcePath, breakpoint.line);
+          if (execIdx === undefined) continue;
+          let chipBreakpoints = this.breakpoints.get(chipId);
+          if (!chipBreakpoints) {
+            chipBreakpoints = new Map<number, string | undefined>();
+            this.breakpoints.set(chipId, chipBreakpoints);
+          }
+          chipBreakpoints.set(execIdx, breakpoint.condition);
+        }
+      }
+    }
+  }
+
   removeAllBreakpoints(): void {
+    this.breakpointRequests.clear();
     this.breakpoints.clear();
   }
 

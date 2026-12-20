@@ -3,7 +3,7 @@ const furnaceHash = HASH("StructureCircuitHousingCompact")
 const furnaceName = HASH("Furnace")
 const packedText = STR("Hello")
 const aaa = 4
-housing Main  {
+housing Main loop {
    debug.log("Acceleration", LogicType.Acceleration)
    debug.log("packedText", packedText)
    batch(furnaceHash, "Furnace").write(Activate, 1)
@@ -14,4 +14,5 @@ housing Main  {
    if(values[0] == 10) {
       d0.Activate = 0
    }
+   yield
 }

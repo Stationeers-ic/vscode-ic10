@@ -8,22 +8,22 @@
         {
           "outputLine": 0,
           "sourceStart": 167,
-          "sourceEnd": 519
+          "sourceEnd": 532
         },
         {
           "outputLine": 1,
           "sourceStart": 167,
-          "sourceEnd": 519
+          "sourceEnd": 532
         },
         {
           "outputLine": 2,
           "sourceStart": 167,
-          "sourceEnd": 519
+          "sourceEnd": 532
         },
         {
           "outputLine": 3,
           "sourceStart": 167,
-          "sourceEnd": 519
+          "sourceEnd": 532
         },
         {
           "outputLine": 4,
@@ -42,93 +42,73 @@
         },
         {
           "outputLine": 7,
-          "sourceStart": 278,
-          "sourceEnd": 326
+          "sourceStart": 282,
+          "sourceEnd": 330
         },
         {
           "outputLine": 8,
-          "sourceStart": 330,
-          "sourceEnd": 395
+          "sourceStart": 334,
+          "sourceEnd": 399
         },
         {
           "outputLine": 9,
-          "sourceStart": 413,
-          "sourceEnd": 414
+          "sourceStart": 403,
+          "sourceEnd": 418
         },
         {
           "outputLine": 10,
-          "sourceStart": 399,
-          "sourceEnd": 414
+          "sourceStart": 436,
+          "sourceEnd": 438
         },
         {
           "outputLine": 11,
-          "sourceStart": 432,
-          "sourceEnd": 434
+          "sourceStart": 436,
+          "sourceEnd": 438
         },
         {
           "outputLine": 12,
-          "sourceStart": 432,
-          "sourceEnd": 434
+          "sourceStart": 440,
+          "sourceEnd": 442
         },
         {
           "outputLine": 13,
-          "sourceStart": 436,
-          "sourceEnd": 438
+          "sourceStart": 444,
+          "sourceEnd": 446
         },
         {
           "outputLine": 14,
-          "sourceStart": 436,
-          "sourceEnd": 438
+          "sourceStart": 483,
+          "sourceEnd": 484
         },
         {
           "outputLine": 15,
-          "sourceStart": 440,
-          "sourceEnd": 442
+          "sourceStart": 483,
+          "sourceEnd": 484
         },
         {
           "outputLine": 16,
-          "sourceStart": 440,
-          "sourceEnd": 442
+          "sourceStart": 476,
+          "sourceEnd": 485
         },
         {
           "outputLine": 17,
-          "sourceStart": 479,
-          "sourceEnd": 480
+          "sourceStart": 475,
+          "sourceEnd": 492
         },
         {
           "outputLine": 18,
-          "sourceStart": 479,
-          "sourceEnd": 480
+          "sourceStart": 501,
+          "sourceEnd": 516
         },
         {
           "outputLine": 19,
-          "sourceStart": 472,
-          "sourceEnd": 481
+          "sourceStart": 525,
+          "sourceEnd": 530
         },
         {
           "outputLine": 20,
-          "sourceStart": 485,
-          "sourceEnd": 487
-        },
-        {
-          "outputLine": 21,
-          "sourceStart": 471,
-          "sourceEnd": 488
-        },
-        {
-          "outputLine": 22,
-          "sourceStart": 511,
-          "sourceEnd": 512
-        },
-        {
-          "outputLine": 23,
-          "sourceStart": 497,
-          "sourceEnd": 512
-        },
-        {
-          "outputLine": 24,
-          "sourceStart": 469,
-          "sourceEnd": 517
+          "sourceStart": 167,
+          "sourceEnd": 532
         }
       ],
       "variables": [
@@ -137,7 +117,7 @@
           "housing": "Main",
           "declarationStart": 26,
           "scopeStart": 167,
-          "scopeEnd": 519,
+          "scopeEnd": 532,
           "location": {
             "kind": "constant",
             "value": 2037291645
@@ -148,7 +128,7 @@
           "housing": "Main",
           "declarationStart": 85,
           "scopeStart": 167,
-          "scopeEnd": 519,
+          "scopeEnd": 532,
           "location": {
             "kind": "constant",
             "value": -2085733260
@@ -159,7 +139,7 @@
           "housing": "Main",
           "declarationStart": 121,
           "scopeStart": 167,
-          "scopeEnd": 519,
+          "scopeEnd": 532,
           "location": {
             "kind": "constant",
             "value": 310939249775
@@ -170,7 +150,7 @@
           "housing": "Main",
           "declarationStart": 153,
           "scopeStart": 167,
-          "scopeEnd": 519,
+          "scopeEnd": 532,
           "location": {
             "kind": "constant",
             "value": 4
@@ -179,9 +159,9 @@
         {
           "name": "values",
           "housing": "Main",
-          "declarationStart": 418,
+          "declarationStart": 422,
           "scopeStart": 167,
-          "scopeEnd": 519,
+          "scopeEnd": 532,
           "shared": false,
           "arrayLength": 3,
           "location": {
@@ -195,8 +175,8 @@
           "level": "log",
           "outputLine": 7,
           "span": {
-            "start": 186,
-            "end": 235
+            "start": 190,
+            "end": 239
           },
           "arguments": [
             {
@@ -204,8 +184,8 @@
               "raw": "\"Acceleration\"",
               "value": "Acceleration",
               "span": {
-                "start": 196,
-                "end": 210
+                "start": 200,
+                "end": 214
               }
             },
             {
@@ -214,21 +194,21 @@
                 "kind": "Identifier",
                 "name": "LogicType",
                 "span": {
-                  "start": 212,
-                  "end": 221
+                  "start": 216,
+                  "end": 225
                 }
               },
               "property": {
                 "kind": "Identifier",
                 "name": "Acceleration",
                 "span": {
-                  "start": 222,
-                  "end": 234
+                  "start": 226,
+                  "end": 238
                 }
               },
               "span": {
-                "start": 212,
-                "end": 234
+                "start": 216,
+                "end": 238
               }
             }
           ],
@@ -243,8 +223,8 @@
           "level": "log",
           "outputLine": 7,
           "span": {
-            "start": 239,
-            "end": 274
+            "start": 243,
+            "end": 278
           },
           "arguments": [
             {
@@ -252,16 +232,16 @@
               "raw": "\"packedText\"",
               "value": "packedText",
               "span": {
-                "start": 249,
-                "end": 261
+                "start": 253,
+                "end": 265
               }
             },
             {
               "kind": "Identifier",
               "name": "packedText",
               "span": {
-                "start": 263,
-                "end": 273
+                "start": 267,
+                "end": 277
               }
             }
           ],
@@ -274,18 +254,18 @@
         },
         {
           "level": "warn",
-          "outputLine": 17,
+          "outputLine": 14,
           "span": {
-            "start": 447,
-            "end": 465
+            "start": 451,
+            "end": 469
           },
           "arguments": [
             {
               "kind": "Identifier",
               "name": "values",
               "span": {
-                "start": 458,
-                "end": 464
+                "start": 462,
+                "end": 468
               }
             }
           ],

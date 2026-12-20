@@ -41,7 +41,52 @@
           "sourceEnd": 414
         }
       ],
-      "variables": [],
+      "variables": [
+        {
+          "name": "furnaceHash",
+          "housing": "Main",
+          "declarationStart": 26,
+          "scopeStart": 167,
+          "scopeEnd": 416,
+          "location": {
+            "kind": "constant",
+            "value": 2037291645
+          }
+        },
+        {
+          "name": "furnaceName",
+          "housing": "Main",
+          "declarationStart": 85,
+          "scopeStart": 167,
+          "scopeEnd": 416,
+          "location": {
+            "kind": "constant",
+            "value": -2085733260
+          }
+        },
+        {
+          "name": "packedText",
+          "housing": "Main",
+          "declarationStart": 121,
+          "scopeStart": 167,
+          "scopeEnd": 416,
+          "location": {
+            "kind": "constant",
+            "value": 310939249775
+          }
+        },
+        {
+          "name": "aaa",
+          "housing": "Main",
+          "declarationStart": 153,
+          "scopeStart": 167,
+          "scopeEnd": 416,
+          "location": {
+            "kind": "constant",
+            "value": 4
+          }
+        }
+      ],
       "consoleEvents": [
         {
           "level": "log",

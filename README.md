@@ -196,29 +196,15 @@ The `.ic.json` file describes the physical connection of the chip to devices:
 ## Debugging
 
 1. Create a `.ic.json` environment (see above)
-2. Open an `.ic10` or `.icx` file
-3. Press `F5` → **IC10: Launch** or **IcX: Compile and Launch**
+2. Open an `.ic10`, `.ic`, `.icx`, or `.ic.json` file
+3. Press `F5`; no `launch.json` is required
 4. Use `F10` (step over) and `F11` (step into) for step-by-step execution
 
 For IcX, the extension compiles the current editor buffer before starting the session. Generated IC10 files and the `<source>.m.json` manifest are written beside the source. Breakpoints, stack frames, and the current execution line point to the original `.icx` source. Compilation errors stop the launch and include the source position and diagnostic code.
 
-For a multi-housing IcX program, set `"housing": "Main"` in the launch configuration to select the main chip. Without this property, the first output matched to the environment is used; the other configured chips still run in the same session.
+For a multi-housing IcX program, the first output matched to the environment is selected as the main chip; the other configured chips still run in the same session.
 
-### Launch Configuration
-
-Add to `.vscode/launch.json`:
-
-```json
-{
-  "type": "ic10",
-  "request": "launch",
-  "program": "${file}",
-  "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
-  "name": "Debug IC10"
-}
-```
-
-Add `"housing": "Main"` to this configuration when an IcX project contains several housing blocks.
+Delete an obsolete IC10 `.vscode/launch.json`: debugging works more reliably without it. The extension recommends removal when it finds an IC10 launch configuration and logs a reminder to **Output → IC10 Warnings** on every debug launch.
 
 ## IcX snippets, hints, and localization
 

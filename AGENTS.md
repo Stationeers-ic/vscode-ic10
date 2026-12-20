@@ -30,10 +30,11 @@ bun test
 
 - Release `ic10` and `IcX` first. Confirm the required versions are available on npm, then update `package.json`, `bun.lock`, and `package-lock.json`. Use the published `@stationeers-ic/icx` package directly.
 - Update `version` in `package.json` according to Semantic Versioning and synchronize the root versions in `package-lock.json`.
-- Add a dated entry for the same version at the top of `CHANGELOG.md`, grouped under `Added`, `Changed`, and `Fixed` as applicable. Include all user-visible extension and bundled-IcX changes since the previous release.
+- Record every change in `CHANGELOG.md` as it is made, including dependency and bundled-library updates. Add entries under `Unreleased`, grouped under `Added`, `Changed`, and `Fixed` as applicable; the Guide changelog tab is generated from this file.
+- At release, replace `Unreleased` with a dated entry for the same version. Include all user-visible extension and bundled-library changes since the previous release.
 - Run `bun run fix`, inspect the diff, and run the full `bun run build:sh`. It must pass lint, format check, extension bundling, tests, webview/guide builds, and VSIX packaging.
 - Commit and push `master`. The current branch-based CI workflow targets `main`, so a push to `master` does not trigger it; the local full build is the required pre-push gate.
-- To publish, create a GitHub release for the new version and monitor `Publish to VS Code Marketplace` to completion. A Git push alone does not create a Marketplace release.
+- To publish, create a GitHub release with a tag for the new version. Creating the release triggers the `Publish to VS Code Marketplace` GitHub Actions workflow, which publishes the extension to the Marketplace; monitor the workflow to completion. A Git push alone does not create a Marketplace release.
 
 ## Architecture
 
@@ -333,7 +334,7 @@ Generate from `.ic10` file: run `ic10.generateEnvironment` command or click tool
 
 ### Update guide
 
-Edit the React sections in `src/guide/sections/`, add the English and Russian strings to `src/guide/i18n/en.json` and `src/guide/i18n/ru.json`, and compose the sections in `src/guide/App.tsx`. Run `bun run build:guide` to regenerate `out/guide/en.html` and `out/guide/ru.html`.
+Edit the React sections in `src/guide/sections/`, add the English and Russian strings to `src/guide/i18n/en.json` and `src/guide/i18n/ru.json`, and compose the sections in `src/guide/App.tsx`. Keep the full IC10 specifications in `src/guide/content/IC10_LANGUAGE.md` and `src/guide/content/IC10_LANGUAGE_ru.md`. The changelog tab reads `CHANGELOG.md`, which must document every change, including library and dependency updates. Run `bun run build:guide` to regenerate `out/guide/en.html` and `out/guide/ru.html`.
 
 Agents must maintain guide badge expiration dates in `src/guide/badges.ts` whenever they add or update a corresponding user-visible feature:
 

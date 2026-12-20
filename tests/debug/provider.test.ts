@@ -192,6 +192,27 @@ describe("IC10DebugProvider", () => {
     expect(errorMessages).toHaveLength(0);
   });
 
+  test("logs a launch.json removal recommendation on every IC10 debug launch", async () => {
+    const { program } = makeWorkspace(".ic10");
+    const directory = path.dirname(program);
+    fs.mkdirSync(path.join(directory, ".vscode"));
+    fs.writeFileSync(
+      path.join(directory, ".vscode", "launch.json"),
+      JSON.stringify({ configurations: [{ type: "ic10", request: "launch", program: "${file}" }] }),
+    );
+    const warningLines: string[] = [];
+    const provider = new IC10DebugProvider({ appendLine: (line: string) => warningLines.push(line) } as any);
+    const folder = { uri: { fsPath: directory } } as any;
+
+    await provider.resolveDebugConfiguration(folder, {});
+    await provider.resolveDebugConfiguration(folder, {});
+
+    expect(warningLines).toHaveLength(2);
+    expect(warningLines[0]).toContain("Delete");
+    expect(warningLines[0]).toContain(path.join(".vscode", "launch.json"));
+    expect(warningLines[0]).toContain("works more reliably without it");
+  });
+
   test("reports an environment without a file on its first chip", async () => {
     makeEnvironment(false, undefined);
     const provider = new IC10DebugProvider();

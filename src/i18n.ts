@@ -10,6 +10,8 @@ const messages = {
     noDebugFile: "No IC10 or IcX file specified",
     noActiveEnvironment: "No active IC10 environment file",
     launchFailed: "Could not launch IC10 debugger: {message}",
+    launchJsonObsolete:
+      "Delete {file}: IC10 debugging no longer requires launch.json and works more reliably without it. Open an IC10, IcX, or environment file and press F5.",
     noChipFile: "No chip file specified in {file}",
     unknownHousing: 'Unknown IcX housing "{name}". Available: {available}',
     noOutputs: "IcX compilation produced no IC10 programs",
@@ -52,6 +54,8 @@ const messages = {
     noDebugFile: "Файл IC10 или IcX не указан",
     noActiveEnvironment: "Нет активного файла окружения IC10",
     launchFailed: "Не удалось запустить отладчик IC10: {message}",
+    launchJsonObsolete:
+      "Удалите {file}: для отладки IC10 файл launch.json больше не нужен, а без него отладка работает надёжнее. Откройте файл IC10, IcX или окружения и нажмите F5.",
     noChipFile: "В {file} не указан файл чипа",
     unknownHousing: 'Неизвестный housing IcX "{name}". Доступны: {available}',
     noOutputs: "Компиляция IcX не создала ни одной программы IC10",

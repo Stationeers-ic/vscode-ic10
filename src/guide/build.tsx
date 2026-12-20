@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { renderToString } from "react-dom/server";
 
@@ -7,9 +7,13 @@ import en from "./i18n/en.json";
 import ru from "./i18n/ru.json";
 import { styles } from "./styles";
 
+const changelog = readFileSync("CHANGELOG.md", "utf-8");
+
 function renderGuide(locale: string, translations: Record<string, string>): string {
   const t = (key: string) => translations[key] ?? key;
-  const body = renderToString(<App t={t} />);
+  const specificationFile = locale === "ru" ? "IC10_LANGUAGE_ru.md" : "IC10_LANGUAGE.md";
+  const ic10Specification = readFileSync(`src/guide/content/${specificationFile}`, "utf-8");
+  const body = renderToString(<App t={t} ic10Specification={ic10Specification} changelog={changelog} />);
   return `<!DOCTYPE html>
 <html lang="${locale}">
 <head>

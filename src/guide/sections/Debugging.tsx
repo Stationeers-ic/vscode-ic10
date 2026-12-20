@@ -29,6 +29,12 @@ export const Debugging: FC<Props> = ({ t }) => (
         </li>
       </ol>
     </div>
+    <div className="card">
+      <h3>{t("debugLaunchJsonTitle")}</h3>
+      <p>
+        <Html html={t("debugLaunchJsonDesc")} />
+      </p>
+    </div>
     <h3>{t("debugFeatures")}</h3>
     <table>
       <tbody>

@@ -37,11 +37,15 @@ export function showGuide(context: vscode.ExtensionContext): void {
   );
 }
 
-export function maybeShowGuideOnInstall(context: vscode.ExtensionContext): void {
-  const key = "ic10.guideShown";
-  const shown = context.globalState.get<boolean>(key);
-  if (!shown) {
-    context.globalState.update(key, true);
-    setTimeout(() => showGuide(context), 2000);
+export function maybeShowGuide(
+  context: vscode.ExtensionContext,
+  schedule: (callback: () => void) => void = (callback) => setTimeout(callback, 2000),
+): void {
+  const key = "ic10.guideVersion";
+  const currentVersion = context.extension.packageJSON.version as string;
+  const shownVersion = context.globalState.get<string>(key);
+  if (shownVersion !== currentVersion) {
+    void context.globalState.update(key, currentVersion);
+    schedule(() => showGuide(context));
   }
 }

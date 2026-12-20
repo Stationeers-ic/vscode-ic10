@@ -178,16 +178,22 @@ th { font-weight: 600; opacity: 0.8; }
 .guide-tab:hover { color: var(--accent-hover); }
 .guide-panel { display: none; }
 #guide-tab-ic10:checked ~ .guide-panel--ic10,
-#guide-tab-icx:checked ~ .guide-panel--icx { display: block; }
+#guide-tab-icx:checked ~ .guide-panel--icx,
+#guide-tab-ic10-specification:checked ~ .guide-panel--ic10-specification,
+#guide-tab-changelog:checked ~ .guide-panel--changelog { display: block; }
 #guide-tab-ic10:checked ~ .guide-tab-list #guide-tab-label-ic10,
-#guide-tab-icx:checked ~ .guide-tab-list #guide-tab-label-icx {
+#guide-tab-icx:checked ~ .guide-tab-list #guide-tab-label-icx,
+#guide-tab-ic10-specification:checked ~ .guide-tab-list #guide-tab-label-ic10-specification,
+#guide-tab-changelog:checked ~ .guide-tab-list #guide-tab-label-changelog {
   background: var(--code-bg);
   border-color: var(--border);
   color: var(--accent);
   font-weight: 600;
 }
 #guide-tab-ic10:focus-visible ~ .guide-tab-list #guide-tab-label-ic10,
-#guide-tab-icx:focus-visible ~ .guide-tab-list #guide-tab-label-icx {
+#guide-tab-icx:focus-visible ~ .guide-tab-list #guide-tab-label-icx,
+#guide-tab-ic10-specification:focus-visible ~ .guide-tab-list #guide-tab-label-ic10-specification,
+#guide-tab-changelog:focus-visible ~ .guide-tab-list #guide-tab-label-changelog {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

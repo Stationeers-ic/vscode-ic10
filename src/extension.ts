@@ -14,7 +14,7 @@ import {
 import { activateDebug } from "./debug/provider";
 import { autoOpenGuard } from "./editor/auto-open";
 import { IC10CustomEditorProvider } from "./editor/ic10-editor";
-import { maybeShowGuideOnInstall, showGuide } from "./guide";
+import { maybeShowGuide, showGuide } from "./guide";
 import { setExtensionLocale } from "./i18n";
 import { activateVscodeIconsIntegration } from "./icons/vscode-icons";
 import { activateIcx, deactivateIcx } from "./icx/client";
@@ -103,7 +103,7 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   // Activate debug provider
-  activateDebug(context);
+  activateDebug(context, warningsChannel);
 
   // Register IC10 Custom Editor for .ic.json files
   context.subscriptions.push(IC10CustomEditorProvider.register(context));
@@ -255,8 +255,8 @@ export function activate(context: vscode.ExtensionContext) {
   // Register show guide command
   context.subscriptions.push(vscode.commands.registerCommand("ic10.showGuide", () => showGuide(context)));
 
-  // Show guide on first install
-  maybeShowGuideOnInstall(context);
+  // Show guide after installation and extension updates
+  maybeShowGuide(context);
 
   // Register generate environment command
   context.subscriptions.push(

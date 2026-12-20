@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- The guide opens automatically after installing or updating the extension
+- Full English and Russian IC10 language specifications in a dedicated guide tab
+- A versioned changelog guide tab generated from this file
+
+### Changed
+
+- Recommend deleting obsolete IC10 `.vscode/launch.json` configurations and log the recommendation to `IC10 Warnings` on every debug launch
+- Removed IC10 `launch.json` configuration snippets; press F5 in a source or environment file instead
+
 ## [3.1.11] - 2026-12-19
 
 ### Added

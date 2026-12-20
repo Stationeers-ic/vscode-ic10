@@ -252,30 +252,6 @@
             }
           }
         },
-        "configurationSnippets": [
-          {
-            "label": "%debug.launch.label%",
-            "description": "%debug.launch.description%",
-            "body": {
-              "type": "ic10",
-              "request": "launch",
-              "program": "${file}",
-              "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
-              "name": "Debug IC10"
-            }
-          },
-          {
-            "label": "%debug.icxLaunch.label%",
-            "description": "%debug.icxLaunch.description%",
-            "body": {
-              "type": "ic10",
-              "request": "launch",
-              "program": "${file}",
-              "environment": "${fileDirname}/${fileBasenameNoExtension}.ic.json",
-              "name": "Debug IcX"
-            }
-          }
-        ],
         "defaults": {
           "stopOnEntry": true
         }

@@ -9,6 +9,7 @@ import { t } from "../i18n";
 import { compileIcxDocument, type IcxCompiledOutput, type IcxDocumentCompilation } from "../icx/compiler";
 import { findEnvForChip } from "../lsp/helpers";
 import { IC10DebugAdapter } from "./adapter";
+import { reportObsoleteLaunchJson } from "./launch-json";
 import { getWorkspaceChipFiles } from "./workspace-files";
 
 export function getActiveEnvironmentPath(): string | undefined {
@@ -60,11 +61,14 @@ export async function startActiveEnvironment(): Promise<boolean> {
 }
 
 export class IC10DebugProvider implements DebugConfigurationProvider {
+  constructor(private readonly warningsChannel?: vscode.OutputChannel) {}
+
   async resolveDebugConfiguration(
     _folder: vscode.WorkspaceFolder | undefined,
     config: DebugConfiguration,
     _token?: CancellationToken,
   ): Promise<DebugConfiguration | undefined> {
+    reportObsoleteLaunchJson(this.warningsChannel, _folder);
     config.type ??= "ic10";
     config.request ??= "launch";
     config.name ??= "Debug IC10";
@@ -189,9 +193,12 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
   }
 }
 
-export function activateDebug(context: vscode.ExtensionContext): void {
+export function activateDebug(context: vscode.ExtensionContext, warningsChannel: vscode.OutputChannel): void {
   IC10DebugAdapter.workspaceChipFilesProvider = getWorkspaceChipFiles;
-  context.subscriptions.push(vscode.debug.registerDebugConfigurationProvider("ic10", new IC10DebugProvider()));
+  reportObsoleteLaunchJson(warningsChannel, undefined, true);
+  context.subscriptions.push(
+    vscode.debug.registerDebugConfigurationProvider("ic10", new IC10DebugProvider(warningsChannel)),
+  );
   context.subscriptions.push(vscode.commands.registerCommand("ic10.debugEnvironment", startActiveEnvironment));
   context.subscriptions.push(
     vscode.debug.registerDebugAdapterDescriptorFactory("ic10", {

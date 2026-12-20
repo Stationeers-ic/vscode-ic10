@@ -114,6 +114,11 @@
     "body": ["housing ${1:Main} {", "\t$0", "}"],
     "description": "Create a housing program / Создать программу housing"
   },
+  "IcX: Housing loop": {
+    "prefix": "housing-loop",
+    "body": ["housing ${1:Main} loop {", "\t$0", "\tyield", "}"],
+    "description": "Repeat a housing program / Повторять программу housing"
+  },
   "IcX: Remote memory": {
     "prefix": "remote",
     "body": ["remote ${1:Storage} via d${2:5}"],

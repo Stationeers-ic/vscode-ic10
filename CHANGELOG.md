@@ -9,6 +9,7 @@
 - A versioned changelog guide tab generated from this file
 - IcX compilation results now expose per-housing line, register, and stack usage through `memUsage` and the new `IcX` object API
 - IcX Activity Bar sidebar with per-housing line, register, and stack progress bars, colored by remaining capacity
+- IcX `housing Name loop` syntax, with shorter optimized IC10 control flow, expressions, and array initialization
 
 ### Changed
 

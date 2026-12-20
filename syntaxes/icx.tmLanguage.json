@@ -115,7 +115,7 @@
       "patterns": [
         {
           "name": "keyword.control.icx",
-          "match": "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse|debug)\\b"
+          "match": "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse|loop|debug)\\b"
         },
         {
           "name": "storage.modifier.shared.icx",

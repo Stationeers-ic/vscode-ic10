@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The debugger Devices scope now includes named devices reachable through the chip's networks, exposing current property values after batch reads and writes such as `sbn`
+
 ## [3.2.1] - 2026-12-20
 
 ### Changed

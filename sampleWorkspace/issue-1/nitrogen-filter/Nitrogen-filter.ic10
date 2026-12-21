@@ -1,0 +1,44 @@
+alias Filter db
+
+#Active Vent intaking atmosphere to filter
+define ActiveVentHash -1129453144
+define ActiveVentName HASH("Active Vent (Nitrogen Filter)")
+
+alias InPress r0
+alias OutPress r1
+alias Out2Press r2
+alias VentRun r3
+alias FilterRun r4
+alias SlotValid r5
+alias Temp r6
+
+#Initialize vent state
+move VentRun 0
+sbn ActiveVentHash ActiveVentName Mode 1
+
+Start:
+yield
+
+#Load pressure values from filter
+l InPress Filter PressureInput
+l OutPress Filter PressureOutput
+l Out2Press Filter PressureOutput2
+
+#Check input pressure and shut off vent if too high
+slt VentRun InPress 40000
+sbn ActiveVentHash ActiveVentName On VentRun
+
+#Check Filter Slot 0 (Occupied == 1 AND Damage < 1)
+ls SlotValid Filter 0 Occupied
+ls Temp Filter 0 Damage
+slt Temp Temp 1
+and SlotValid SlotValid Temp
+
+#Check output pressure and shut off filter if too high
+slt FilterRun OutPress 40000
+slt Temp Out2Press 40000
+and FilterRun FilterRun Temp
+and FilterRun FilterRun SlotValid
+s Filter Mode FilterRun
+
+j Start

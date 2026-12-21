@@ -420,4 +420,38 @@ describe("IC10DebugAdapter variables and hovers", () => {
       source: { path: sourcePath },
     });
   });
+
+  test("shows current properties of named devices reached through batch network writes", async () => {
+    const directory = path.join(__dirname, "..", "..", "sampleWorkspace", "issue-1", "nitrogen-filter");
+    const adapter = new TestAdapter(new IC10DebugSession());
+    const launch = adapter.launch({
+      program: path.join(directory, "Nitrogen-filter.ic10"),
+      environment: path.join(directory, "Nitrogen-filter.ic.json"),
+    });
+    await adapter.completeConfiguration();
+    await launch;
+    for (let i = 0; i < 29; i++) {
+      await adapter.next();
+    }
+
+    const devices = await adapter.variables(1002);
+    const vent = devices.body.variables.find(
+      (variable: DebugProtocol.Variable) => variable.name === "Active Vent (Nitrogen Filter) [3]",
+    );
+    expect(vent).toBeDefined();
+    const properties = await adapter.variables(vent.variablesReference);
+
+    expect(properties.body.variables).toContainEqual({
+      name: "Mode",
+      value: "1",
+      type: "number",
+      variablesReference: 0,
+    });
+    expect(properties.body.variables).toContainEqual({
+      name: "On",
+      value: "1",
+      type: "number",
+      variablesReference: 0,
+    });
+  });
 });

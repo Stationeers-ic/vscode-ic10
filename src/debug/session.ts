@@ -2,7 +2,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import type { EnvSchema, Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
+import type { Device, EnvSchema, Ic10Error, Ic10Runner } from "@stationeers-ic/ic10";
 import { Builer, ErrorSeverity, ValidateIc10Runner } from "@stationeers-ic/ic10";
 import type { IcxConsoleEvent, SourceMapEntry } from "@stationeers-ic/icx";
 
@@ -588,14 +588,22 @@ export class IC10DebugSession {
 
     if (housing) {
       devices.db = this.serializeDevice(housing);
-    }
+      const knownDevices = new Set<Device>([housing]);
 
-    if (housing?.connectedDevices) {
       let pinIndex = 0;
       for (const [, device] of housing.connectedDevices) {
         if (pinIndex >= 6) break;
         devices[`d${pinIndex}`] = this.serializeDevice(device);
+        knownDevices.add(device);
         pinIndex++;
+      }
+
+      for (const { network } of housing.ports) {
+        for (const device of network.devices) {
+          if (knownDevices.has(device)) continue;
+          devices[`${device.name.toString()} [${device.id}]`] = this.serializeDevice(device);
+          knownDevices.add(device);
+        }
       }
     }
 

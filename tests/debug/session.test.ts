@@ -457,6 +457,29 @@ describe("IC10DebugSession - issue #1 fixtures", () => {
     expect(session.getDevices(1).d1.PressureInput).toBe(200);
   });
 
+  test("runs the reported batch-write loop and exposes the named network device", async () => {
+    const directory = path.join(fixtures, "nitrogen-filter");
+    const session = new IC10DebugSession();
+    const result = await session.start(
+      path.join(directory, "Nitrogen-filter.ic10"),
+      path.join(directory, "Nitrogen-filter.ic.json"),
+    );
+
+    expect(result.errors).toEqual([]);
+    for (let i = 0; i < 29; i++) {
+      expect(await session.step()).not.toBeNull();
+    }
+
+    const devices = session.getDevices(1);
+    expect(devices["Active Vent (Nitrogen Filter) [3]"]).toMatchObject({ Mode: 1, On: 1 });
+
+    for (let i = 0; i < 15; i++) {
+      await session.step();
+    }
+    expect(session.getCurrentLine()).toBe(19);
+    expect(session.isFinished()).toBe(false);
+  });
+
   test("uses seconds for sleep and continues afterwards", async () => {
     const directory = path.join(fixtures, "sleep");
     const session = new IC10DebugSession();

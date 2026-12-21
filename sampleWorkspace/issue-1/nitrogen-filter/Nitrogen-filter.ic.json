@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "Nitrogen-filter.ic10"
+    }
+  ],
+  "devices": [
+    {
+      "id": 2,
+      "PrefabName": "StructureFiltration",
+      "name": "Filtration (Nitrogen Filter)",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "network1"
+        },
+        {
+          "port": "Power Input",
+          "network": "network2"
+        },
+        {
+          "port": "Pipe Input",
+          "network": "network3"
+        }
+      ],
+      "chip": 1,
+      "slots": [
+        {
+          "index": 2,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "PrefabName": "StructureActiveVent",
+      "name": "Active Vent (Nitrogen Filter)",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "network1"
+        },
+        {
+          "port": "Power Input",
+          "network": "network2"
+        }
+      ]
+    }
+  ],
+  "networks": [
+    {
+      "id": "network1",
+      "type": "data"
+    },
+    {
+      "id": "network2",
+      "type": "power"
+    },
+    {
+      "id": "network3",
+      "type": "pipe"
+    }
+  ]
+}

@@ -94,7 +94,7 @@ debug.log(deviceId, found, initialized, connected, readable, writable, invalid, 
     try {
       const initialized = await request("initialize", { processId: null, rootUri: null, capabilities: {} });
       expect(initialized.capabilities.semanticTokensProvider).toBeDefined();
-      expect(initialized.serverInfo.version).toBe("0.4.0");
+      expect(initialized.serverInfo.version).toBe("0.4.1");
       child.send({ jsonrpc: "2.0", method: "initialized", params: {} });
       const uri = "file:///node-icx-test.icx";
       child.send({
@@ -162,6 +162,40 @@ var connected = isConnected(db)`;
         position: { line: 0, character: networkCompletionSource.length },
       });
       expect(networkItems.map((item: any) => item.label)).toEqual(["read", "write", "device", "isValid", "hasDevice"]);
+
+      const readHover = await request("textDocument/hover", {
+        textDocument: { uri: networkUri },
+        position: { line: 0, character: networkSource.split("\n")[0]!.indexOf("read") + 2 },
+      });
+      expect(readHover.contents.value).toContain("network.read(channel)");
+      expect(readHover.contents.value).toContain("l result");
+      const connectedHover = await request("textDocument/hover", {
+        textDocument: { uri: networkUri },
+        position: { line: 2, character: networkSource.split("\n")[2]!.indexOf("isConnected") + 2 },
+      });
+      expect(connectedHover.contents.value).toContain("isConnected(device)");
+      expect(connectedHover.contents.value).toContain("sdse");
+
+      const channelCompletionUri = "file:///node-icx-channel-completion.icx";
+      const channelCompletionSource = "network(db, 0).read(";
+      child.send({
+        jsonrpc: "2.0",
+        method: "textDocument/didOpen",
+        params: {
+          textDocument: {
+            uri: channelCompletionUri,
+            languageId: "icx",
+            version: 1,
+            text: channelCompletionSource,
+          },
+        },
+      });
+      const channelItems = await request("textDocument/completion", {
+        textDocument: { uri: channelCompletionUri },
+        position: { line: 0, character: channelCompletionSource.length },
+      });
+      expect(channelItems.some((item: any) => item.label === "0" && item.detail === "Channel0")).toBe(true);
+      expect(channelItems.some((item: any) => item.label === "7" && item.detail === "Channel7")).toBe(true);
 
       const environmentSource = path.join(ROOT, "sampleWorkspace", "Main.icx");
       const environmentText = "var pressure = d0.Pressure\nd0.Setting(pressure)\nd0.Activate()";

@@ -179,6 +179,7 @@
   "completionTitle": "Автодополнение аргументов",
   "completionDesc": "Подсказки фильтруются по типу аргумента из <code>argumentList()</code> каждой инструкции:",
   "completionQuickFix": "Быстрые исправления IcX добавляют пропущенный <code>LogicType.</code> и заменяют близкие опечатки в LogicType, alias устройств, batch-режимах и методах <code>debug</code>/<code>batch</code>. Откройте их через <span class=\"kbd\">Ctrl</span> + <span class=\"kbd\">.</span> или значок лампочки.",
+  "completionNetwork": "Сетевой API IcX имеет локализованный hover и контекстное автодополнение для устройств, портов, методов, каналов 0–7, индексов устройств, числовых выражений и проверок доступа к LogicType.",
   "colInstr": "Инструкция",
   "colArg1": "Аргумент 1",
   "colArg2": "Аргумент 2",

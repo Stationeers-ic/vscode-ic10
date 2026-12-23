@@ -179,6 +179,7 @@
   "completionTitle": "Argument Autocompletion",
   "completionDesc": "Hints are filtered by argument type from each instruction's <code>argumentList()</code>:",
   "completionQuickFix": "IcX quick fixes add a missing <code>LogicType.</code> prefix and replace close typos in logic names, device aliases, batch modes, and <code>debug</code>/<code>batch</code> methods. Open them with <span class=\"kbd\">Ctrl</span> + <span class=\"kbd\">.</span> or the lightbulb.",
+  "completionNetwork": "The IcX network API has localized hover documentation and context-aware completion for devices, ports, methods, channels 0–7, device indices, numeric expressions, and LogicType access checks.",
   "colInstr": "Instruction",
   "colArg1": "Argument 1",
   "colArg2": "Argument 2",

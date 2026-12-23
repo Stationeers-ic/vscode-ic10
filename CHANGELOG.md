@@ -9,7 +9,7 @@
 
 ### Changed
 
-- Updated `@stationeers-ic/icx` to 0.4.0 for network operations, discovery, and built-in checks
+- Updated `@stationeers-ic/icx` to 0.4.1 for network operations, discovery, built-in checks, and localized hover/completion
 
 ### Fixed
 

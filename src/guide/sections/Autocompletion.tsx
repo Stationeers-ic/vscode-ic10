@@ -20,6 +20,9 @@ export const Autocompletion: FC<Props> = ({ t }) => (
     <p>
       <Html html={t("completionQuickFix")} />
     </p>
+    <p>
+      <Html html={t("completionNetwork")} />
+    </p>
     <table>
       <tbody>
         <tr>

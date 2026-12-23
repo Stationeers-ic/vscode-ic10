@@ -402,8 +402,8 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "bun run compile && npm run build:webview && npm run build:guide",
-    "compile": "bun tools/bundle.ts",
+    "vscode:prepublish": "bun run compile && npm run build:webview",
+    "compile": "bun tools/bundle.ts && bun run build:guide",
     "check": "bun check --no-script -p tsconfig.src.json",
     "typecheck": "bun run check",
     "watch": "tsc -watch -p tsconfig.src.json",

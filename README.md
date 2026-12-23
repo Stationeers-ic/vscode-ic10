@@ -285,7 +285,7 @@ Type the prefix and press `Tab`:
 # Install dependencies
 bun install
 
-# Compile TypeScript
+# Build the extension, language servers, and built-in guide
 npm run compile
 
 # Watch mode (recompile on save)

@@ -56,6 +56,12 @@ describe("Package.json", () => {
     expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.4.0");
   });
 
+  test("compile builds the guide before an extension-host launch", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.scripts.compile).toBe("bun tools/bundle.ts && bun run build:guide");
+    expect(pkg.scripts["vscode:prepublish"]).toBe("bun run compile && npm run build:webview");
+  });
+
   test("registers the IcX housing resource sidebar", () => {
     const pkg = loadJson("package.json");
     expect(pkg.activationEvents).toContain("onView:icx.resourceUsage");

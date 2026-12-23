@@ -11,6 +11,10 @@
 
 - Updated `@stationeers-ic/icx` to 0.4.0 for network operations, discovery, and built-in checks
 
+### Fixed
+
+- The compile and prepublish pipelines now generate the built-in guide, so opening it works after cleaning `out/` or launching a fresh extension-development workspace
+
 ## [3.2.2] - 2026-12-21
 
 ### Fixed

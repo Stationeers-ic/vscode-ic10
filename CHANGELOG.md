@@ -7,6 +7,10 @@
 - IcX network channel access, device discovery, channel/device checks, and Boolean device/number predicates
 - TextMate highlighting, network/device snippets, and English/Russian guide examples for the IcX network API
 
+### Changed
+
+- Updated `@stationeers-ic/icx` to 0.4.0 for network operations, discovery, and built-in checks
+
 ## [3.2.2] - 2026-12-21
 
 ### Fixed

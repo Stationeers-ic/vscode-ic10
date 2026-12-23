@@ -20,6 +20,35 @@ describe("IcX extension runtime", () => {
     expect(invalid.diagnostics.some((diagnostic) => diagnostic.code === "ICX226")).toBe(true);
   });
 
+  test("published IcX API compiles network operations and predicates", async () => {
+    const result = await compile(`const dataPort = 0
+var channel = 2
+var value = network(db, dataPort).read(channel)
+network(db, dataPort).write(channel, value + 1)
+var deviceId = network(db, dataPort).device(1)
+var found = network(db, dataPort).hasDevice(1)
+var initialized = network(db, dataPort).isValid(channel)
+var connected = isConnected(db)
+var readable = canRead(db, Setting)
+var writable = canWrite(db, On)
+var invalid = isNaN(value)
+var numeric = isNumber(value)
+debug.log(deviceId, found, initialized, connected, readable, writable, invalid, numeric)`);
+    expect(result.diagnostics.filter((diagnostic) => diagnostic.severity === "error")).toEqual([]);
+    const code = result.outputs[0]!.code;
+    expect(code).toContain("add r12 r12 LogicType.Channel0");
+    expect(code).toContain("l r1 db:0 r12");
+    expect(code).toContain("s db:0 r12 r13");
+    expect(code).toContain("get r2 db:0 1");
+    expect(code).toContain("sne r3 r3 -1");
+    expect(code).toContain("snanz r4 r4");
+    expect(code).toContain("sdse r5 db");
+    expect(code).toContain("bdnvl db LogicType.Setting");
+    expect(code).toContain("bdnvs db LogicType.On");
+    expect(code).toContain("snan r8 r1");
+    expect(code).toContain("snanz r9 r1");
+  });
+
   test("writes outputs beside the source with a source-named manifest", () => {
     const source = path.join(ROOT, "sampleWorkspace", "Main.icx");
     expect(getIcxOutputPath(source, "Main.ic10")).toBe(path.join(ROOT, "sampleWorkspace", "Main.ic10"));
@@ -65,6 +94,7 @@ describe("IcX extension runtime", () => {
     try {
       const initialized = await request("initialize", { processId: null, rootUri: null, capabilities: {} });
       expect(initialized.capabilities.semanticTokensProvider).toBeDefined();
+      expect(initialized.serverInfo.version).toBe("0.4.0");
       child.send({ jsonrpc: "2.0", method: "initialized", params: {} });
       const uri = "file:///node-icx-test.icx";
       child.send({
@@ -97,6 +127,41 @@ describe("IcX extension runtime", () => {
         position: { line: 3, character: 14 },
       });
       expect(functionDefinition.range.start.line).toBe(0);
+
+      const networkUri = "file:///node-icx-network.icx";
+      const networkSource = `var value = network(db, 0).read(0)
+network(db, 0).write(0, value)
+var connected = isConnected(db)`;
+      child.send({
+        jsonrpc: "2.0",
+        method: "textDocument/didOpen",
+        params: { textDocument: { uri: networkUri, languageId: "icx", version: 1, text: networkSource } },
+      });
+      const networkResult = await request("icx/compile", { textDocument: { uri: networkUri } });
+      expect(networkResult.diagnostics.filter((diagnostic: any) => diagnostic.severity === 1)).toEqual([]);
+      expect(networkResult.outputs[0].code).toContain("l r0 db:0 Channel0");
+      expect(networkResult.outputs[0].code).toContain("s db:0 Channel0 r0");
+      expect(networkResult.outputs[0].code).toContain("sdse r1 db");
+
+      const networkCompletionUri = "file:///node-icx-network-completion.icx";
+      const networkCompletionSource = "network(db, 0).";
+      child.send({
+        jsonrpc: "2.0",
+        method: "textDocument/didOpen",
+        params: {
+          textDocument: {
+            uri: networkCompletionUri,
+            languageId: "icx",
+            version: 1,
+            text: networkCompletionSource,
+          },
+        },
+      });
+      const networkItems = await request("textDocument/completion", {
+        textDocument: { uri: networkCompletionUri },
+        position: { line: 0, character: networkCompletionSource.length },
+      });
+      expect(networkItems.map((item: any) => item.label)).toEqual(["read", "write", "device", "isValid", "hasDevice"]);
 
       const environmentSource = path.join(ROOT, "sampleWorkspace", "Main.icx");
       const environmentText = "var pressure = d0.Pressure\nd0.Setting(pressure)\nd0.Activate()";

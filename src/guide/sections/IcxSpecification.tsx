@@ -190,6 +190,20 @@ batch("StructureFurnace").write(Activate, 1)
 var namedAverage = batch("StructureFurnace", "Furnace").read(Average, Temperature)
 batch("StructureFurnace", "Furnace").write(Activate, 1)`;
 
+const networkExample = `const dataPort = 0
+var request = network(db, dataPort).read(3)
+network(db, dataPort).write(3, 42)
+
+var deviceId = network(db, dataPort).device(index)
+var found = network(db, dataPort).hasDevice(index)
+var initialized = network(db, dataPort).isValid(3)
+
+if isConnected(d0) && canRead(d0, Temperature) {
+  var temperature = d0.Temperature
+}
+var writable = canWrite(d1, On)
+var numeric = isNumber(request)`;
+
 const controlExample = `var value = 100
 
 if value >= 100 {
@@ -612,6 +626,16 @@ export const IcxSpecification: FC<Props> = ({ t }) => (
     </pre>
     <p>
       <Html html={t("icxSpecBatchNamed")} />
+    </p>
+    <h3>{t("icxSpecNetworkTitle")}</h3>
+    <p>
+      <Html html={t("icxSpecNetworkDesc")} />
+    </p>
+    <pre>
+      <code>{networkExample}</code>
+    </pre>
+    <p>
+      <Html html={t("icxSpecNetworkChecks")} />
     </p>
 
     <h2 id="icx-spec-control">{t("icxSpecControlTitle")}</h2>

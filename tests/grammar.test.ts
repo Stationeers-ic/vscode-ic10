@@ -301,6 +301,8 @@ describe("IcX TextMate Grammar", () => {
 
     const builtin = grammar.repository.functions.patterns[0];
     expect(builtin.match).toContain("batch");
+    expect(builtin.match).toContain("network");
+    expect(builtin.match).toContain("isConnected");
     expect(builtin.match).not.toContain("HASH");
     expect(builtin.match).not.toContain("STR");
     expect(new RegExp(ic10Grammar.repository.entity.patterns[0].match).test("add r0 r0 1")).toBe(true);
@@ -381,6 +383,9 @@ describe("IcX TextMate Grammar", () => {
     }
     expect(new RegExp(call.match).test("normalize(value)")).toBe(true);
     expect(new RegExp(builtin.match).test('batch("StructureFurnace")')).toBe(true);
+    for (const builtinCall of ["network(db, 0)", "isNaN(value)", "isNumber(value)", "isConnected(d0)", "canRead(d0, On)", "canWrite(d0, On)"]) {
+      expect(new RegExp(builtin.match).test(builtinCall)).toBe(true);
+    }
     expect(new RegExp(batchMode.match).test("Average")).toBe(true);
     const snippets = JSON.parse(fs.readFileSync(path.join(ROOT, "snippets", "icx.json"), "utf-8"));
     expect(snippets["IcX: Function"].body).not.toContain("end");
@@ -390,6 +395,13 @@ describe("IcX TextMate Grammar", () => {
     expect(snippets["IcX: Use defines"].body).toEqual(["use defines"]);
     expect(snippets["IcX: Batch read"].body[0]).toContain(".read(");
     expect(snippets["IcX: Named batch write"].body[0]).toContain(".write(");
+    expect(snippets["IcX: Network read"].prefix).toBe("network-read");
+    expect(snippets["IcX: Network write"].body[0]).toContain(").write(");
+    expect(snippets["IcX: Network device"].body[0]).toContain(".device(");
+    expect(snippets["IcX: Network device exists"].body[0]).toContain(".hasDevice(");
+    expect(snippets["IcX: Network channel valid"].body[0]).toContain(".isValid(");
+    expect(snippets["IcX: Device connected"].body[0]).toContain("isConnected(");
+    expect(snippets["IcX: Device access check"].body[0]).toContain("canRead(");
   });
 
   test("language configuration supports array brackets and begin/end functions", () => {

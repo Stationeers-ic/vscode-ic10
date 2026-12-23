@@ -158,5 +158,40 @@
     "prefix": "batch-write-named",
     "body": ["batch(\"${1:StructureFurnace}\", \"${2:Furnace}\").write(${3:Activate}, ${4:1})"],
     "description": "Write named devices / Записать значение именованным устройствам"
+  },
+  "IcX: Network read": {
+    "prefix": "network-read",
+    "body": ["var ${1:value} = network(${2:db}, ${3:0}).read(${4:0})"],
+    "description": "Read a network channel / Прочитать сетевой канал"
+  },
+  "IcX: Network write": {
+    "prefix": "network-write",
+    "body": ["network(${1:db}, ${2:0}).write(${3:0}, ${4:value})"],
+    "description": "Write a network channel / Записать значение в сетевой канал"
+  },
+  "IcX: Network device": {
+    "prefix": "network-device",
+    "body": ["var ${1:deviceId} = network(${2:db}, ${3:0}).device(${4:index})"],
+    "description": "Get a device ReferenceId by network index / Получить ReferenceId устройства по сетевому индексу"
+  },
+  "IcX: Network device exists": {
+    "prefix": "network-has-device",
+    "body": ["var ${1:found} = network(${2:db}, ${3:0}).hasDevice(${4:index})"],
+    "description": "Check a network device index / Проверить наличие устройства по сетевому индексу"
+  },
+  "IcX: Network channel valid": {
+    "prefix": "network-valid",
+    "body": ["var ${1:initialized} = network(${2:db}, ${3:0}).isValid(${4:0})"],
+    "description": "Check that a network channel contains a number / Проверить числовое значение сетевого канала"
+  },
+  "IcX: Device connected": {
+    "prefix": "device-connected",
+    "body": ["if isConnected(${1:d0}) {", "\t$0", "}"],
+    "description": "Check device presence / Проверить подключение устройства"
+  },
+  "IcX: Device access check": {
+    "prefix": "device-access",
+    "body": ["var ${1:readable} = canRead(${2:d0}, ${3:Temperature})"],
+    "description": "Check device LogicType access / Проверить доступ к LogicType устройства"
   }
 }

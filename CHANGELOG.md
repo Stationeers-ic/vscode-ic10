@@ -4,7 +4,8 @@
 
 ### Added
 
-- IcX network channel access, device discovery, channel/device checks, and Boolean device/number predicates through the bundled language API
+- IcX network channel access, device discovery, channel/device checks, and Boolean device/number predicates
+- TextMate highlighting, network/device snippets, and English/Russian guide examples for the IcX network API
 
 ## [3.2.2] - 2026-12-21
 

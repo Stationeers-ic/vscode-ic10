@@ -91,6 +91,18 @@ export const Snippets: FC<Props> = ({ t }) => (
           </td>
           <td>{t("snippetBatch")}</td>
         </tr>
+        <tr>
+          <td>
+            <code>network-*</code>
+          </td>
+          <td>{t("snippetNetwork")}</td>
+        </tr>
+        <tr>
+          <td>
+            <code>device-connected</code>
+          </td>
+          <td>{t("snippetDeviceConnected")}</td>
+        </tr>
       </tbody>
     </table>
   </>

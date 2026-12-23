@@ -46,6 +46,9 @@ describe("Guide language tabs", () => {
     expect(english).toContain("remote Storage via d5");
     expect(english).toContain("const maxTemperature = 373.15");
     expect(english).toContain("var samples = [d0.Temperature, d1.Temperature, d2.Temperature]");
+    expect(english).toContain("Network ports, discovery and checks");
+    expect(english).toContain("network(db, dataPort).hasDevice(index)");
+    expect(english).toContain("Network channel reads/writes, device discovery, and channel checks");
     expect(english).toContain("Complete example: temperature control");
     expect(russian).toContain("Спецификация языка IcX");
     expect(russian).toContain("Соглашение вызова функций");
@@ -53,6 +56,8 @@ describe("Guide language tabs", () => {
     expect(russian).toContain("Прямая и взаимная рекурсия");
     expect(russian).toContain("func add(a, b)");
     expect(russian).toContain("remote Storage via d5");
+    expect(russian).toContain("Сетевые порты, обнаружение устройств и проверки");
+    expect(russian).toContain("network(db, dataPort).hasDevice(index)");
     expect(russian).toContain("Полный пример: управление температурой");
     expect(english).not.toMatch(/icxSpec[A-Z]/);
     expect(russian).not.toMatch(/icxSpec[A-Z]/);

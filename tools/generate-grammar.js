@@ -173,7 +173,7 @@ function createIcxGrammar() {
           {
             name: "keyword.control.icx",
             match:
-              "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse|debug)\\b",
+              "\\b(if|else|endif|while|endwhile|for|endfor|break|continue|func|begin|end|return|via|in|reverse|loop|debug)\\b",
           },
           { name: "storage.modifier.shared.icx", match: "\\bshared\\b(?=\\s+var\\b)" },
           { name: "constant.language.boolean.icx", match: "\\b(true|false)\\b" },
@@ -206,7 +206,10 @@ function createIcxGrammar() {
       },
       functions: {
         patterns: [
-          { name: "support.function.builtin.icx", match: "\\b(batch)\\b(?=\\s*\\()" },
+          {
+            name: "support.function.builtin.icx",
+            match: "\\b(batch|network|isNaN|isNumber|isConnected|canRead|canWrite)\\b(?=\\s*\\()",
+          },
           {
             name: "entity.name.function.icx",
             match: "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*\\()",

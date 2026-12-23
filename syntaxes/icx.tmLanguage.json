@@ -166,7 +166,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.icx",
-          "match": "\\b(batch)\\b(?=\\s*\\()"
+          "match": "\\b(batch|network|isNaN|isNumber|isConnected|canRead|canWrite)\\b(?=\\s*\\()"
         },
         {
           "name": "entity.name.function.icx",

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- IcX network channel access, device discovery, channel/device checks, and Boolean device/number predicates through the bundled language API
+
 ## [3.2.2] - 2026-12-21
 
 ### Fixed

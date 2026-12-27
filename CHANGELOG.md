@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Keep the visual environment editor sidebar and collapse handle aligned when selecting a device or network
 - The compile and prepublish pipelines now generate the built-in guide, so opening it works after cleaning `out/` or launching a fresh extension-development workspace
 
 ## [3.2.2] - 2026-12-21

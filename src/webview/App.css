@@ -1,4 +1,6 @@
 .app {
+  --side-panel-width: 320px;
+
   display: flex;
   width: 100%;
   height: 100%;
@@ -25,7 +27,7 @@
 }
 
 .app__toggle-btn--open {
-  right: 300px;
+  right: var(--side-panel-width);
 }
 
 .app__toggle-btn--closed {

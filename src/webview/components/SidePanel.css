@@ -1,4 +1,6 @@
 .panel {
+  width: var(--side-panel-width);
+  flex-shrink: 0;
   height: 100%;
   border-left: 1px solid var(--vscode-widget-border);
   background-color: var(--vscode-editorWidget-background);

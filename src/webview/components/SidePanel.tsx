@@ -50,7 +50,7 @@ export function SidePanel() {
 
   if (selectedDeviceId !== null) {
     return (
-      <div className="panel" style={{ width: "320px" }}>
+      <div className="panel">
         {header("Device Properties")}
         <div style={{ flex: 1, overflow: "hidden" }}>
           <PropertyEditor deviceId={selectedDeviceId} />
@@ -61,7 +61,7 @@ export function SidePanel() {
 
   if (selectedNetworkId !== null) {
     return (
-      <div className="panel" style={{ width: "320px" }}>
+      <div className="panel">
         {header("Network Properties")}
         <div className="panel__content">
           <NetworkDetails networkId={selectedNetworkId} />
@@ -71,7 +71,7 @@ export function SidePanel() {
   }
 
   return (
-    <div className="panel" style={{ width: "300px" }}>
+    <div className="panel">
       {header("Properties")}
       <TabBar tabs={TABS} activeTab={activeTab} onChange={setActiveTab as (tab: string) => void} />
       <div className="panel__content">

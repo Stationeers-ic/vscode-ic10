@@ -236,6 +236,8 @@
   "visualEditorFeatureCanvasDesc": "Перетаскивайте устройства по канвасу. MiniMap для навигации, контроль зума, привязка к сетке.",
   "visualEditorFeaturePorts": "Подключение портов",
   "visualEditorFeaturePortsDesc": "Тяните от порта к порту для создания сетевого подключения. Несовместимые порты серые во время перетаскивания.",
+  "visualEditorFeatureChannels": "Каналы сети",
+  "visualEditorFeatureChannelsDesc": "Выберите сеть, чтобы задать начальные значения Channel0–Channel7. Они сохраняются в networks[].props и доступны в IC10 как d0:0 Channel0 (замените 0:0 на устройство и порт корпуса). Оставьте поле пустым, чтобы использовать значение игры по умолчанию.",
   "visualEditorFeatureCatalog": "Каталог устройств",
   "visualEditorFeatureCatalogDesc": "Просмотр всех устройств Stationeers с изображениями, поиск по имени, фильтрация по тегам (Logic, Power, Pipe и др.).",
   "visualEditorFeatureProps": "Редактор свойств",

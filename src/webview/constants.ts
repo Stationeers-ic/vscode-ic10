@@ -1,5 +1,5 @@
 // Shared constants for IC10 webview - eliminates duplication
-import type { NetworkType } from "@stationeers-ic/ic10";
+import type { ChannelPropsSchema, NetworkType } from "@stationeers-ic/ic10";
 
 // ==================== Network Types ====================
 
@@ -23,6 +23,11 @@ export const NETWORK_TYPES: NetworkTypeInfo[] = [
 export const NETWORK_COLORS: Record<string, string> = Object.fromEntries(NETWORK_TYPES.map((t) => [t.value, t.color]));
 
 export const NETWORK_LABELS: Record<string, string> = Object.fromEntries(NETWORK_TYPES.map((t) => [t.value, t.label]));
+
+export const NETWORK_CHANNELS = Array.from(
+  { length: 8 },
+  (_, index) => `Channel${index}` as ChannelPropsSchema["name"],
+);
 
 // ==================== Port Colors ====================
 

@@ -1,4 +1,6 @@
-import { NETWORK_TYPES } from "../constants";
+import { Logics } from "@stationeers-ic/ic10";
+
+import { NETWORK_CHANNELS, NETWORK_TYPES } from "../constants";
 import { useEditorStore } from "../store";
 import "./SidePanel.css";
 
@@ -10,6 +12,7 @@ export function NetworkDetails({ networkId }: NetworkDetailsProps) {
   const builder = useEditorStore((s) => s.builder);
   const _version = useEditorStore((s) => s.version);
   const updateNetwork = useEditorStore((s) => s.updateNetwork);
+  const setNetworkChannel = useEditorStore((s) => s.setNetworkChannel);
   const removeNetwork = useEditorStore((s) => s.removeNetwork);
 
   const network = builder.Networks.get(networkId);
@@ -55,6 +58,42 @@ export function NetworkDetails({ networkId }: NetworkDetailsProps) {
               </option>
             ))}
           </select>
+        </div>
+      </div>
+
+      <div className="network-details__channels">
+        <span className="network-details__devices-header">Channels:</span>
+        <div className="network-details__channels-hint">
+          Initial values for <code>d0:0 Channel0</code>–<code>Channel7</code>. Leave a field empty to use the game
+          default.
+        </div>
+        <div className="network-details__channel-list">
+          {NETWORK_CHANNELS.map((channelName, channel) => {
+            const logicValue = Logics.getByKey(channelName);
+            const value = logicValue === undefined ? undefined : network.chanels.get(logicValue);
+            const inputId = `network-channel-${channel}`;
+
+            return (
+              <div key={channelName} className="network-details__channel">
+                <label htmlFor={inputId}>{channelName}</label>
+                <input
+                  id={inputId}
+                  type="number"
+                  step="any"
+                  value={value ?? ""}
+                  placeholder="Not set"
+                  onChange={(event) => {
+                    if (event.target.value === "") {
+                      setNetworkChannel(network.id, channel, null);
+                    } else if (Number.isFinite(event.target.valueAsNumber)) {
+                      setNetworkChannel(network.id, channel, event.target.valueAsNumber);
+                    }
+                  }}
+                  className="prop-card__number-input"
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
 

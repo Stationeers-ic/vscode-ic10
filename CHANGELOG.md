@@ -4,6 +4,7 @@
 
 ### Added
 
+- Edit initial values for network channels `Channel0`–`Channel7` in the visual environment editor, persisted through `networks[].props`
 - Per-device project `.cjs` behavior plugins with asynchronous debugger ticks, independent factory state, slot/item helpers, Workspace Trust enforcement, and lifecycle cleanup
 - Ordered Plugins tab in the visual environment editor, JSON schema support, localized guide documentation, and an Activate timeout sample workspace
 - IcX network channel access, device discovery, channel/device checks, and Boolean device/number predicates

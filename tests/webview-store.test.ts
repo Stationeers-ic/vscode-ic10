@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { Logics } from "@stationeers-ic/ic10";
 import { IC10DebugSession } from "../src/debug/session";
 import { useEditorStore } from "../src/webview/store";
 
@@ -133,8 +134,54 @@ describe("Webview editor store", () => {
       fs.rmSync(directory, { recursive: true, force: true });
     }
   });
-});
 
+  test("loads, updates, clears and persists network channels", () => {
+    const store = useEditorStore.getState();
+    store.setBuilderFromJson(
+      JSON.stringify({
+        version: 1,
+        chips: [],
+        devices: [],
+        networks: [
+          {
+            id: "base",
+            type: "data",
+            props: [
+              { name: "Channel0", value: 42 },
+              { name: "Channel7", value: -3 },
+            ],
+          },
+        ],
+      }),
+    );
+
+    let state = useEditorStore.getState();
+    expect(state.builder.Networks.get("base")?.chanels.get(Logics.getByKey("Channel0")!)).toBe(42);
+    const dirtyRevision = state.dirtyRevision;
+
+    state.setNetworkChannel("base", 1, 123.5);
+    state = useEditorStore.getState();
+    expect(state.builder.Networks.get("base")?.chanels.get(Logics.getByKey("Channel1")!)).toBe(123.5);
+    expect(state.dirtyRevision).toBe(dirtyRevision + 1);
+    expect(JSON.parse(state.getBuilderJson()).networks[0].props).toEqual([
+      { name: "Channel0", value: 42 },
+      { name: "Channel1", value: 123.5 },
+      { name: "Channel7", value: -3 },
+    ]);
+
+    state.setBuilderFromJson(state.getBuilderJson());
+    useEditorStore.getState().setNetworkChannel("base", 0, null);
+    state = useEditorStore.getState();
+    expect(JSON.parse(state.getBuilderJson()).networks[0].props).toEqual([
+      { name: "Channel1", value: 123.5 },
+      { name: "Channel7", value: -3 },
+    ]);
+
+    state.setNetworkChannel("base", 1, null);
+    state.setNetworkChannel("base", 7, null);
+    expect(JSON.parse(useEditorStore.getState().getBuilderJson()).networks[0].props).toBeUndefined();
+  });
+});
 
 describe("Webview editor issue #1 regressions", () => {
   const fixtures = path.join(__dirname, "..", "sampleWorkspace", "issue-1");

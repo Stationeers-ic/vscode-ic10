@@ -1,6 +1,7 @@
 import { Builer } from "@stationeers-ic/ic10";
 import { create } from "zustand";
 
+import { NETWORK_CHANNELS } from "./constants";
 import { migrateLegacyConnections } from "./logic/chain-layout";
 import { ensureNodePositions, nextNodePosition } from "./logic/layout";
 import {
@@ -89,6 +90,7 @@ interface EditorState {
   // Actions - Networks
   addNetwork: (type?: string) => void;
   updateNetwork: (id: string, updates: { id?: string; type?: string }) => void;
+  setNetworkChannel: (id: string, channel: number, value: number | null) => void;
   removeNetwork: (id: string) => boolean;
 
   // Actions - Port Connections
@@ -485,6 +487,34 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         version: state.version + 1,
         dirtyRevision: state.dirtyRevision + 1,
       };
+    }),
+
+  setNetworkChannel: (id, channel, value) =>
+    set((state) => {
+      try {
+        const channelName = NETWORK_CHANNELS[channel];
+        if (!channelName) return { error: "Channel must be between 0 and 7" };
+        if (value !== null && !Number.isFinite(value)) return { error: "Channel value must be a finite number" };
+
+        const data = state.builder.toData();
+        const network = data.networks.find((entry) => entry.id === id);
+        if (!network) return { error: "Network not found" };
+
+        const props = network.props?.filter((prop) => prop.name !== channelName) ?? [];
+        if (value !== null) props.push({ name: channelName, value });
+        props.sort((a, b) => NETWORK_CHANNELS.indexOf(a.name) - NETWORK_CHANNELS.indexOf(b.name));
+        network.props = props.length > 0 ? props : undefined;
+
+        const newBuilder = Builer.from(JSON.stringify(data));
+        return {
+          builder: newBuilder,
+          version: state.version + 1,
+          dirtyRevision: state.dirtyRevision + 1,
+          error: null,
+        };
+      } catch (error) {
+        return { error: `Could not update network channel: ${error instanceof Error ? error.message : String(error)}` };
+      }
     }),
 
   // Remove a network (serialize-rebuild for structural change)

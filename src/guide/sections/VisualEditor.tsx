@@ -1,5 +1,7 @@
 import type { FC } from "react";
 
+import { badgeExpirations } from "../badges";
+import { GuideBadge } from "../GuideBadge";
 import { Html } from "../Html";
 
 type Props = { t: (key: string) => string };
@@ -9,6 +11,7 @@ export const VisualEditor: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon"> ️</span>
       {t("visualEditorTitle")}
+      <GuideBadge kind="updated" until={badgeExpirations.visualEditor.updated} t={t} />
     </h2>
     <p>
       <Html html={t("visualEditorDesc")} />
@@ -59,6 +62,12 @@ export const VisualEditor: FC<Props> = ({ t }) => (
         <tr>
           <td>{t("visualEditorFeaturePorts")}</td>
           <td>{t("visualEditorFeaturePortsDesc")}</td>
+        </tr>
+        <tr>
+          <td>{t("visualEditorFeatureChannels")}</td>
+          <td>
+            <Html html={t("visualEditorFeatureChannelsDesc")} />
+          </td>
         </tr>
         <tr>
           <td>{t("visualEditorFeatureCatalog")}</td>

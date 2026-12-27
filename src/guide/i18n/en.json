@@ -236,6 +236,8 @@
   "visualEditorFeatureCanvasDesc": "Drag devices on the canvas. MiniMap for navigation, zoom controls, snap-to-grid positioning.",
   "visualEditorFeaturePorts": "Port Connections",
   "visualEditorFeaturePortsDesc": "Drag from one port to another to create network connections. Incompatible ports are greyed out during drag.",
+  "visualEditorFeatureChannels": "Network Channels",
+  "visualEditorFeatureChannelsDesc": "Select a network to set initial values for Channel0–Channel7. Values are stored in networks[].props and are available to IC10 as d0:0 Channel0 (replace 0:0 with the housing's device and port). Leave a field empty to use the game default.",
   "visualEditorFeatureCatalog": "Device Catalog",
   "visualEditorFeatureCatalogDesc": "Browse all Stationeers devices with images, search by name, filter by tags (Logic, Power, Pipe, etc.).",
   "visualEditorFeatureProps": "Property Editor",

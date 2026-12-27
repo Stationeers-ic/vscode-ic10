@@ -8,5 +8,6 @@ export const badgeExpirations = {
   debugging: { new: "2027-03-27", updated: "2027-01-20" },
   snippets: { updated: "2027-01-23" },
   features: { updated: "2027-01-16" },
+  visualEditor: { updated: "2027-01-27" },
   settings: { updated: "2027-01-16" },
 } as const;

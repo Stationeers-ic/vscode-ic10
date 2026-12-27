@@ -10,6 +10,7 @@ export interface DevicePluginItemSnapshot {
   hash: number;
   count: number;
   props: Record<string, number>;
+  reagents: Record<string, number>;
 }
 
 export interface DevicePluginSlotSnapshot {

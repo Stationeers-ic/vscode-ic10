@@ -240,6 +240,37 @@ describe("IC10 device plugins", () => {
     expect(deviceData(result.env!, 2)?.slots).toEqual([{ index: 0, item: "ItemSteelIngot", amount: 3 }]);
   });
 
+  test("roundtrips fractional item reagents through the worker", async () => {
+    const fixture = makeFixture();
+    writePlugin(
+      fixture.directory,
+      "behavior.cjs",
+      `module.exports = () => ({
+        tick({ device, tick, createItem }) {
+          if (tick === 0) {
+            const item = createItem("ItemReagentMix", 2);
+            item.setReagent(-666742878, 1.25);
+            item.setReagent(-1172078909, 0.75);
+            device.slots.getSlot(0).putItem(item, true);
+            return;
+          }
+          const iron = device.slots.getSlot(0).getItem().getReagent(-666742878);
+          device.props.forceWrite("Activate", iron);
+        },
+      });`,
+    );
+
+    const { session, result } = await startSession(fixture);
+    expect(result.errors).toEqual([]);
+    expect(deviceData(result.env!, 2)?.slots?.[0]?.reagents).toEqual([
+      { name: "Iron", amount: 1.25 },
+      { name: "Copper", amount: 0.75 },
+    ]);
+
+    const stepped = await session.step();
+    expect(property(stepped!.env, 2, "Activate")).toBe(1.25);
+  });
+
   test("loads absolute plugin paths only from the configured shared directory", async () => {
     const fixture = makeFixture();
     writePlugin(

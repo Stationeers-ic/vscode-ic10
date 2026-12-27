@@ -170,5 +170,15 @@ describe("Device plugin security", () => {
     expect(() =>
       applyDevicePluginCommands(device, [{ type: "slotSet", index: 999, item: null, force: true }]),
     ).toThrow("Unknown slot");
+    expect(() =>
+      applyDevicePluginCommands(device, [
+        {
+          type: "slotSet",
+          index: 0,
+          item: { hash: -1641500434, count: 1, props: { Quantity: 1 }, reagents: { "999": 1 } },
+          force: true,
+        },
+      ]),
+    ).toThrow("Unknown item reagent");
   });
 });

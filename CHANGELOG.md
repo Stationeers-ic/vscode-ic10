@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Fractional Reagent Mix composition through environment slots and the sandboxed item API, plus six initial game-behavior catalog plugins
+
+### Changed
+
+- Updated `@stationeers-ic/ic10` to 0.5.0 for item reagent composition
+
 ## [3.3.0] - 2026-12-27
 
 ### Added

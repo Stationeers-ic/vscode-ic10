@@ -32,7 +32,7 @@ function itemSnapshot(item: ItemEntity | null): DevicePluginItemSnapshot | null 
     props[String(code)] = value;
   }
   props.Quantity = item.count;
-  return { hash: item.hash, count: item.count, props };
+  return { hash: item.hash, count: item.count, props, reagents: Object.fromEntries(item.getReagents()) };
 }
 
 function networkSnapshot(network: Device["network"]): DevicePluginNetworkSnapshot {
@@ -126,6 +126,14 @@ function validatedItem(value: unknown): DevicePluginItemSnapshot | null {
     );
     pluginNumber(propValue, `Item property ${prop}`);
   }
+  assert(
+    item.reagents && typeof item.reagents === "object" && !Array.isArray(item.reagents),
+    "Item reagents must be an object",
+  );
+  for (const [hash, amount] of Object.entries(item.reagents)) {
+    assert(/^-?\d+$/.test(hash) && Reagents.hasKey(Number(hash)), `Unknown item reagent ${hash}`);
+    assert(Number.isFinite(amount) && amount >= 0, `Invalid amount for item reagent ${hash}`);
+  }
   return item;
 }
 
@@ -160,6 +168,7 @@ export function applyDevicePluginCommands(device: Device, commands: DevicePlugin
           const key = /^-?\d+$/.test(prop) ? Number(prop) : prop;
           item.setProp(key, value);
         }
+        for (const [hash, amount] of Object.entries(data.reagents)) item.setReagent(Number(hash), amount);
         slot.putItem(item, true);
         break;
       }
@@ -191,7 +200,8 @@ export function applyDevicePluginCommands(device: Device, commands: DevicePlugin
         break;
       case "reagentSet": {
         assert(device.hasReagents, "Device has no reagents");
-        const hash = pluginIndex(command.hash, "Reagent hash");
+        const hash = pluginNumber(command.hash, "Reagent hash");
+        assert(Number.isInteger(hash), "Reagent hash must be an integer");
         assert(Reagents.hasKey(hash), `Unknown reagent hash ${hash}`);
         const count = pluginNumber(command.count, "Reagent amount");
         assert(Number.isFinite(count) && count >= 0, "Reagent amount must be finite and non-negative");

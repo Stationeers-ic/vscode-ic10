@@ -33,7 +33,7 @@ export function devicePluginFacadeFactory(
   };
   const copyItem = (item: DevicePluginItemSnapshot | null): DevicePluginItemSnapshot | null => {
     if (!item) return null;
-    return { hash: item.hash, count: item.count, props: { ...item.props } };
+    return { hash: item.hash, count: item.count, props: { ...item.props }, reagents: { ...item.reagents } };
   };
   const normalizeItem = (value: any): DevicePluginItemSnapshot => {
     if (!value || typeof value !== "object") throw new Error("Item must be an object");
@@ -46,8 +46,14 @@ export function devicePluginFacadeFactory(
       })(),
       count: count(data.count),
       props: { ...(data.props ?? {}) },
+      reagents: { ...(data.reagents ?? {}) },
     };
     for (const [key, prop] of Object.entries(result.props)) result.props[key] = number(prop, `Item property ${key}`);
+    for (const [hash, amount] of Object.entries(result.reagents)) {
+      if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0) {
+        throw new Error(`Invalid reagent amount ${hash}`);
+      }
+    }
     return result;
   };
   const makeItemApi = (state: DevicePluginItemSnapshot, changed: () => void) => ({
@@ -68,6 +74,18 @@ export function devicePluginFacadeFactory(
     setProp(prop: string | number, value: number) {
       state.props[String(prop)] = number(value, "Item property");
       changed();
+    },
+    getReagent(hash: number) {
+      return state.reagents[String(hash)] ?? 0;
+    },
+    setReagent(hash: number, amount: number) {
+      if (!Number.isFinite(amount) || amount < 0) throw new Error("Reagent amount must be finite and non-negative");
+      if (amount === 0) delete state.reagents[String(hash)];
+      else state.reagents[String(hash)] = amount;
+      changed();
+    },
+    getReagents() {
+      return { ...state.reagents };
     },
     __snapshot() {
       return copyItem(state);
@@ -134,7 +152,8 @@ export function devicePluginFacadeFactory(
   const props = snapshot.hasProps
     ? {
         forceRead(prop: string | number) {
-          return snapshot.props.find((entry) => entry.name === String(prop) || entry.code === prop)?.value;
+          const entry = snapshot.props.find((candidate) => candidate.name === String(prop) || candidate.code === prop);
+          return entry ? (entry.value ?? 0) : undefined;
         },
         forceWrite(prop: string | number, value: number) {
           const entry = snapshot.props.find((candidate) => candidate.name === String(prop) || candidate.code === prop);
@@ -221,7 +240,8 @@ export function devicePluginFacadeFactory(
           return reagentValues.get(hash)?.count ?? 0;
         },
         set(hash: number, value: number) {
-          const reagentHash = index(hash, "Reagent hash");
+          const reagentHash = number(hash, "Reagent hash");
+          if (!Number.isInteger(reagentHash)) throw new Error("Reagent hash must be an integer");
           const amount = number(value, "Reagent amount");
           const current = reagentValues.get(reagentHash);
           reagentValues.set(reagentHash, {
@@ -314,7 +334,7 @@ export function devicePluginFacadeFactory(
     createItem(itemName: string, amount = 1) {
       const hash = itemHashes[itemName];
       if (hash === undefined) throw new Error(`Unknown item ${itemName}`);
-      const state = { hash, count: count(amount), props: { Quantity: count(amount) } };
+      const state = { hash, count: count(amount), props: { Quantity: count(amount) }, reagents: {} };
       return makeItemApi(state, () => {});
     },
   };

@@ -1,6 +1,22 @@
-alias a d0
-define TEST 0
-
-move r0 1
-move r1 1
-add r2 r1 r0
+move sp 3
+sbn 2037291645 HASH("Furnace") Activate 1
+sbn HASH("StructureCircuitHousingCompact") -2085733260 On 1
+s d0 Activate 1
+move sp 0
+push 10
+push 20
+push 30
+move r0 0
+move r14 r0
+bge r14 3 20
+add r15 r14 0
+get r14 db r15
+move r1 r14
+blt r1 20 16
+s d0 Activate 0
+move r14 r0
+add r14 r14 1
+move r0 r14
+j 9
+yield
+j 1

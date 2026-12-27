@@ -1,18 +1,7 @@
-use comment defines alias
-const furnaceHash = HASH("StructureCircuitHousingCompact")
-const furnaceName = HASH("Furnace")
-const packedText = STR("Hello")
-const aaa = 4
-housing Main loop {
-   debug.log("Acceleration", LogicType.Acceleration)
-   debug.log("packedText", packedText)
-   batch(furnaceHash, "Furnace").write(Activate, 1)
-   batch("StructureCircuitHousingCompact", furnaceName).write(On, 1)
-   d0.Activate = 1
-   var values = [10, 20, 30]
-   debug.warn(values)
-   if(values[0] == 10) {
-      d0.Activate = 0
+while true {
+   if(d0.Activate == 0){
+      d0.Activate = 1
    }
    yield
 }
+

@@ -40,6 +40,13 @@ export const App: FC<Props> = ({ t, ic10Specification, changelog }) => (
       className="guide-tab-input"
       type="radio"
       name="guide-language"
+      id="guide-tab-plugin-development"
+      aria-label={t("guidePluginDevelopmentTab")}
+    />
+    <input
+      className="guide-tab-input"
+      type="radio"
+      name="guide-language"
       id="guide-tab-icx"
       aria-label={t("guideIcxTab")}
     />
@@ -60,6 +67,13 @@ export const App: FC<Props> = ({ t, ic10Specification, changelog }) => (
     <div className="guide-tab-list" role="tablist" aria-label={t("guideTabsLabel")}>
       <label className="guide-tab" id="guide-tab-label-ic10" htmlFor="guide-tab-ic10">
         {t("guideIc10Tab")}
+      </label>
+      <label
+        className="guide-tab"
+        id="guide-tab-label-plugin-development"
+        htmlFor="guide-tab-plugin-development"
+      >
+        {t("guidePluginDevelopmentTab")}
       </label>
       <label className="guide-tab" id="guide-tab-label-icx" htmlFor="guide-tab-icx">
         {t("guideIcxTab")}
@@ -88,11 +102,18 @@ export const App: FC<Props> = ({ t, ic10Specification, changelog }) => (
       <Environment t={t} />
       <VisualEditor t={t} />
       <Debugging t={t} />
-      <PluginDevelopment t={t} />
       <Settings t={t} />
       <Commands t={t} />
       <Snippets t={t} />
       <Links t={t} />
+    </section>
+
+    <section
+      className="guide-panel guide-panel--plugin-development"
+      role="tabpanel"
+      aria-labelledby="guide-tab-label-plugin-development"
+    >
+      <PluginDevelopment t={t} />
     </section>
 
     <section className="guide-panel guide-panel--icx" role="tabpanel" aria-labelledby="guide-tab-label-icx">

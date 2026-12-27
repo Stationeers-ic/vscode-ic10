@@ -38,6 +38,7 @@
   "icxDebugDesc": "To debug an IcX program, open the <code>.icx</code> file and press <kbd>F5</kbd>. The extension compiles it before launching the IC10 debugger. Stepping, breakpoints, and stack frames stay mapped to IcX; hovering a variable shows its current register or memory value.",
   "guideTabsLabel": "Guide sections",
   "guideIc10Tab": "IC10 Guide",
+  "guidePluginDevelopmentTab": "Plugin Development",
   "guideIcxTab": "IcX Specification",
   "guideIc10SpecificationTab": "IC10 Specification",
   "guideChangelogTab": "Changelog",

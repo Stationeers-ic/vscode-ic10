@@ -26,7 +26,7 @@ describe("Guide language tabs", () => {
     const html = render(en);
     expect(html.indexOf('id="guide-tab-ic10"')).toBeLessThan(html.indexOf("<h1>"));
     expect(html).toContain('role="tablist"');
-    for (const tab of ["ic10", "icx", "ic10-specification", "changelog"]) {
+    for (const tab of ["ic10", "plugin-development", "icx", "ic10-specification", "changelog"]) {
       expect(html).toContain(`for="guide-tab-${tab}"`);
       expect(html).toContain(`guide-panel--${tab}`);
       expect(styles).toContain(`#guide-tab-${tab}:checked ~ .guide-panel--${tab}`);
@@ -86,6 +86,7 @@ describe("Guide language tabs", () => {
     const russian = render(ru);
 
     expect(english).toContain('id="plugin-development"');
+    expect(english).toContain('aria-labelledby="guide-tab-label-plugin-development"');
     expect(english).toContain("Plugin Development");
     expect(english).toContain("Minimal plugin file");
     expect(english).toContain("Safe device API");

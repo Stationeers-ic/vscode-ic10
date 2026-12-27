@@ -162,6 +162,7 @@ th { font-weight: 600; opacity: 0.8; }
 }
 .guide-tab-list {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 0 0 24px;
   border-bottom: 1px solid var(--border);
@@ -178,10 +179,12 @@ th { font-weight: 600; opacity: 0.8; }
 .guide-tab:hover { color: var(--accent-hover); }
 .guide-panel { display: none; }
 #guide-tab-ic10:checked ~ .guide-panel--ic10,
+#guide-tab-plugin-development:checked ~ .guide-panel--plugin-development,
 #guide-tab-icx:checked ~ .guide-panel--icx,
 #guide-tab-ic10-specification:checked ~ .guide-panel--ic10-specification,
 #guide-tab-changelog:checked ~ .guide-panel--changelog { display: block; }
 #guide-tab-ic10:checked ~ .guide-tab-list #guide-tab-label-ic10,
+#guide-tab-plugin-development:checked ~ .guide-tab-list #guide-tab-label-plugin-development,
 #guide-tab-icx:checked ~ .guide-tab-list #guide-tab-label-icx,
 #guide-tab-ic10-specification:checked ~ .guide-tab-list #guide-tab-label-ic10-specification,
 #guide-tab-changelog:checked ~ .guide-tab-list #guide-tab-label-changelog {
@@ -191,6 +194,7 @@ th { font-weight: 600; opacity: 0.8; }
   font-weight: 600;
 }
 #guide-tab-ic10:focus-visible ~ .guide-tab-list #guide-tab-label-ic10,
+#guide-tab-plugin-development:focus-visible ~ .guide-tab-list #guide-tab-label-plugin-development,
 #guide-tab-icx:focus-visible ~ .guide-tab-list #guide-tab-label-icx,
 #guide-tab-ic10-specification:focus-visible ~ .guide-tab-list #guide-tab-label-ic10-specification,
 #guide-tab-changelog:focus-visible ~ .guide-tab-list #guide-tab-label-changelog {

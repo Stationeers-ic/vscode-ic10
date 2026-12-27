@@ -9,6 +9,7 @@ import { autoOpenGuard } from "./auto-open";
 import { haveSameChipFiles, restoreChipFilePaths } from "./environment";
 import {
   createCustomRepository,
+  DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY,
   DEFAULT_PLUGIN_REPOSITORY,
   installCatalogPlugin,
   loadPluginCatalog,
@@ -16,6 +17,7 @@ import {
   type PluginCatalogEntry,
   type PluginRepository,
   PluginStoreError,
+  resolvePluginDownloadDirectory,
 } from "./plugin-store";
 
 /**
@@ -132,6 +134,9 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           case "getPluginStore":
             await this.sendPluginStore(document, webviewPanel);
             break;
+          case "openPluginSettings":
+            await vscode.commands.executeCommand("workbench.action.openSettings", "ic10.plugins");
+            break;
           case "installPlugin":
             await this.installPlugin(document, webviewPanel, message);
             break;
@@ -226,13 +231,27 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     }
   }
 
+  private pluginDownloadDirectory(document: vscode.TextDocument): string {
+    const configured = vscode.workspace
+      .getConfiguration("ic10", document.uri)
+      .get<string>("plugins.downloadDirectory", DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY);
+    return resolvePluginDownloadDirectory(configured, path.dirname(document.uri.fsPath));
+  }
+
   private async sendPluginFiles(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): Promise<void> {
     try {
-      const files = await getWorkspacePluginFiles(document.uri.fsPath);
-      webviewPanel.webview.postMessage({
-        type: "pluginFiles",
-        files: files.map((file) => relativeWorkspaceFilePath(document.uri.fsPath, file)),
-      });
+      const workspaceFiles = await getWorkspacePluginFiles(document.uri.fsPath);
+      const files = workspaceFiles.map((file) => relativeWorkspaceFilePath(document.uri.fsPath, file));
+      const knownFiles = new Set(workspaceFiles.map((file) => path.normalize(file)));
+      const downloadDirectory = this.pluginDownloadDirectory(document);
+      if (fs.existsSync(downloadDirectory)) {
+        for (const entry of fs.readdirSync(downloadDirectory, { withFileTypes: true })) {
+          if (!entry.isFile() || !entry.name.endsWith(".cjs")) continue;
+          const file = path.join(downloadDirectory, entry.name);
+          if (!knownFiles.has(path.normalize(file))) files.push(file);
+        }
+      }
+      webviewPanel.webview.postMessage({ type: "pluginFiles", files });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error("Failed to list device plugin files:", error);
@@ -292,12 +311,6 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     webviewPanel.webview.postMessage({ type: "pluginStore", repositories, catalogs, errors });
   }
 
-  private pluginRepositoryConfigurationTarget(document: vscode.TextDocument): vscode.ConfigurationTarget {
-    return vscode.workspace.getWorkspaceFolder(document.uri)
-      ? vscode.ConfigurationTarget.Workspace
-      : vscode.ConfigurationTarget.Global;
-  }
-
   private sendPluginStoreOperationError(webviewPanel: vscode.WebviewPanel, message: any, error: unknown): void {
     webviewPanel.webview.postMessage({
       type: "pluginStoreResponse",
@@ -335,7 +348,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const file = await installCatalogPlugin(
         repository,
         plugin,
-        path.dirname(document.uri.fsPath),
+        this.pluginDownloadDirectory(document),
         message.overwrite === true,
       );
       webviewPanel.webview.postMessage({
@@ -371,7 +384,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       custom.push({ name: repository.name, url: repository.url });
       await vscode.workspace
         .getConfiguration("ic10", document.uri)
-        .update("plugins.repositories", custom, this.pluginRepositoryConfigurationTarget(document));
+        .update("plugins.repositories", custom, vscode.ConfigurationTarget.Global);
       webviewPanel.webview.postMessage({
         type: "pluginStoreResponse",
         requestId: message.requestId,
@@ -397,7 +410,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
         .map((candidate) => ({ name: candidate.name, url: candidate.url }));
       await vscode.workspace
         .getConfiguration("ic10", document.uri)
-        .update("plugins.repositories", custom, this.pluginRepositoryConfigurationTarget(document));
+        .update("plugins.repositories", custom, vscode.ConfigurationTarget.Global);
       webviewPanel.webview.postMessage({
         type: "pluginStoreResponse",
         requestId: message.requestId,

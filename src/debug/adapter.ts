@@ -42,6 +42,7 @@ const SCOPE_STACK = 6;
 export class IC10DebugAdapter extends DebugSession {
   public static workspaceChipFilesProvider: ((resourcePath: string) => Promise<string[]>) | undefined;
   public static workspaceTrustedProvider: (() => boolean) | undefined;
+  public static pluginDownloadDirectoryProvider: ((environmentDirectory: string) => string) | undefined;
 
   private session: IC10DebugSession;
   private activeThreadId: number = 0;
@@ -65,6 +66,9 @@ export class IC10DebugAdapter extends DebugSession {
     super();
     this.session = new IC10DebugSession({
       workspaceTrusted: () => IC10DebugAdapter.workspaceTrustedProvider?.() ?? false,
+      sharedPluginDirectory: (environmentDirectory) =>
+        IC10DebugAdapter.pluginDownloadDirectoryProvider?.(environmentDirectory) ??
+        path.resolve(environmentDirectory, "plugins"),
     });
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);

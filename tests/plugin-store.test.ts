@@ -9,6 +9,7 @@ import {
   loadPluginCatalog,
   parsePluginCatalog,
   pluginFileUrl,
+  resolvePluginDownloadDirectory,
   type PluginCatalogEntry,
 } from "../src/editor/plugin-store";
 
@@ -65,6 +66,19 @@ function fetchWith(body: unknown, status = 200): typeof fetch {
 }
 
 describe("Device plugin store", () => {
+  test("resolves shared, home, and environment-relative download directories", () => {
+    expect(resolvePluginDownloadDirectory("~/.ic10/plugins", "/project", "/home/user")).toBe(
+      path.resolve("/home/user", ".ic10", "plugins"),
+    );
+    expect(resolvePluginDownloadDirectory("", "/project", "/home/user")).toBe(
+      path.resolve("/home/user", ".ic10", "plugins"),
+    );
+    expect(resolvePluginDownloadDirectory("plugins", "/project", "/home/user")).toBe(path.resolve("/project/plugins"));
+    expect(resolvePluginDownloadDirectory("/shared/plugins", "/project", "/home/user")).toBe(
+      path.resolve("/shared/plugins"),
+    );
+  });
+
   test("loads and validates a catalog", async () => {
     const result = await loadPluginCatalog(repository, fetchWith(catalog()));
 
@@ -98,15 +112,16 @@ describe("Device plugin store", () => {
     directories.push(directory);
     const plugin = entry();
 
-    const file = await installCatalogPlugin(repository, plugin, directory, false, fetchWith(source()));
-    expect(file).toBe("plugins/test-behavior.cjs");
-    expect(fs.readFileSync(path.join(directory, file), "utf8")).toBe(source());
+    const downloadDirectory = path.join(directory, "shared");
+    const file = await installCatalogPlugin(repository, plugin, downloadDirectory, false, fetchWith(source()));
+    expect(file).toBe(path.join(downloadDirectory, "test-behavior.cjs"));
+    expect(fs.readFileSync(file, "utf8")).toBe(source());
 
     await expect(
-      installCatalogPlugin(repository, plugin, directory, false, fetchWith(source())),
+      installCatalogPlugin(repository, plugin, downloadDirectory, false, fetchWith(source())),
     ).rejects.toMatchObject({ requiresOverwrite: true });
     await expect(
-      installCatalogPlugin(repository, plugin, directory, true, fetchWith(source())),
+      installCatalogPlugin(repository, plugin, downloadDirectory, true, fetchWith(source())),
     ).resolves.toBe(file);
   });
 
@@ -118,7 +133,7 @@ describe("Device plugin store", () => {
     await expect(
       installCatalogPlugin(repository, plugin, directory, false, fetchWith(source())),
     ).rejects.toThrow("SHA-256");
-    expect(fs.existsSync(path.join(directory, "plugins", "test-behavior.cjs"))).toBe(false);
+    expect(fs.existsSync(path.join(directory, "test-behavior.cjs"))).toBe(false);
   });
 
   test("rejects external imports from downloaded plugins", async () => {

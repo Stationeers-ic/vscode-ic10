@@ -123,6 +123,11 @@
             }
           }
         },
+        "ic10.plugins.downloadDirectory": {
+          "type": "string",
+          "default": "~/.ic10/plugins",
+          "description": "%configuration.plugins.downloadDirectory%"
+        },
         "icx.compileOnSave": {
           "type": "boolean",
           "default": true,

@@ -28,7 +28,8 @@ const messages = {
     chipNotFound: "Chip file not found for chip {id}: {file}",
     checkChipPath: 'Check the "file" path in {file}. Paths are relative to the environment file.',
     pluginWorkspaceTrust: "Device plugins require a trusted workspace.",
-    pluginInvalidPath: "Device {id} plugin path must be a relative .cjs file inside the environment directory: {file}",
+    pluginInvalidPath:
+      "Device {id} plugin must be a project-relative .cjs path or an absolute path inside the shared download directory: {file}",
     pluginNotFound: "Device {id} plugin not found: {file}",
     pluginInvalidExport: "Device {id} plugin must export a factory function: {file}",
     pluginInvalidInstance: "Device {id} plugin factory must return an object with a tick function: {file}",
@@ -86,7 +87,7 @@ const messages = {
     checkChipPath: 'Проверьте путь "file" в {file}. Пути задаются относительно файла окружения.',
     pluginWorkspaceTrust: "Для запуска плагинов устройств необходимо доверенное окружение VS Code.",
     pluginInvalidPath:
-      "Плагин устройства {id} должен быть относительным путём к .cjs внутри каталога окружения: {file}",
+      "Плагин устройства {id} должен быть относительным путём к .cjs в проекте или абсолютным путём внутри общей папки загрузок: {file}",
     pluginNotFound: "Плагин устройства {id} не найден: {file}",
     pluginInvalidExport: "Плагин устройства {id} должен экспортировать функцию-фабрику: {file}",
     pluginInvalidInstance: "Фабрика плагина устройства {id} должна возвращать объект с функцией tick: {file}",

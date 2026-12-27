@@ -240,6 +240,32 @@ describe("IC10 device plugins", () => {
     expect(deviceData(result.env!, 2)?.slots).toEqual([{ index: 0, item: "ItemSteelIngot", amount: 3 }]);
   });
 
+  test("loads absolute plugin paths only from the configured shared directory", async () => {
+    const fixture = makeFixture();
+    writePlugin(
+      fixture.directory,
+      "behavior.cjs",
+      `module.exports = () => ({
+        tick({ device }) { device.props.forceWrite("Activate", 5); },
+      });`,
+    );
+    const sharedDirectory = path.join(fixture.directory, "plugins");
+    const absolutePath = path.join(sharedDirectory, "behavior.cjs");
+    const environment = JSON.parse(fs.readFileSync(fixture.environment, "utf8"));
+    environment.devices.find((device: any) => device.id === 2).plugins = [absolutePath];
+    fs.writeFileSync(fixture.environment, JSON.stringify(environment));
+
+    const allowed = await startSession(fixture, { sharedPluginDirectory: () => sharedDirectory });
+    expect(allowed.result.errors).toEqual([]);
+    expect(property(allowed.result.env!, 2, "Activate")).toBe(5);
+
+    const rejected = await startSession(fixture, {
+      sharedPluginDirectory: () => path.join(fixture.directory, "another-directory"),
+    });
+    expect(rejected.result.env).toBeNull();
+    expect(rejected.result.errors[0]).toContain("shared download directory");
+  });
+
   test("rejects untrusted workspaces and invalid plugin paths", async () => {
     const untrustedFixture = makeFixture();
     writePlugin(untrustedFixture.directory, "behavior.cjs", "module.exports = () => ({ tick() {} });");
@@ -249,7 +275,7 @@ describe("IC10 device plugins", () => {
     const pathFixture = makeFixture({ plugins: ["../outside.cjs"] });
     const invalidPath = await startSession(pathFixture);
     expect(invalidPath.result.env).toBeNull();
-    expect(invalidPath.result.errors[0]).toContain("relative .cjs file inside the environment directory");
+    expect(invalidPath.result.errors[0]).toContain("project-relative .cjs path");
   });
 
   test("reports missing files and invalid exports with device context", async () => {

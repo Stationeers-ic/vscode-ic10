@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
+import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
@@ -11,6 +12,7 @@ import { t } from "../i18n";
 export interface DevicePluginHostOptions {
   workspaceTrusted?: () => boolean;
   clock?: () => number;
+  sharedPluginDirectory?: (environmentDirectory: string) => string;
 }
 
 interface LoadedDevicePlugin {
@@ -28,6 +30,7 @@ function message(error: unknown): string {
 export class DevicePluginHost {
   private readonly workspaceTrusted: () => boolean;
   private readonly clock: () => number;
+  private readonly sharedPluginDirectory: (environmentDirectory: string) => string;
   private bindings: LoadedDevicePlugin[] = [];
   private previousNow: number | undefined;
   private tickIndex = 0;
@@ -37,6 +40,8 @@ export class DevicePluginHost {
   constructor(options: DevicePluginHostOptions = {}) {
     this.workspaceTrusted = options.workspaceTrusted ?? (() => false);
     this.clock = options.clock ?? (() => performance.now());
+    this.sharedPluginDirectory =
+      options.sharedPluginDirectory ?? (() => path.resolve(os.homedir(), ".ic10", "plugins"));
   }
 
   async load(devices: Iterable<Device>, environmentDirectory: string): Promise<void> {
@@ -159,18 +164,24 @@ export class DevicePluginHost {
 
   private resolvePluginPath(deviceId: number, source: string, environmentDirectory: string): string {
     const normalizedSource = source.replaceAll("\\", "/");
+    if (source.trim() === "" || path.extname(source).toLowerCase() !== ".cjs") {
+      throw new DevicePluginError(t("pluginInvalidPath", { id: deviceId, file: source }));
+    }
+
+    if (path.isAbsolute(normalizedSource) || path.win32.isAbsolute(normalizedSource)) {
+      const sharedRoot = path.resolve(this.sharedPluginDirectory(environmentDirectory));
+      const absolutePath = path.resolve(normalizedSource);
+      const relative = path.relative(sharedRoot, absolutePath);
+      if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+        throw new DevicePluginError(t("pluginInvalidPath", { id: deviceId, file: source }));
+      }
+      return absolutePath;
+    }
+
     const root = path.resolve(environmentDirectory);
     const absolutePath = path.resolve(root, normalizedSource);
     const relative = path.relative(root, absolutePath);
-    if (
-      source.trim() === "" ||
-      path.extname(source).toLowerCase() !== ".cjs" ||
-      path.isAbsolute(normalizedSource) ||
-      path.win32.isAbsolute(normalizedSource) ||
-      relative === ".." ||
-      relative.startsWith(`..${path.sep}`) ||
-      path.isAbsolute(relative)
-    ) {
+    if (relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
       throw new DevicePluginError(t("pluginInvalidPath", { id: deviceId, file: source }));
     }
     return absolutePath;

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 import { DevicesByPrefabName } from "@stationeers-ic/ic10";
@@ -10,6 +11,19 @@ export const DEFAULT_PLUGIN_REPOSITORY: PluginRepository = {
   url: "https://raw.githubusercontent.com/Stationeers-ic/ic10-device-plugins/main/catalog.json",
   custom: false,
 };
+
+export const DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY = "~/.ic10/plugins";
+
+export function resolvePluginDownloadDirectory(
+  configured: string,
+  environmentDirectory: string,
+  homeDirectory = os.homedir(),
+): string {
+  const value = configured.trim() || DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY;
+  if (value === "~") return path.resolve(homeDirectory);
+  if (value.startsWith("~/") || value.startsWith("~\\")) return path.resolve(homeDirectory, value.slice(2));
+  return path.isAbsolute(value) ? path.normalize(value) : path.resolve(environmentDirectory, value);
+}
 
 export interface PluginRepository {
   id: string;
@@ -200,7 +214,7 @@ export async function loadPluginCatalog(
 export async function installCatalogPlugin(
   repository: PluginRepository,
   entry: PluginCatalogEntry,
-  environmentDirectory: string,
+  downloadDirectory: string,
   overwrite = false,
   fetchImplementation: typeof fetch = fetch,
 ): Promise<string> {
@@ -231,10 +245,10 @@ export async function installCatalogPlugin(
     `${entry.id}: external imports are not allowed`,
   );
 
-  const pluginsDirectory = path.join(environmentDirectory, "plugins");
+  const pluginsDirectory = path.resolve(downloadDirectory);
   const target = path.join(pluginsDirectory, `${entry.id}.cjs`);
   if (fs.existsSync(target) && !overwrite) {
-    throw new PluginStoreError(`${entry.id}: plugins/${entry.id}.cjs already exists`, true);
+    throw new PluginStoreError(`${entry.id}: ${target} already exists`, true);
   }
   fs.mkdirSync(pluginsDirectory, { recursive: true });
   const temporary = path.join(pluginsDirectory, `.${entry.id}.${randomUUID()}.tmp`);
@@ -244,5 +258,5 @@ export async function installCatalogPlugin(
   } finally {
     fs.rmSync(temporary, { force: true });
   }
-  return `plugins/${entry.id}.cjs`;
+  return target;
 }

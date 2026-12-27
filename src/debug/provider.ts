@@ -5,6 +5,7 @@ import type { CancellationToken, DebugConfiguration, DebugConfigurationProvider 
 import * as vscode from "vscode";
 
 import { IC10CustomEditorProvider } from "../editor/ic10-editor";
+import { DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY, resolvePluginDownloadDirectory } from "../editor/plugin-store";
 import { t } from "../i18n";
 import { compileIcxDocument, type IcxCompiledOutput, type IcxDocumentCompilation } from "../icx/compiler";
 import { findEnvForChip } from "../lsp/helpers";
@@ -208,6 +209,12 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
 export function activateDebug(context: vscode.ExtensionContext, warningsChannel: vscode.OutputChannel): void {
   IC10DebugAdapter.workspaceChipFilesProvider = getWorkspaceChipFiles;
   IC10DebugAdapter.workspaceTrustedProvider = () => vscode.workspace.isTrusted;
+  IC10DebugAdapter.pluginDownloadDirectoryProvider = (environmentDirectory) => {
+    const configured = vscode.workspace
+      .getConfiguration("ic10", vscode.Uri.file(environmentDirectory))
+      .get<string>("plugins.downloadDirectory", DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY);
+    return resolvePluginDownloadDirectory(configured, environmentDirectory);
+  };
   reportObsoleteLaunchJson(warningsChannel, undefined, true);
   context.subscriptions.push(
     vscode.debug.registerDebugConfigurationProvider(

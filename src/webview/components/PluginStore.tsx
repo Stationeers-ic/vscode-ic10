@@ -206,6 +206,13 @@ export function PluginStore({ deviceId }: PluginStoreProps) {
         >
           Refresh
         </button>
+        <button
+          type="button"
+          onClick={() => getVsCodeApi().postMessage({ type: "openPluginSettings" })}
+          className="btn-add btn-add--secondary"
+        >
+          Plugin settings
+        </button>
       </div>
 
       {showRepositories && (

@@ -5,6 +5,7 @@
 ### Added
 
 - Plugin Store in the visual environment editor with official and custom HTTPS repositories, search, device recommendations, SHA-256-verified downloads, explicit updates, and one-click device attachment
+- VS Code User settings for plugin repositories and a shared download directory (`ic10.plugins.downloadDirectory`, default `~/.ic10/plugins`), including cross-project absolute plugin references
 - Edit initial values for network channels `Channel0`–`Channel7` in the visual environment editor, persisted through `networks[].props`
 - Per-device project `.cjs` behavior plugins with asynchronous debugger ticks, independent factory state, slot/item helpers, Workspace Trust enforcement, and lifecycle cleanup
 - Ordered Plugins tab in the visual environment editor, JSON schema support, localized guide documentation, and an Activate timeout sample workspace

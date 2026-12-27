@@ -9,6 +9,7 @@ import type { IcxConsoleEvent, SourceMapEntry } from "@stationeers-ic/icx";
 import { t } from "../i18n";
 import type { IcxDebugVariable, IcxDebugVariableValue } from "../icx/output";
 import { ensureI18nInitialized } from "../lsp/helpers";
+import { DevicePluginHost, type DevicePluginHostOptions } from "./device-plugins";
 import { evaluateIcxConsoleEvent, type IcxConsoleOutput } from "./icx-console";
 import { getNetworksForChip } from "./network";
 
@@ -38,6 +39,8 @@ export interface SourceLocation {
   column: number;
 }
 
+export type IC10DebugSessionOptions = DevicePluginHostOptions;
+
 function formatSourceError(filePath: string, error: Ic10Error): string {
   const line = error.line === undefined ? "?" : error.line + 1;
   const column = error.start === undefined ? "?" : error.start + 1;
@@ -58,12 +61,17 @@ export class IC10DebugSession {
   private consoleEndEmitted = new Set<number>();
   private consoleListener?: (output: IcxConsoleOutput) => void;
   private lastEnv: EnvSchema | null = null;
+  private readonly pluginHost: DevicePluginHost;
 
   // Chip metadata tracking
   private chipFiles = new Map<number, string>(); // chipId → source file path
   private mainChipId: number = 0;
   private chipPrefabs = new Map<number, string>(); // chipId → PrefabName
   private chipConfigs: any[] = [];
+
+  constructor(options: IC10DebugSessionOptions = {}) {
+    this.pluginHost = new DevicePluginHost(options);
+  }
 
   // Start debug session
   async start(
@@ -73,6 +81,7 @@ export class IC10DebugSession {
     icxSource?: IcxDebugSource,
     locale = "en",
   ): Promise<{ errors: string[]; env: EnvSchema | null }> {
+    await this.pluginHost.dispose();
     this.finished = false;
     this.seenErrorIds.clear();
     this.consoleEndEmitted.clear();
@@ -210,6 +219,15 @@ export class IC10DebugSession {
 
     this.applyBreakpoints();
 
+    try {
+      await this.pluginHost.load(this.builder.Devices.values(), envDir);
+      await this.pluginHost.tick();
+    } catch (error) {
+      this.finished = true;
+      await this.pluginHost.dispose().catch(() => {});
+      return { errors: [error instanceof Error ? error.message : String(error)], env: null };
+    }
+
     // Get initial environment
     this.lastEnv = this.builder.toData(true);
 
@@ -312,10 +330,7 @@ export class IC10DebugSession {
         if (hasMore) anyHasMore = true;
       }
 
-      if (!anyHasMore) {
-        this.finished = true;
-        return null;
-      }
+      await this.pluginHost.tick();
 
       // Collect errors from all runners
       const errors = this.collectAllErrors();
@@ -323,12 +338,18 @@ export class IC10DebugSession {
       // Update environment
       this.lastEnv = this.builder?.toData(true) ?? null;
 
+      if (!anyHasMore) {
+        await this.dispose();
+        return null;
+      }
+
       // Get current line (main chip)
       const line = this.getCurrentLine();
 
       return { line, env: this.lastEnv ?? ({} as EnvSchema), errors };
     } catch (e: any) {
       this.finished = true;
+      await this.pluginHost.dispose().catch(() => {});
       console.error("[SESSION] step error:", e.message);
       throw e;
     }
@@ -863,6 +884,11 @@ export class IC10DebugSession {
     if (!Number.isNaN(parsed)) return parsed;
 
     return 0;
+  }
+
+  async dispose(): Promise<void> {
+    this.finished = true;
+    await this.pluginHost.dispose();
   }
 
   isFinished(): boolean {

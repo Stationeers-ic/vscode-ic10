@@ -41,8 +41,9 @@ const SCOPE_STACK = 6;
 
 export class IC10DebugAdapter extends DebugSession {
   public static workspaceChipFilesProvider: ((resourcePath: string) => Promise<string[]>) | undefined;
+  public static workspaceTrustedProvider: (() => boolean) | undefined;
 
-  private session: IC10DebugSession = new IC10DebugSession();
+  private session: IC10DebugSession;
   private activeThreadId: number = 0;
   private programPath = "";
   private variableObjects = new Map<number, Record<string, any>>();
@@ -62,6 +63,9 @@ export class IC10DebugAdapter extends DebugSession {
 
   constructor() {
     super();
+    this.session = new IC10DebugSession({
+      workspaceTrusted: () => IC10DebugAdapter.workspaceTrustedProvider?.() ?? false,
+    });
     this.setDebuggerLinesStartAt1(true);
     this.setDebuggerColumnsStartAt1(true);
     this.session.onConsoleOutput((output) => this.sendConsoleOutput(output));
@@ -220,14 +224,20 @@ export class IC10DebugAdapter extends DebugSession {
     this.sendResponse(response);
   }
 
-  protected disconnectRequest(
+  protected async disconnectRequest(
     response: DebugProtocol.DisconnectResponse,
     _args?: DebugProtocol.DisconnectArguments,
-  ): void {
+  ): Promise<void> {
     this.disposed = true;
     this.pauseRequested = true;
     this.executionVersion++;
     this.continuing = false;
+    try {
+      await this.session.dispose();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.sendEvent(new OutputEvent(`${t("debugExecutionFailed", { message })}\n`, "stderr"));
+    }
     this.sendEvent(new TerminatedEvent());
     this.sendResponse(response);
   }

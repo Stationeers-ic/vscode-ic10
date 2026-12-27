@@ -48,6 +48,7 @@ interface EditorState {
   // Chip file paths из .ic.json (chipId → filePath)
   fileNames: Map<number, string>;
   chipSourceFiles: string[];
+  pluginSourceFiles: string[];
 
   // UI state
   error: string | null;
@@ -73,8 +74,10 @@ interface EditorState {
   assignChipFile: (housingId: number, filePath: string) => void;
   renameChipFile: (chipId: number, fileName: string) => void;
   setChipSourceFiles: (files: string[]) => void;
+  setPluginSourceFiles: (files: string[]) => void;
   setDeviceProperty: (deviceId: number, property: string, value: number) => void;
   setSlotItem: (deviceId: number, slotIndex: number, item: string | null, amount?: number) => void;
+  setDevicePlugins: (deviceId: number, plugins: string[]) => void;
 
   // Actions - Devices
   addDevice: (catalogItem: { PrefabName: string; Title?: string; connections: string[] }) => void;
@@ -125,6 +128,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   lastAddedDeviceId: null,
   fileNames: new Map(),
   chipSourceFiles: [],
+  pluginSourceFiles: [],
   error: null,
   activeTab: "devices",
   sidePanelOpen: true,
@@ -318,6 +322,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }),
 
   setChipSourceFiles: (files) => set({ chipSourceFiles: files }),
+  setPluginSourceFiles: (files) => set({ pluginSourceFiles: files }),
 
   setDeviceProperty: (deviceId, property, value) =>
     set((state) => {
@@ -349,6 +354,20 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         return { builder: newBuilder, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1, error: null };
       } catch (error) {
         return { error: `Could not update slot: ${error instanceof Error ? error.message : String(error)}` };
+      }
+    }),
+
+  setDevicePlugins: (deviceId, plugins) =>
+    set((state) => {
+      try {
+        const data = state.builder.toData();
+        const device = data.devices.find((entry) => entry.id === deviceId);
+        if (!device) return { error: "Device not found" };
+        device.plugins = plugins.length > 0 ? [...plugins] : undefined;
+        const newBuilder = Builer.from(JSON.stringify(data));
+        return { builder: newBuilder, version: state.version + 1, dirtyRevision: state.dirtyRevision + 1, error: null };
+      } catch (error) {
+        return { error: `Could not update plugins: ${error instanceof Error ? error.message : String(error)}` };
       }
     }),
 

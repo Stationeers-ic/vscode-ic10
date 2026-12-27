@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "chips": [
+    {
+      "id": 1,
+      "file": "main.ic10"
+    }
+  ],
+  "devices": [
+    {
+      "id": 1,
+      "PrefabName": "StructureCircuitHousingCompact",
+      "chip": 1,
+      "ports": [
+        {
+          "port": "default",
+          "network": "base"
+        }
+      ],
+      "pins": [
+        {
+          "pin": "d0",
+          "device": 2
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureFurnace",
+      "ports": [
+        {
+          "port": "default",
+          "network": "base"
+        }
+      ],
+      "plugins": ["plugins/activate-timeout.cjs"]
+    }
+  ],
+  "networks": [
+    {
+      "id": "base",
+      "type": "data"
+    }
+  ]
+}

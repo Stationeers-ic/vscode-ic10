@@ -3345,6 +3345,13 @@
                   "additionalProperties": false
                 }
               },
+              "plugins": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
               "PrefabName": {
                 "anyOf": [
                   {
@@ -7715,6 +7722,13 @@
                   },
                   "required": ["name", "amount"],
                   "additionalProperties": false
+                }
+              },
+              "plugins": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
                 }
               },
               "PrefabName": {

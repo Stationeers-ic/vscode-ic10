@@ -207,6 +207,7 @@ export class IC10DebugProvider implements DebugConfigurationProvider {
 
 export function activateDebug(context: vscode.ExtensionContext, warningsChannel: vscode.OutputChannel): void {
   IC10DebugAdapter.workspaceChipFilesProvider = getWorkspaceChipFiles;
+  IC10DebugAdapter.workspaceTrustedProvider = () => vscode.workspace.isTrusted;
   reportObsoleteLaunchJson(warningsChannel, undefined, true);
   context.subscriptions.push(
     vscode.debug.registerDebugConfigurationProvider(

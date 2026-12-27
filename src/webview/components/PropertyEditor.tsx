@@ -6,6 +6,7 @@ import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
 import { ChipAssignmentSelect } from "./ChipAssignmentSelect";
 import { PinsTab } from "./PinsTab";
+import { PluginsTab } from "./PluginsTab";
 import { PortsTab } from "./PortsTab";
 import { PropsTab } from "./PropsTab";
 import { SlotsTab } from "./SlotsTab";
@@ -14,6 +15,8 @@ import "./PropertyEditor.css";
 interface PropertyEditorProps {
   deviceId: number;
 }
+
+type PropertyEditorTab = "ports" | "props" | "slots" | "plugins" | "pins";
 
 export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const builder = useEditorStore((st) => st.builder);
@@ -29,7 +32,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
     return getDevice(device.rawData.PrefabName);
   }, [device?.rawData.PrefabName, getDevice, device]);
 
-  const [activeTab, setActiveTab] = useState<"ports" | "props" | "slots" | "pins">("ports");
+  const [activeTab, setActiveTab] = useState<PropertyEditorTab>("ports");
 
   const isHousing = device instanceof Housing;
   const housing = isHousing ? device : null;
@@ -78,6 +81,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
     { id: "ports", label: `Ports (${fixedPorts.length})` },
     { id: "props", label: "Props" },
     { id: "slots", label: "Slots" },
+    { id: "plugins", label: `Plugins (${device.plugins.length})` },
     ...(isHousing && housing.pin_count > 0 ? [{ id: "pins", label: `Pins (${housing.pin_count})` }] : []),
   ];
 
@@ -140,7 +144,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as "ports" | "props" | "slots" | "pins")}
+            onClick={() => setActiveTab(tab.id as PropertyEditorTab)}
             className={`property-editor__tab${activeTab === tab.id ? " property-editor__tab--active" : ""}`}
           >
             {tab.label}
@@ -154,6 +158,7 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         )}
         {activeTab === "props" && <PropsTab device={device} rawData={rawData} currentProps={currentProps} />}
         {activeTab === "slots" && <SlotsTab device={device} rawData={rawData} currentSlots={currentSlots} />}
+        {activeTab === "plugins" && <PluginsTab device={device} />}
         {activeTab === "pins" && housing && <PinsTab housing={housing} builder={builder} />}
       </div>
 

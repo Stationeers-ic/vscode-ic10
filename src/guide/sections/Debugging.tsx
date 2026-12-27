@@ -11,6 +11,7 @@ export const Debugging: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon"> ️</span>
       {t("debugTitle")}
+      <GuideBadge kind="new" until={badgeExpirations.debugging.new} t={t} />
       <GuideBadge kind="updated" until={badgeExpirations.debugging.updated} t={t} />
     </h2>
     <div className="card">
@@ -33,6 +34,30 @@ export const Debugging: FC<Props> = ({ t }) => (
       <h3>{t("debugLaunchJsonTitle")}</h3>
       <p>
         <Html html={t("debugLaunchJsonDesc")} />
+      </p>
+    </div>
+    <div className="card">
+      <h3>{t("debugPluginsTitle")}</h3>
+      <p>
+        <Html html={t("debugPluginsDesc")} />
+      </p>
+      <pre>
+        <code>{t("debugPluginsJson")}</code>
+      </pre>
+      <p>
+        <Html html={t("debugPluginsContract")} />
+      </p>
+      <pre>
+        <code>{t("debugPluginsCode")}</code>
+      </pre>
+      <p>
+        <Html html={t("debugPluginsTiming")} />
+      </p>
+      <p>
+        <Html html={t("debugPluginsSlots")} />
+      </p>
+      <p>
+        <Html html={t("debugPluginsTrust")} />
       </p>
     </div>
     <h3>{t("debugFeatures")}</h3>

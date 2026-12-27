@@ -158,3 +158,39 @@
   padding: 10px;
   border-bottom: 1px solid var(--vscode-panel-border);
 }
+
+.plugin-card__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plugin-card__row .text-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.plugin-card__index {
+  min-width: 16px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+  text-align: center;
+}
+
+.plugin-card__row button:disabled,
+.plugin-add button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.plugin-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.plugin-add .text-input {
+  flex: 1;
+  min-width: 0;
+}

@@ -4,7 +4,7 @@ import * as path from "node:path";
 import { Builer } from "@stationeers-ic/ic10";
 import * as vscode from "vscode";
 
-import { getWorkspaceChipFiles, relativeChipFilePath } from "../debug/workspace-files";
+import { getWorkspaceChipFiles, getWorkspacePluginFiles, relativeWorkspaceFilePath } from "../debug/workspace-files";
 import { autoOpenGuard } from "./auto-open";
 import { haveSameChipFiles, restoreChipFilePaths } from "./environment";
 
@@ -116,6 +116,9 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           case "getChipFiles":
             await this.sendChipFiles(document, webviewPanel);
             break;
+          case "getPluginFiles":
+            await this.sendPluginFiles(document, webviewPanel);
+            break;
           case "save":
             await this.saveEnvironment(document, message.json, webviewPanel);
             break;
@@ -128,6 +131,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     // Send initial environment and workspace source files to the webview
     await this.sendEnvironment(document, webviewPanel);
     await this.sendChipFiles(document, webviewPanel);
+    await this.sendPluginFiles(document, webviewPanel);
 
     // Clean up when panel is disposed
     webviewPanel.onDidDispose(() => {
@@ -192,11 +196,25 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const files = await getWorkspaceChipFiles(document.uri.fsPath);
       webviewPanel.webview.postMessage({
         type: "chipFiles",
-        files: files.map((file) => relativeChipFilePath(document.uri.fsPath, file)),
+        files: files.map((file) => relativeWorkspaceFilePath(document.uri.fsPath, file)),
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       vscode.window.showErrorMessage(`Failed to list IC10 workspace files: ${message}`);
+    }
+  }
+
+  private async sendPluginFiles(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): Promise<void> {
+    try {
+      const files = await getWorkspacePluginFiles(document.uri.fsPath);
+      webviewPanel.webview.postMessage({
+        type: "pluginFiles",
+        files: files.map((file) => relativeWorkspaceFilePath(document.uri.fsPath, file)),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("Failed to list device plugin files:", error);
+      vscode.window.showErrorMessage(`Failed to list device plugin files: ${message}`);
     }
   }
 

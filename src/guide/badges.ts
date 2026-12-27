@@ -5,7 +5,7 @@ export const badgeExpirations = {
   changelog: { new: "2027-03-20" },
   autocompletion: { new: "2027-03-19", updated: "2027-01-23" },
   hover: { updated: "2027-01-13" },
-  debugging: { updated: "2027-01-20" },
+  debugging: { new: "2027-03-27", updated: "2027-01-20" },
   snippets: { updated: "2027-01-23" },
   features: { updated: "2027-01-16" },
   settings: { updated: "2027-01-16" },

@@ -24,6 +24,7 @@ function makeSession(overrides: Record<string, any> = {}) {
     getMainChipId: () => 1,
     getIcxVariableValue: () => undefined,
     continue: mock(async () => ({ line: 1, stopped: true, env: {}, errors: [] })),
+    dispose: mock(async () => {}),
     isFinished: () => false,
     ...overrides,
   };
@@ -80,6 +81,10 @@ class TestAdapter extends IC10DebugAdapter {
 
   pause(): void {
     this.pauseRequest(makeResponse("pause"), {});
+  }
+
+  disconnect(): Promise<void> {
+    return this.disconnectRequest(makeResponse("disconnect"), {});
   }
 
   async variables(variablesReference: number): Promise<any> {
@@ -453,5 +458,16 @@ describe("IC10DebugAdapter variables and hovers", () => {
       type: "number",
       variablesReference: 0,
     });
+  });
+
+  test("disposes device plugins during disconnect", async () => {
+    const session = makeSession();
+    const adapter = new TestAdapter(session);
+
+    await adapter.disconnect();
+
+    expect(session.dispose).toHaveBeenCalledTimes(1);
+    expect(adapter.events.some((event) => event.event === "terminated")).toBe(true);
+    expect(adapter.responses.at(-1)).toMatchObject({ command: "disconnect", success: true });
   });
 });

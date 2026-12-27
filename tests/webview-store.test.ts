@@ -365,3 +365,37 @@ describe("Webview network deletion with housing pins", () => {
     expect(state.builder.Devices.has(3)).toBe(true);
   });
 });
+
+
+describe("Webview device plugins", () => {
+  test("adds, reorders and removes bindings without losing them on rebuild", () => {
+    loadEnvironment();
+    const dirtyRevision = useEditorStore.getState().dirtyRevision;
+
+    useEditorStore.getState().setDevicePlugins(2, ["plugins/furnace.cjs", "plugins/telemetry.cjs"]);
+    expect(useEditorStore.getState().dirtyRevision).toBeGreaterThan(dirtyRevision);
+
+    useEditorStore.getState().assignChip(1, null);
+    expect(useEditorStore.getState().builder.Devices.get(2)?.plugins).toEqual([
+      "plugins/furnace.cjs",
+      "plugins/telemetry.cjs",
+    ]);
+
+    useEditorStore.getState().setDevicePlugins(2, ["plugins/telemetry.cjs", "plugins/furnace.cjs"]);
+    const saved = JSON.parse(useEditorStore.getState().getBuilderJson());
+    expect(saved.devices.find((device: any) => device.id === 2).plugins).toEqual([
+      "plugins/telemetry.cjs",
+      "plugins/furnace.cjs",
+    ]);
+
+    useEditorStore.getState().setBuilderFromJson(JSON.stringify(saved));
+    expect(useEditorStore.getState().builder.Devices.get(2)?.plugins).toEqual([
+      "plugins/telemetry.cjs",
+      "plugins/furnace.cjs",
+    ]);
+
+    useEditorStore.getState().setDevicePlugins(2, []);
+    const removed = JSON.parse(useEditorStore.getState().getBuilderJson());
+    expect(removed.devices.find((device: any) => device.id === 2)).not.toHaveProperty("plugins");
+  });
+});

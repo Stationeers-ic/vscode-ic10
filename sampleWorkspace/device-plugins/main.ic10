@@ -1,0 +1,5 @@
+l r14 d0 Activate
+bne r14 0 3
+s d0 Activate 1
+yield
+j 0

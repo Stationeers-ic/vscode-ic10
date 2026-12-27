@@ -12,6 +12,7 @@ import "./App.css";
 export function App() {
   const setBuilderFromJson = useEditorStore((s) => s.setBuilderFromJson);
   const setChipSourceFiles = useEditorStore((s) => s.setChipSourceFiles);
+  const setPluginSourceFiles = useEditorStore((s) => s.setPluginSourceFiles);
   const getBuilderJson = useEditorStore((s) => s.getBuilderJson);
   const setNodePositions = useEditorStore((s) => s.setNodePositions);
   const sidePanelOpen = useEditorStore((s) => s.sidePanelOpen);
@@ -30,6 +31,8 @@ export function App() {
         setBuilderFromJson(JSON.stringify(message.environment));
       } else if (message.type === "chipFiles") {
         setChipSourceFiles(message.files);
+      } else if (message.type === "pluginFiles") {
+        setPluginSourceFiles(message.files);
       } else if (message.type === "loadError") {
         setError(message.error);
       } else if (message.type === "saveResult") {
@@ -47,7 +50,7 @@ export function App() {
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setBuilderFromJson, getBuilderJson, setError, setChipSourceFiles]);
+  }, [setBuilderFromJson, getBuilderJson, setError, setChipSourceFiles, setPluginSourceFiles]);
 
   useEffect(() => {
     const vscode = getVsCodeApi();
@@ -57,6 +60,7 @@ export function App() {
     }
     vscode.postMessage({ type: "getEnvironment" });
     vscode.postMessage({ type: "getChipFiles" });
+    vscode.postMessage({ type: "getPluginFiles" });
   }, [setNodePositions]);
 
   useEffect(() => {

@@ -4,11 +4,14 @@
 
 ### Added
 
+- Per-device project `.cjs` behavior plugins with asynchronous debugger ticks, independent factory state, slot/item helpers, Workspace Trust enforcement, and lifecycle cleanup
+- Ordered Plugins tab in the visual environment editor, JSON schema support, localized guide documentation, and an Activate timeout sample workspace
 - IcX network channel access, device discovery, channel/device checks, and Boolean device/number predicates
 - TextMate highlighting, network/device snippets, and English/Russian guide examples for the IcX network API
 
 ### Changed
 
+- Updated `@stationeers-ic/ic10` to 0.4.0 for device plugin bindings and public behavior contracts
 - Updated `@stationeers-ic/icx` to 0.4.1 for network operations, discovery, built-in checks, and localized hover/completion
 
 ### Fixed

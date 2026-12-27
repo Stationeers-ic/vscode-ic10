@@ -10,11 +10,44 @@
     {
       "id": 1,
       "PrefabName": "StructureCircuitHousingCompact",
-      "chip": 1,
+      "name": "StructureCircuitHousingCompact",
       "ports": [
         {
-          "port": "default",
+          "port": "Data Input",
           "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network1"
+        }
+      ],
+      "chip": 1,
+      "pins": [
+        {
+          "pin": "d0",
+          "device": 2
+        }
+      ],
+      "slots": [
+        {
+          "index": 0,
+          "item": "ItemIntegratedCircuit10",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "PrefabName": "StructureFurnace",
+      "name": "Furnace",
+      "ports": [
+        {
+          "port": "Data Input",
+          "network": "base"
+        },
+        {
+          "port": "Power Input",
+          "network": "network1"
         }
       ]
     }
@@ -23,6 +56,11 @@
     {
       "id": "base",
       "type": "data"
+    },
+    {
+      "id": "network1",
+      "type": "power"
     }
-  ]
+  ],
+  "meta": "eyJlZGl0b3IiOnsibm9kZVBvc2l0aW9ucyI6eyIxIjp7IngiOi0xMzUsInkiOi0xNX0sIjIiOnsieCI6NjAsInkiOi0xNX19LCJjb25uZWN0aW9uT3JkZXIiOnsibmV0d29yazEiOnsiMSI6MTc5NzM0MDQ1MjEwOCwiMiI6MTc5NzM0MDQ1MjEwOX19LCJjb25uZWN0aW9ucyI6W3sibmV0d29ya0lkIjoiYmFzZSIsInNvdXJjZSI6eyJkZXZpY2VJZCI6MSwicG9ydCI6IkRhdGEgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjoyLCJwb3J0IjoiRGF0YSBJbnB1dCJ9fSx7Im5ldHdvcmtJZCI6Im5ldHdvcmsxIiwic291cmNlIjp7ImRldmljZUlkIjoxLCJwb3J0IjoiUG93ZXIgSW5wdXQifSwidGFyZ2V0Ijp7ImRldmljZUlkIjoyLCJwb3J0IjoiUG93ZXIgSW5wdXQifX1dfX0="
 }

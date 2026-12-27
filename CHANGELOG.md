@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.3.0] - 2026-12-27
 
 ### Added
 
@@ -23,6 +23,7 @@
 
 - Keep the visual environment editor sidebar and collapse handle aligned when selecting a device or network
 - The compile and prepublish pipelines now generate the built-in guide, so opening it works after cleaning `out/` or launching a fresh extension-development workspace
+- Restored the sample IcX environment's connected Furnace, housing pin, and power network required by the integration scenarios
 
 ## [3.2.2] - 2026-12-21
 

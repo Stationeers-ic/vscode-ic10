@@ -68,11 +68,7 @@ export const App: FC<Props> = ({ t, ic10Specification, changelog }) => (
       <label className="guide-tab" id="guide-tab-label-ic10" htmlFor="guide-tab-ic10">
         {t("guideIc10Tab")}
       </label>
-      <label
-        className="guide-tab"
-        id="guide-tab-label-plugin-development"
-        htmlFor="guide-tab-plugin-development"
-      >
+      <label className="guide-tab" id="guide-tab-label-plugin-development" htmlFor="guide-tab-plugin-development">
         {t("guidePluginDevelopmentTab")}
       </label>
       <label className="guide-tab" id="guide-tab-label-icx" htmlFor="guide-tab-icx">

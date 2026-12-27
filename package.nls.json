@@ -8,6 +8,7 @@
   "configuration.completion.contextAware": "Enable context-aware autocompletion",
   "configuration.debug.stopOnEntry": "Stop at the first line when debugging IC10 or IcX",
   "configuration.editor.autoOpen": "Automatically open the visual editor when an .ic.json file is opened",
+  "configuration.plugins.repositories": "Additional HTTPS IC10 device plugin catalog URLs",
   "configuration.icx.compileOnSave": "Automatically compile IcX files when they are saved",
   "configuration.icx.formatOnSave": "Format IcX files before they are saved",
   "debug.label": "IC10 / IcX Debug",

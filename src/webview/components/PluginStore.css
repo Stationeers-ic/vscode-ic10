@@ -1,0 +1,131 @@
+.plugin-store {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plugin-store__toolbar,
+.plugin-store__actions {
+  display: flex;
+  gap: 6px;
+}
+
+.plugin-store__repositories {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+}
+
+.plugin-store__repository {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.plugin-store__repository > div {
+  min-width: 0;
+}
+
+.plugin-store__repository-name {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.plugin-store__repository-url {
+  overflow: hidden;
+  color: var(--vscode-descriptionForeground);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-store__repository-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.plugin-store__recommended-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 11px;
+}
+
+.plugin-store__results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plugin-store__card {
+  padding: 10px;
+  border: 1px solid var(--vscode-widget-border);
+  border-radius: 4px;
+  background-color: var(--vscode-editor-background);
+}
+
+.plugin-store__card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plugin-store__name {
+  margin: 0 0 3px;
+  font-size: 13px;
+}
+
+.plugin-store__meta,
+.plugin-store__tags,
+.plugin-store__devices {
+  color: var(--vscode-descriptionForeground);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.plugin-store__description {
+  margin: 8px 0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.plugin-store__tags,
+.plugin-store__devices {
+  margin-top: 5px;
+}
+
+.plugin-store__badge {
+  flex-shrink: 0;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background-color: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+  font-size: 9px;
+}
+
+.plugin-store__installed {
+  margin-top: 7px;
+  color: var(--vscode-terminal-ansiGreen);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.plugin-store__error {
+  margin-top: 6px;
+  color: var(--vscode-errorForeground);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.plugin-store__actions {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}

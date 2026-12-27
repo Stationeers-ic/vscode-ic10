@@ -53,7 +53,7 @@ interface EditorState {
 
   // UI state
   error: string | null;
-  activeTab: "chips" | "devices" | "networks";
+  activeTab: "chips" | "devices" | "networks" | "store";
   sidePanelOpen: boolean;
   selectedNodeId: string | null;
 
@@ -109,7 +109,7 @@ interface EditorState {
 
   // Actions - UI
   setError: (error: string | null) => void;
-  setActiveTab: (tab: "chips" | "devices" | "networks") => void;
+  setActiveTab: (tab: "chips" | "devices" | "networks" | "store") => void;
   toggleSidePanel: () => void;
   setSelectedNode: (nodeId: string | null) => void;
 

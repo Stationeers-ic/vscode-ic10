@@ -88,6 +88,17 @@ export const Settings: FC<Props> = ({ t }) => (
         </tr>
         <tr>
           <td>
+            <code>ic10.plugins.repositories</code>
+          </td>
+          <td>
+            <code>[]</code>
+          </td>
+          <td>
+            <Html html={t("settingPluginRepositories")} />
+          </td>
+        </tr>
+        <tr>
+          <td>
             <code>icx.compileOnSave</code>
           </td>
           <td>

@@ -11,6 +11,7 @@ interface PluginsTabProps {
 export function PluginsTab({ device }: PluginsTabProps) {
   const pluginSourceFiles = useEditorStore((state) => state.pluginSourceFiles);
   const setDevicePlugins = useEditorStore((state) => state.setDevicePlugins);
+  const setActiveTab = useEditorStore((state) => state.setActiveTab);
   const [draft, setDraft] = useState("");
   const listId = `device-plugin-files-${device.id}`;
 
@@ -115,6 +116,9 @@ export function PluginsTab({ device }: PluginsTabProps) {
           Add plugin
         </button>
       </div>
+      <button type="button" onClick={() => setActiveTab("store")} className="btn-add btn-add--secondary">
+        Browse plugin store
+      </button>
     </div>
   );
 }

@@ -7,6 +7,16 @@ import * as vscode from "vscode";
 import { getWorkspaceChipFiles, getWorkspacePluginFiles, relativeWorkspaceFilePath } from "../debug/workspace-files";
 import { autoOpenGuard } from "./auto-open";
 import { haveSameChipFiles, restoreChipFilePaths } from "./environment";
+import {
+  createCustomRepository,
+  DEFAULT_PLUGIN_REPOSITORY,
+  installCatalogPlugin,
+  loadPluginCatalog,
+  parsePluginCatalog,
+  type PluginCatalogEntry,
+  type PluginRepository,
+  PluginStoreError,
+} from "./plugin-store";
 
 /**
  * Custom Text Editor for .ic.json files
@@ -119,6 +129,18 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           case "getPluginFiles":
             await this.sendPluginFiles(document, webviewPanel);
             break;
+          case "getPluginStore":
+            await this.sendPluginStore(document, webviewPanel);
+            break;
+          case "installPlugin":
+            await this.installPlugin(document, webviewPanel, message);
+            break;
+          case "addPluginRepository":
+            await this.addPluginRepository(document, webviewPanel, message);
+            break;
+          case "removePluginRepository":
+            await this.removePluginRepository(document, webviewPanel, message);
+            break;
           case "save":
             await this.saveEnvironment(document, message.json, webviewPanel);
             break;
@@ -215,6 +237,176 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       const message = error instanceof Error ? error.message : String(error);
       console.error("Failed to list device plugin files:", error);
       vscode.window.showErrorMessage(`Failed to list device plugin files: ${message}`);
+    }
+  }
+
+  private configuredPluginRepositories(document: vscode.TextDocument): {
+    repositories: PluginRepository[];
+    errors: Array<{ repositoryId: string; message: string }>;
+  } {
+    const repositories = [DEFAULT_PLUGIN_REPOSITORY];
+    const errors: Array<{ repositoryId: string; message: string }> = [];
+    const configured = vscode.workspace.getConfiguration("ic10", document.uri).get<unknown>("plugins.repositories", []);
+    if (!Array.isArray(configured)) {
+      return {
+        repositories,
+        errors: [{ repositoryId: "configuration", message: "Plugin repositories must be an array" }],
+      };
+    }
+    for (const candidate of configured) {
+      try {
+        if (!candidate || typeof candidate !== "object") throw new Error("Repository must be an object");
+        const entry = candidate as Record<string, unknown>;
+        if (typeof entry.name !== "string" || typeof entry.url !== "string") {
+          throw new Error("Repository name and URL must be strings");
+        }
+        repositories.push(createCustomRepository(entry.name, entry.url));
+      } catch (error) {
+        errors.push({
+          repositoryId: "configuration",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+    return { repositories, errors };
+  }
+
+  private async sendPluginStore(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): Promise<void> {
+    const { repositories, errors } = this.configuredPluginRepositories(document);
+    const results = await Promise.all(
+      repositories.map(async (repository) => {
+        try {
+          return { catalog: await loadPluginCatalog(repository), repositoryId: repository.id };
+        } catch (error) {
+          return {
+            repositoryId: repository.id,
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }),
+    );
+    const catalogs = results.flatMap((result) => ("catalog" in result && result.catalog ? [result.catalog] : []));
+    for (const result of results) {
+      if ("error" in result && result.error) errors.push({ repositoryId: result.repositoryId, message: result.error });
+    }
+    webviewPanel.webview.postMessage({ type: "pluginStore", repositories, catalogs, errors });
+  }
+
+  private pluginRepositoryConfigurationTarget(document: vscode.TextDocument): vscode.ConfigurationTarget {
+    return vscode.workspace.getWorkspaceFolder(document.uri)
+      ? vscode.ConfigurationTarget.Workspace
+      : vscode.ConfigurationTarget.Global;
+  }
+
+  private sendPluginStoreOperationError(webviewPanel: vscode.WebviewPanel, message: any, error: unknown): void {
+    webviewPanel.webview.postMessage({
+      type: "pluginStoreResponse",
+      requestId: message.requestId,
+      ok: false,
+      message: error instanceof Error ? error.message : String(error),
+      requiresOverwrite: error instanceof PluginStoreError && error.requiresOverwrite,
+    });
+  }
+
+  private async installPlugin(
+    document: vscode.TextDocument,
+    webviewPanel: vscode.WebviewPanel,
+    message: any,
+  ): Promise<void> {
+    try {
+      const candidate = message.repository as PluginRepository | undefined;
+      if (!candidate || typeof candidate.name !== "string" || typeof candidate.url !== "string") {
+        throw new Error("Invalid plugin repository");
+      }
+      const repository =
+        candidate.id === DEFAULT_PLUGIN_REPOSITORY.id && candidate.url === DEFAULT_PLUGIN_REPOSITORY.url
+          ? DEFAULT_PLUGIN_REPOSITORY
+          : createCustomRepository(candidate.name, candidate.url);
+      const catalog = parsePluginCatalog(
+        {
+          schemaVersion: 1,
+          name: repository.name,
+          repository: repository.url,
+          plugins: [message.plugin as PluginCatalogEntry],
+        },
+        repository,
+      );
+      const plugin = catalog.plugins[0]!;
+      const file = await installCatalogPlugin(
+        repository,
+        plugin,
+        path.dirname(document.uri.fsPath),
+        message.overwrite === true,
+      );
+      webviewPanel.webview.postMessage({
+        type: "pluginStoreResponse",
+        requestId: message.requestId,
+        ok: true,
+        action: "installed",
+        pluginId: plugin.id,
+        version: plugin.version,
+        file,
+        attachDeviceId: typeof message.attachDeviceId === "number" ? message.attachDeviceId : undefined,
+      });
+      await this.sendPluginFiles(document, webviewPanel);
+    } catch (error) {
+      this.sendPluginStoreOperationError(webviewPanel, message, error);
+    }
+  }
+
+  private async addPluginRepository(
+    document: vscode.TextDocument,
+    webviewPanel: vscode.WebviewPanel,
+    message: any,
+  ): Promise<void> {
+    try {
+      const repository = createCustomRepository(String(message.name ?? ""), String(message.url ?? ""));
+      const { repositories } = this.configuredPluginRepositories(document);
+      if (repositories.some((candidate) => candidate.url === repository.url)) {
+        throw new Error("This plugin repository is already configured");
+      }
+      const custom = repositories
+        .filter((candidate) => candidate.custom)
+        .map((candidate) => ({ name: candidate.name, url: candidate.url }));
+      custom.push({ name: repository.name, url: repository.url });
+      await vscode.workspace
+        .getConfiguration("ic10", document.uri)
+        .update("plugins.repositories", custom, this.pluginRepositoryConfigurationTarget(document));
+      webviewPanel.webview.postMessage({
+        type: "pluginStoreResponse",
+        requestId: message.requestId,
+        ok: true,
+        action: "repositoryChanged",
+      });
+      await this.sendPluginStore(document, webviewPanel);
+    } catch (error) {
+      this.sendPluginStoreOperationError(webviewPanel, message, error);
+    }
+  }
+
+  private async removePluginRepository(
+    document: vscode.TextDocument,
+    webviewPanel: vscode.WebviewPanel,
+    message: any,
+  ): Promise<void> {
+    try {
+      const url = createCustomRepository("Repository", String(message.url ?? "")).url;
+      const { repositories } = this.configuredPluginRepositories(document);
+      const custom = repositories
+        .filter((candidate) => candidate.custom && candidate.url !== url)
+        .map((candidate) => ({ name: candidate.name, url: candidate.url }));
+      await vscode.workspace
+        .getConfiguration("ic10", document.uri)
+        .update("plugins.repositories", custom, this.pluginRepositoryConfigurationTarget(document));
+      webviewPanel.webview.postMessage({
+        type: "pluginStoreResponse",
+        requestId: message.requestId,
+        ok: true,
+        action: "repositoryChanged",
+      });
+      await this.sendPluginStore(document, webviewPanel);
+    } catch (error) {
+      this.sendPluginStoreOperationError(webviewPanel, message, error);
     }
   }
 

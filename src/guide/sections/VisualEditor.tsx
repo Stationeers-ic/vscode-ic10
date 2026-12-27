@@ -11,6 +11,7 @@ export const VisualEditor: FC<Props> = ({ t }) => (
     <h2>
       <span className="section-icon"> ️</span>
       {t("visualEditorTitle")}
+      <GuideBadge kind="new" until={badgeExpirations.visualEditor.new} t={t} />
       <GuideBadge kind="updated" until={badgeExpirations.visualEditor.updated} t={t} />
     </h2>
     <p>
@@ -45,6 +46,14 @@ export const VisualEditor: FC<Props> = ({ t }) => (
           </td>
           <td>{t("visualEditorTabNetworksDesc")}</td>
         </tr>
+        <tr>
+          <td>
+            <strong>{t("visualEditorTabStore")}</strong>
+          </td>
+          <td>
+            <Html html={t("visualEditorTabStoreDesc")} />
+          </td>
+        </tr>
       </tbody>
     </table>
 
@@ -76,6 +85,12 @@ export const VisualEditor: FC<Props> = ({ t }) => (
         <tr>
           <td>{t("visualEditorFeatureProps")}</td>
           <td>{t("visualEditorFeaturePropsDesc")}</td>
+        </tr>
+        <tr>
+          <td>{t("visualEditorFeatureStore")}</td>
+          <td>
+            <Html html={t("visualEditorFeatureStoreDesc")} />
+          </td>
         </tr>
         <tr>
           <td>{t("visualEditorFeatureAutoSave")}</td>

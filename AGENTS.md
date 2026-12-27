@@ -56,7 +56,8 @@ src/
 │   ├── provider.ts           ← launch config
 │   └── network.ts            ← debug network
 ├── editor/
-│   └── ic10-editor.ts        ← custom editor for .ic.json files
+│   ├── ic10-editor.ts        ← custom editor for .ic.json files and plugin-store messages
+│   └── plugin-store.ts       ← validated HTTPS catalogs, downloads, hashes, and installation
 ├── webview/                   ← React webview (built separately with Vite)
 │   ├── App.tsx               ← root component
 │   ├── store.ts              ← zustand store (Builder state management)

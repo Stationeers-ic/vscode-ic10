@@ -5,6 +5,7 @@ import { ChipsTab } from "./ChipsTab";
 import { DevicesTab } from "./DevicesTab";
 import { NetworkDetails } from "./NetworkDetails";
 import { NetworksTab } from "./NetworksTab";
+import { PluginStore } from "./PluginStore";
 import { PropertyEditor } from "./PropertyEditor";
 import { TabBar } from "./TabBar";
 import "./SidePanel.css";
@@ -13,6 +14,7 @@ const TABS = [
   { id: "chips", label: "Chips" },
   { id: "devices", label: "Devices" },
   { id: "networks", label: "Networks" },
+  { id: "store", label: "Store" },
 ];
 
 export function SidePanel() {
@@ -34,10 +36,10 @@ export function SidePanel() {
 
   const handleBack = () => useEditorStore.getState().setSelectedNode(null);
 
-  const header = (title: string) => (
+  const header = (title: string, onBack = handleBack) => (
     <div className="panel__header">
       <div className="panel__header-left">
-        <button type="button" onClick={handleBack} className="panel__icon-btn" title="Back to list">
+        <button type="button" onClick={onBack} className="panel__icon-btn" title="Back to list">
           ←
         </button>
         <span className="panel__title">{title}</span>
@@ -47,6 +49,17 @@ export function SidePanel() {
       </button>
     </div>
   );
+
+  if (activeTab === "store") {
+    return (
+      <div className="panel">
+        {header("Plugin Store", () => setActiveTab("devices"))}
+        <div className="panel__content">
+          <PluginStore deviceId={selectedDeviceId ?? undefined} />
+        </div>
+      </div>
+    );
+  }
 
   if (selectedDeviceId !== null) {
     return (

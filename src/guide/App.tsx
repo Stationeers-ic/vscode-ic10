@@ -12,6 +12,7 @@ import { Icx } from "./sections/Icx";
 import { IcxSpecification } from "./sections/IcxSpecification";
 import { Links } from "./sections/Links";
 import { Navigation } from "./sections/Navigation";
+import { PluginDevelopment } from "./sections/PluginDevelopment";
 import { QuickStart } from "./sections/QuickStart";
 import { Settings } from "./sections/Settings";
 import { Snippets } from "./sections/Snippets";
@@ -87,6 +88,7 @@ export const App: FC<Props> = ({ t, ic10Specification, changelog }) => (
       <Environment t={t} />
       <VisualEditor t={t} />
       <Debugging t={t} />
+      <PluginDevelopment t={t} />
       <Settings t={t} />
       <Commands t={t} />
       <Snippets t={t} />

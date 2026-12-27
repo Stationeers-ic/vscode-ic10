@@ -81,6 +81,31 @@ describe("Guide language tabs", () => {
     expect(russian).toContain("Удалите старый launch.json");
   });
 
+  test("renders the complete plugin development guide in English and Russian", () => {
+    const english = render(en);
+    const russian = render(ru);
+
+    expect(english).toContain('id="plugin-development"');
+    expect(english).toContain("Plugin Development");
+    expect(english).toContain("Minimal plugin file");
+    expect(english).toContain("Safe device API");
+    expect(english).toContain("Publish to the official catalog");
+    expect(english).toContain("module.exports = ()");
+    expect(english).toContain("recommendedDevices");
+    expect(english).toContain("ItemSteelIngot");
+    expect(english).toContain("slot.putItem");
+    expect(english).toContain("setTimeout");
+
+    expect(russian).toContain("Разработка плагинов");
+    expect(russian).toContain("Минимальный файл плагина");
+    expect(russian).toContain("Безопасный API устройства");
+    expect(russian).toContain("Публикация в официальный каталог");
+    expect(russian).toContain("Решение проблем");
+    expect(russian).toContain("bun run catalog");
+    expect(english).not.toMatch(/pluginDev[A-Z]/);
+    expect(russian).not.toMatch(/pluginDev[A-Z]/);
+  });
+
   test("keeps translation keys synchronized", () => {
     expect(Object.keys(ru).sort()).toEqual(Object.keys(en).sort());
   });

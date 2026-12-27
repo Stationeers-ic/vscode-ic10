@@ -89,6 +89,10 @@ src/
 └── snippets/                  ← IC10 code snippets
 ```
 
+### Device plugin security
+
+Device behavior plugins run in a separate worker and per-attachment VM contexts. `src/debug/device-plugins.ts` owns the worker RPC lifecycle, `device-plugin-worker.ts` creates contexts without Node.js host globals, `device-plugin-facade.ts` builds snapshot facades, and `device-plugin-commands.ts` validates and applies allowlisted device mutations. `device-plugin-security.ts` rejects dangerous source capabilities before loading. Plugins never receive live host objects; preserve worker timeouts, memory limits, and command validation when changing the API.
+
 ### IcX integration
 
 `src/icx/client.ts` starts the bundled IcX language server through Node IPC. `src/icx/compiler.ts` is shared by compile-on-save, the compile command, and debug launch resolution. The extension uses the published `@stationeers-ic/icx` package; `tools/bundle.ts` bundles its compiled compiler and language server from `dist/` into `out/` with no Bun runtime dependency. IcX uses both `syntaxes/icx.tmLanguage.json` and LSP semantic tokens. `icx.compileOnSave` is enabled by default and compiles saved `.icx` documents without opening the generated files. The compiler loads the adjacent `<source>.ic.json` environment, resolves housing pins to prefabs, and uses device metadata for property existence and Read/Write diagnostics, completion, hover, and semantic tokens. Document formatting uses IcX's token-aware formatter with VS Code indentation options; `icx.formatOnSave` optionally applies it before compilation on save.

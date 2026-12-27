@@ -3,11 +3,17 @@ import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
+import { Worker } from "node:worker_threads";
 
-import type { Device, DevicePlugin, DevicePluginFactory, ItemName } from "@stationeers-ic/ic10";
-import { ItemEntity, Items } from "@stationeers-ic/ic10";
+import type { Device } from "@stationeers-ic/ic10";
+import { Items } from "@stationeers-ic/ic10";
 
 import { t } from "../i18n";
+import { applyDevicePluginCommands, createDevicePluginSnapshot } from "./device-plugin-commands";
+import { devicePluginFacadeFactory } from "./device-plugin-facade";
+import type { DevicePluginCommand } from "./device-plugin-protocol";
+import { assertSafeDevicePluginSource } from "./device-plugin-security";
+import { runDevicePluginWorker } from "./device-plugin-worker";
 
 export interface DevicePluginHostOptions {
   workspaceTrusted?: () => boolean;
@@ -16,9 +22,10 @@ export interface DevicePluginHostOptions {
 }
 
 interface LoadedDevicePlugin {
+  bindingId: number;
   device: Device;
   source: string;
-  plugin: DevicePlugin;
+  path: string;
 }
 
 class DevicePluginError extends Error {}
@@ -36,6 +43,13 @@ export class DevicePluginHost {
   private tickIndex = 0;
   private activeTick: Promise<void> | null = null;
   private disposed = false;
+  private worker: Worker | null = null;
+  private requestId = 0;
+  private bindingId = 0;
+  private pending = new Map<
+    number,
+    { resolve: (value: any) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }
+  >();
 
   constructor(options: DevicePluginHostOptions = {}) {
     this.workspaceTrusted = options.workspaceTrusted ?? (() => false);
@@ -55,42 +69,45 @@ export class DevicePluginHost {
     if (!this.workspaceTrusted()) throw new DevicePluginError(t("pluginWorkspaceTrust"));
 
     const require = createRequire(path.join(path.resolve(environmentDirectory), "package.json"));
+    this.startWorker();
+    const itemHashes = Object.fromEntries(Array.from(Items, ([hash, name]) => [name, hash]));
+    let loadedCount = 0;
     try {
       for (const device of configuredDevices) {
         for (const source of device.plugins) {
           const absolutePath = this.resolvePluginPath(device.id, source, environmentDirectory);
-          let factory: DevicePluginFactory;
+          let code: string;
           try {
             if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) {
               throw new DevicePluginError(t("pluginNotFound", { id: device.id, file: source }));
             }
-            const resolved = require.resolve(absolutePath);
-            delete require.cache[resolved];
-            const exported = require(resolved) as unknown;
-            if (typeof exported !== "function") {
-              throw new DevicePluginError(t("pluginInvalidExport", { id: device.id, file: source }));
-            }
-            factory = exported as DevicePluginFactory;
+            code = fs.readFileSync(absolutePath, "utf8");
+            assertSafeDevicePluginSource(code, source);
           } catch (error) {
             if (error instanceof DevicePluginError) throw error;
-            throw new Error(t("pluginLoadFailed", { id: device.id, file: source, message: message(error) }), {
-              cause: error,
-            });
+            throw new DevicePluginError(
+              t("pluginLoadFailed", { id: device.id, file: source, message: message(error) }),
+            );
           }
 
-          let plugin: DevicePlugin;
+          const binding = { bindingId: ++this.bindingId, device, source, path: absolutePath };
           try {
-            plugin = factory();
-            if (!plugin || typeof plugin.tick !== "function") {
-              throw new DevicePluginError(t("pluginInvalidInstance", { id: device.id, file: source }));
-            }
+            await this.request(
+              "load",
+              {
+                reset: loadedCount === 0,
+                itemHashes,
+                bindings: [{ bindingId: binding.bindingId, source: code, path: require.resolve(absolutePath) }],
+              },
+              2_000,
+            );
           } catch (error) {
-            if (error instanceof DevicePluginError) throw error;
-            throw new Error(t("pluginLoadFailed", { id: device.id, file: source, message: message(error) }), {
-              cause: error,
-            });
+            throw new DevicePluginError(
+              t("pluginLoadFailed", { id: device.id, file: source, message: message(error) }),
+            );
           }
-          this.bindings.push({ device, source, plugin });
+          this.bindings.push(binding);
+          loadedCount++;
         }
       }
     } catch (error) {
@@ -119,17 +136,18 @@ export class DevicePluginHost {
     for (const binding of this.bindings) {
       if (this.disposed) return;
       try {
-        await binding.plugin.tick({
-          device: binding.device,
-          now,
-          deltaMs,
-          tick,
-          createItem: (itemName: ItemName, amount = 1) => {
-            const hash = Items.getByValue(itemName);
-            if (hash === undefined) throw new Error(t("pluginUnknownItem", { item: itemName }));
-            return new ItemEntity(hash, amount);
+        const commands = await this.request<DevicePluginCommand[]>(
+          "tick",
+          {
+            bindingId: binding.bindingId,
+            device: createDevicePluginSnapshot(binding.device),
+            now,
+            deltaMs,
+            tick,
           },
-        });
+          1_000,
+        );
+        applyDevicePluginCommands(binding.device, commands);
       } catch (error) {
         throw new Error(
           t("pluginTickFailed", { id: binding.device.id, file: binding.source, message: message(error) }),
@@ -147,19 +165,63 @@ export class DevicePluginHost {
     this.disposed = true;
     await this.activeTick?.catch(() => {});
 
-    const bindings = this.bindings.splice(0);
     let firstError: unknown;
-    for (const binding of bindings) {
+    if (this.worker) {
       try {
-        await binding.plugin.dispose?.();
+        await this.request("dispose", {}, 500);
       } catch (error) {
-        firstError ??= new Error(
-          t("pluginDisposeFailed", { id: binding.device.id, file: binding.source, message: message(error) }),
-          { cause: error },
-        );
+        firstError = error;
       }
+      const worker = this.worker;
+      this.worker = null;
+      await worker.terminate();
     }
+    this.bindings.splice(0);
     if (firstError) throw firstError;
+  }
+
+  private startWorker(): void {
+    const worker = new Worker(`(${runDevicePluginWorker.toString()})();`, {
+      eval: true,
+      workerData: { facadeSource: devicePluginFacadeFactory.toString() },
+      resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
+    });
+    this.worker = worker;
+    worker.on("message", (response: any) => {
+      const pending = this.pending.get(response.requestId);
+      if (!pending) return;
+      this.pending.delete(response.requestId);
+      clearTimeout(pending.timer);
+      if (response.ok) pending.resolve(response.result);
+      else pending.reject(new Error(response.error ?? "Device plugin worker failed"));
+    });
+    worker.on("error", (error) => this.rejectPending(error instanceof Error ? error : new Error(String(error))));
+    worker.on("exit", (code) => {
+      if (!this.disposed && code !== 0) this.rejectPending(new Error(`Device plugin worker exited with code ${code}`));
+    });
+  }
+
+  private request<T>(type: string, payload: unknown, timeoutMs: number): Promise<T> {
+    const worker = this.worker;
+    if (!worker) return Promise.reject(new Error("Device plugin worker is not running"));
+    const requestId = ++this.requestId;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(requestId);
+        void this.worker?.terminate();
+        reject(new Error(`Device plugin ${type} timed out after ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.pending.set(requestId, { resolve, reject, timer });
+      worker.postMessage({ requestId, type, payload });
+    });
+  }
+
+  private rejectPending(error: Error): void {
+    for (const pending of this.pending.values()) {
+      clearTimeout(pending.timer);
+      pending.reject(error);
+    }
+    this.pending.clear();
   }
 
   private resolvePluginPath(deviceId: number, source: string, environmentDirectory: string): string {

@@ -5,6 +5,8 @@ import * as path from "node:path";
 
 import { DevicesByPrefabName } from "@stationeers-ic/ic10";
 
+import { assertSafeDevicePluginSource } from "../debug/device-plugin-security";
+
 export const DEFAULT_PLUGIN_REPOSITORY: PluginRepository = {
   id: "official",
   name: "IC10 Device Plugins",
@@ -240,10 +242,7 @@ export async function installCatalogPlugin(
     `${entry.id}: embedded id/version differs from the catalog`,
   );
   assert(/\bmodule\.exports\s*=/.test(source), `${entry.id}: module.exports factory is missing`);
-  assert(
-    !/\brequire\s*\(/.test(source) && !/\bimport\s*\(/.test(source),
-    `${entry.id}: external imports are not allowed`,
-  );
+  assertSafeDevicePluginSource(source, entry.id);
 
   const pluginsDirectory = path.resolve(downloadDirectory);
   const target = path.join(pluginsDirectory, `${entry.id}.cjs`);

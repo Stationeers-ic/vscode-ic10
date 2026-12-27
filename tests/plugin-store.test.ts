@@ -148,6 +148,6 @@ describe("Device plugin store", () => {
 
     await expect(
       installCatalogPlugin(repository, plugin, directory, false, fetchWith(imported)),
-    ).rejects.toThrow("external imports");
+    ).rejects.toThrow("forbidden module loading");
   });
 });

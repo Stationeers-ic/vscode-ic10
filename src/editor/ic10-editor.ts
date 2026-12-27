@@ -19,6 +19,7 @@ import {
   PluginStoreError,
   resolvePluginDownloadDirectory,
 } from "./plugin-store";
+import { resolveSourcePath, type SourceKind } from "./source-navigation";
 
 /**
  * Custom Text Editor for .ic.json files
@@ -137,6 +138,9 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
           case "openPluginSettings":
             await vscode.commands.executeCommand("workbench.action.openSettings", "ic10.plugins");
             break;
+          case "openSource":
+            await this.openSource(document, message.source, message.kind);
+            break;
           case "installPlugin":
             await this.installPlugin(document, webviewPanel, message);
             break;
@@ -228,6 +232,22 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       vscode.window.showErrorMessage(`Failed to list IC10 workspace files: ${message}`);
+    }
+  }
+
+  private async openSource(document: vscode.TextDocument, source: unknown, kind: unknown): Promise<void> {
+    try {
+      if (typeof source !== "string" || !source.trim() || (kind !== "chip" && kind !== "plugin")) {
+        throw new Error("Invalid source file request");
+      }
+      const filePath = resolveSourcePath(document.uri.fsPath, source, kind as SourceKind);
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        throw new Error(`Source file not found: ${filePath}`);
+      }
+      const sourceDocument = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
+      await vscode.window.showTextDocument(sourceDocument, { preview: false });
+    } catch (error) {
+      vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error));
     }
   }
 

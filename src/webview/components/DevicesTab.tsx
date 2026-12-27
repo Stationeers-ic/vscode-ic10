@@ -5,6 +5,7 @@ import { useDeviceData } from "../hooks/useDeviceData";
 import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
 import { DeviceCatalog } from "./DeviceCatalog";
+import { OpenSourceButton } from "./OpenSourceButton";
 import "./DevicesTab.css";
 
 export function DevicesTab() {
@@ -14,6 +15,7 @@ export function DevicesTab() {
   const removeDevice = useEditorStore((s) => s.removeDevice);
   const setSelectedNode = useEditorStore((s) => s.setSelectedNode);
   const selectedNodeId = useEditorStore((s) => s.selectedNodeId);
+  const fileNames = useEditorStore((s) => s.fileNames);
 
   const { allDevices } = useDeviceData();
   const devices = Array.from(builder.Devices.values());
@@ -95,17 +97,26 @@ export function DevicesTab() {
                       )}
                     </div>
                   </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeDevice(device.id);
-                    }}
-                    className="btn-delete"
-                    title="Remove device"
-                  >
-                    ✕
-                  </button>
+                  <div className="devices-tab__item-actions">
+                    {chipId !== undefined && (
+                      <OpenSourceButton
+                        source={fileNames.get(chipId)}
+                        kind="chip"
+                        label={`Open source for ${getDeviceDisplayName(device)}`}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeDevice(device.id);
+                      }}
+                      className="btn-delete"
+                      title="Remove device"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
               </div>
             );

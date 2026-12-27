@@ -5,6 +5,8 @@ import { memo, useEffect, useMemo, useState } from "react";
 import { getPortColor, getPortSide, type PortSide } from "../constants";
 import { useDeviceData } from "../hooks/useDeviceData";
 import { getDeviceDisplayName } from "../logic/device-name";
+import { useEditorStore } from "../store";
+import { OpenSourceButton } from "./OpenSourceButton";
 import "./DeviceNode.css";
 
 interface DeviceNodeData {
@@ -118,11 +120,17 @@ function DeviceName({ title }: { title: string }) {
   );
 }
 
-function DeviceInfo({ id, hasChip }: { id: number; hasChip: boolean }) {
+function DeviceInfo({ id, hasChip, chipFile }: { id: number; hasChip: boolean; chipFile?: string }) {
   return (
     <div className="device-node__info">
       <span>ID:{id}</span>
-      {hasChip && <span className="device-node__chip-badge">CHIP</span>}
+      {chipFile ? (
+        <OpenSourceButton source={chipFile} kind="chip" label="Open chip source" className="device-node__chip-source">
+          CHIP ↗
+        </OpenSourceButton>
+      ) : (
+        hasChip && <span className="device-node__chip-badge">CHIP</span>
+      )}
     </div>
   );
 }
@@ -137,6 +145,7 @@ function NetworkIndicator({ networks }: { networks: string[] }) {
 
 function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeData }) {
   const { device } = data;
+  const fileNames = useEditorStore((state) => state.fileNames);
   const { getDevice } = useDeviceData();
   const prefabName = device.rawData?.PrefabName || "";
   const rawData = getDevice(prefabName);
@@ -145,6 +154,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
   const title = getDeviceDisplayName(device);
   const isHousing = device instanceof Housing;
   const hasChip = rawData?.hasChip || (isHousing && device.chip !== undefined);
+  const chipFile = isHousing && device.chip ? fileNames.get(device.chip.id) : undefined;
 
   // Get expanded port names from DevicePorts (matches toData() output)
   const portNames = useMemo(() => {
@@ -162,7 +172,7 @@ function DeviceNodeComponent({ data, selected }: NodeProps & { data: DeviceNodeD
       <DevicePortHandles portNames={portNames} />
       <DeviceImage imageUrl={imageUrl} title={title} fallbackName={prefabName || "Unknown"} />
       <DeviceName title={title} />
-      <DeviceInfo id={device.id} hasChip={hasChip} />
+      <DeviceInfo id={device.id} hasChip={hasChip} chipFile={chipFile} />
       <NetworkIndicator networks={connectedNetworks} />
     </div>
   );

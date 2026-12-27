@@ -4,6 +4,7 @@
 
 ### Added
 
+- Source-code navigation from chips, housing nodes and assignments, programmable-chip slots, device lists, and attached plugins in the visual environment editor, preferring an adjacent IcX source for IC10 programs
 - Fractional Reagent Mix composition through environment slots and the sandboxed item API, plus six initial game-behavior catalog plugins
 
 ### Changed

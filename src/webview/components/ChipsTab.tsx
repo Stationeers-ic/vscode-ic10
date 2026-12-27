@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { deviceIdToNodeId } from "../constants";
 import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
+import { OpenSourceButton } from "./OpenSourceButton";
 import "./ChipsTab.css";
 
 export function ChipsTab() {
@@ -52,9 +53,19 @@ export function ChipsTab() {
                       </span>
                     )}
                   </div>
-                  <button type="button" onClick={() => removeChip(chip.id)} className="btn-delete" title="Remove chip">
-                    ✕
-                  </button>
+                  <div className="chips-tab__card-actions">
+                    <OpenSourceButton source={fileName} kind="chip" label={`Open chip ${chip.id} source`}>
+                      Open code ↗
+                    </OpenSourceButton>
+                    <button
+                      type="button"
+                      onClick={() => removeChip(chip.id)}
+                      className="btn-delete"
+                      title="Remove chip"
+                    >
+                      ✕
+                    </button>
+                  </div>
                 </div>
 
                 <div className="chips-tab__card-fields">

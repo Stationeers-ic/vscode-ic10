@@ -45,6 +45,12 @@
   align-items: flex-start;
 }
 
+.devices-tab__item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .devices-tab__item-info {
   flex: 1;
   overflow: hidden;

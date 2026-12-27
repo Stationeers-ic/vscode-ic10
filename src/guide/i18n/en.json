@@ -304,6 +304,8 @@
   "visualEditorFeatureCatalogDesc": "Browse all Stationeers devices with images, search by name, filter by tags (Logic, Power, Pipe, etc.).",
   "visualEditorFeatureProps": "Property Editor",
   "visualEditorFeaturePropsDesc": "Select a device to edit its Ports (network mapping), Properties (logic values), Slots (equipment), and ordered behavior Plugins.",
+  "visualEditorFeatureSourceNavigation": "Source Navigation",
+  "visualEditorFeatureSourceNavigationDesc": "Use the arrow buttons on chip cards, housing nodes, chip assignments, programmable-chip slots, and attached plugins to open their code. Chip navigation opens the adjacent .icx source when it exists, and otherwise opens the referenced .ic10 or .ic file.",
   "visualEditorFeatureStore": "Plugin Store",
   "visualEditorFeatureStoreDesc": "The <strong>Store</strong> tab searches the official <a href=\"https://github.com/Stationeers-ic/ic10-device-plugins\">IC10 Device Plugins</a> repository and custom HTTPS catalogs. Download saves <code>&lt;id&gt;.cjs</code> in <code>ic10.plugins.downloadDirectory</code> (default <code>~/.ic10/plugins</code>); Download &amp; attach also adds its absolute path to the selected device. Recommended badges use the plugin's <code>recommendedDevices</code> prefabs. Downloads verify SHA-256 and require confirmation before overwriting. Repositories and the shared directory are available through <strong>Plugin settings</strong>. See the repository's <a href=\"https://github.com/Stationeers-ic/ic10-device-plugins/blob/main/PUBLISHING.md\">publishing rules</a> to submit a plugin.",
   "visualEditorFeatureAutoSave": "Auto-Save",

@@ -87,6 +87,10 @@ export const VisualEditor: FC<Props> = ({ t }) => (
           <td>{t("visualEditorFeaturePropsDesc")}</td>
         </tr>
         <tr>
+          <td>{t("visualEditorFeatureSourceNavigation")}</td>
+          <td>{t("visualEditorFeatureSourceNavigationDesc")}</td>
+        </tr>
+        <tr>
           <td>{t("visualEditorFeatureStore")}</td>
           <td>
             <Html html={t("visualEditorFeatureStoreDesc")} />

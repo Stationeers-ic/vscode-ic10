@@ -175,6 +175,13 @@
   color: var(--vscode-terminal-ansiGreen);
 }
 
+.device-node__info .device-node__chip-source {
+  padding: 0 3px;
+  color: var(--vscode-terminal-ansiGreen);
+  font-size: 9px;
+  line-height: 1.2;
+}
+
 /* Network connection indicator */
 .device-node__network-indicator {
   position: absolute;

@@ -2,6 +2,7 @@ import type { Device } from "@stationeers-ic/ic10";
 import { useState } from "react";
 
 import { useEditorStore } from "../store";
+import { OpenSourceButton } from "./OpenSourceButton";
 import "./PropertyEditor.css";
 
 interface PluginsTabProps {
@@ -57,6 +58,7 @@ export function PluginsTab({ device }: PluginsTabProps) {
               className="text-input"
               aria-label={`Plugin ${index + 1} path`}
             />
+            <OpenSourceButton source={source} kind="plugin" label={`Open plugin ${index + 1} source`} />
             <button
               type="button"
               onClick={() => move(index, index - 1)}

@@ -304,6 +304,8 @@
   "visualEditorFeatureCatalogDesc": "Просмотр всех устройств Stationeers с изображениями, поиск по имени, фильтрация по тегам (Logic, Power, Pipe и др.).",
   "visualEditorFeatureProps": "Редактор свойств",
   "visualEditorFeaturePropsDesc": "Выберите устройство для редактирования Портов (привязка к сетям), Свойств (значения логики), Слотов (снаряжение) и упорядоченных Плагинов поведения.",
+  "visualEditorFeatureSourceNavigation": "Переходы к исходному коду",
+  "visualEditorFeatureSourceNavigationDesc": "Кнопки со стрелками в карточках чипов, на узлах корпусов, рядом с назначением чипа, в слотах программируемых чипов и у подключённых плагинов открывают их код. Для чипа открывается соседний файл .icx, если он существует; иначе открывается указанный файл .ic10 или .ic.",
   "visualEditorFeatureStore": "Магазин плагинов",
   "visualEditorFeatureStoreDesc": "Вкладка <strong>Store</strong> ищет в официальном репозитории <a href=\"https://github.com/Stationeers-ic/ic10-device-plugins\">IC10 Device Plugins</a> и пользовательских HTTPS-каталогах. Download сохраняет <code>&lt;id&gt;.cjs</code> в <code>ic10.plugins.downloadDirectory</code> (по умолчанию <code>~/.ic10/plugins</code>); Download &amp; attach также добавляет абсолютный путь выбранному устройству. Рекомендации используют PrefabName из <code>recommendedDevices</code>. Загрузка проверяет SHA-256 и требует подтверждения перезаписи. Репозитории и общая папка доступны через <strong>Plugin settings</strong>. Правила отправки описаны в <a href=\"https://github.com/Stationeers-ic/ic10-device-plugins/blob/main/PUBLISHING.md\">PUBLISHING.md</a>.",
   "visualEditorFeatureAutoSave": "Автосохранение",

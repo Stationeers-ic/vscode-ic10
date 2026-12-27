@@ -5,6 +5,7 @@ import { useDeviceData } from "../hooks/useDeviceData";
 import { getDeviceDisplayName } from "../logic/device-name";
 import { useEditorStore } from "../store";
 import { ChipAssignmentSelect } from "./ChipAssignmentSelect";
+import { OpenSourceButton } from "./OpenSourceButton";
 import { PinsTab } from "./PinsTab";
 import { PluginsTab } from "./PluginsTab";
 import { PortsTab } from "./PortsTab";
@@ -135,7 +136,10 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
       {isHousing && (
         <div className="property-editor__chip-assignment">
           <label htmlFor={`device-chip-${device.id}`}>Assigned chip</label>
-          <ChipAssignmentSelect id={`device-chip-${device.id}`} deviceId={device.id} currentChipId={chipId} />
+          <div className="property-editor__chip-source">
+            <ChipAssignmentSelect id={`device-chip-${device.id}`} deviceId={device.id} currentChipId={chipId} />
+            <OpenSourceButton source={chipFile} kind="chip" label="Open assigned chip source" />
+          </div>
         </div>
       )}
 

@@ -2,6 +2,7 @@ import { ITEMS } from "@stationeers-ic/ic10";
 
 import { useEditorStore } from "../store";
 import { ChipAssignmentSelect } from "./ChipAssignmentSelect";
+import { OpenSourceButton } from "./OpenSourceButton";
 import "./PropertyEditor.css";
 
 interface SlotsTabProps {
@@ -16,6 +17,7 @@ function normalizeSlotType(value: string): string {
 
 export function SlotsTab({ device, rawData, currentSlots }: SlotsTabProps) {
   const setSlotItem = useEditorStore((state) => state.setSlotItem);
+  const fileNames = useEditorStore((state) => state.fileNames);
 
   if (!rawData?.slots || rawData.slots.length === 0) {
     return <div className="tab-content__empty">No slots available for this device</div>;
@@ -46,12 +48,19 @@ export function SlotsTab({ device, rawData, currentSlots }: SlotsTabProps) {
             </div>
 
             {isChipSlot ? (
-              <ChipAssignmentSelect
-                deviceId={device.id}
-                currentChipId={currentChipId}
-                emptyLabel="Empty"
-                ariaLabel={`Chip for slot ${slotDef.SlotIndex}`}
-              />
+              <div className="slot-card__chip-source">
+                <ChipAssignmentSelect
+                  deviceId={device.id}
+                  currentChipId={currentChipId}
+                  emptyLabel="Empty"
+                  ariaLabel={`Chip for slot ${slotDef.SlotIndex}`}
+                />
+                <OpenSourceButton
+                  source={currentChipId === undefined ? undefined : fileNames.get(currentChipId)}
+                  kind="chip"
+                  label={`Open chip source for slot ${slotDef.SlotIndex}`}
+                />
+              </div>
             ) : (
               <>
                 <select

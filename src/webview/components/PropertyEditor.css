@@ -159,6 +159,19 @@
   border-bottom: 1px solid var(--vscode-panel-border);
 }
 
+.property-editor__chip-source,
+.slot-card__chip-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.property-editor__chip-source .select-input,
+.slot-card__chip-source .select-input {
+  flex: 1;
+  min-width: 0;
+}
+
 .plugin-card__row {
   display: flex;
   align-items: center;

@@ -10,6 +10,12 @@ Full IDE support for the **IC10 programming language** and the high-level **IcX 
 
 ---
 
+## Installation
+
+Install [Stationeers ic10](https://marketplace.visualstudio.com/items?itemName=Traineratwot.stationeers-ic10) from the VS Code Marketplace (extension ID `Traineratwot.stationeers-ic10`), or open Extensions (`Ctrl+Shift+X`) and search for `Stationeers ic10`. The built-in guide opens automatically after installation or an update.
+
+![Stationeers ic10 extension on the VS Code Marketplace](images/screenshots/marketplace-install.png)
+
 ## Quick Start
 
 1. **Create a file** — create a file with `.ic10` or `.ic` extension in your project
@@ -41,13 +47,21 @@ Instructions, registers, devices, constants, aliases, labels — all highlighted
 
 Language-server-driven token colors for instructions, registers, devices, aliases, labels, properties, and constants.
 
+![IC10 editor with syntax highlighting, Outline symbols, and status bar](images/screenshots/ic10-editor.png)
+
 ### Linting
 
 Errors and warnings appear in real time. Checks argument counts, types, undefined symbols. Powered by `@stationeers-ic/ic10` sandbox validation with i18n support.
 
+![Inline diagnostics and Problems panel](images/screenshots/ic10-lint-problems.png)
+
 ### Autocompletion
 
 Context-aware argument hints. After `s` — devices, after `s d0` — properties (Setting, On...). Completions for instructions, registers (r0-r17, sp, ra), devices (d0-d5, db), and all game constants.
+
+![Instruction completions](images/screenshots/ic10-completion-instructions.png)
+
+![Context-aware property completions](images/screenshots/ic10-completion-properties.png)
 
 ### Hover Documentation
 
@@ -63,6 +77,8 @@ Hover over any element to see detailed information:
 | Defines (`MAX_TEMP`)              | Defined value (e.g. `define MAX_TEMP 100`)                  |
 | Labels (`main`)                   | Line number where the label is defined                      |
 
+![Instruction hover documentation with arguments](images/screenshots/ic10-hover-instruction.png)
+
 ### Debugger
 
 Full Debug Adapter Protocol (DAP) implementation with breakpoints, step-through execution, and variable inspection using real context.
@@ -73,6 +89,10 @@ Full Debug Adapter Protocol (DAP) implementation with breakpoints, step-through 
 | **Scopes**        | Registers (r0-r17), Devices (d0-d5, db), Aliases                  |
 | **Debug Console** | Type `r0`, `d0`, `Sensor` to inspect values                       |
 | **Step/Continue** | F10 (step over), F11 (step into), F5 (continue)                   |
+
+![IC10 debugging with registers and inline values](images/screenshots/debug-ic10-registers.png)
+
+![IC10 debugging scopes: Devices, Aliases, and Defines](images/screenshots/debug-ic10-devices.png)
 
 ### Navigation & Refactoring
 
@@ -92,16 +112,17 @@ Visual node-based editor for `.ic.json` environment files. Drag-and-drop devices
 - **Node Canvas** — drag devices on the canvas. MiniMap for navigation, zoom controls, snap-to-grid positioning
 - **Port Connections** — drag from one port to another to create network connections. Incompatible ports are greyed out during drag
 - **Device Catalog** — browse all Stationeers devices with images, search by name, filter by tags (Logic, Power, Pipe, etc.)
-- **Property Editor** — select a device to edit its Ports (network mapping), Properties (logic values), and Slots (equipment)
+- **Property Editor** — select a device to edit its Ports (network mapping), Props (logic values), Slots (equipment), Plugins (`.cjs` behavior scripts), and, for housings, Pins (`d0`–`d5` device bindings)
 - **Auto-Save** — changes are saved automatically to the `.ic.json` file with a short delay
 
 **Side Panel Tabs:**
 
-| Tab          | Description                                                   |
-| ------------ | ------------------------------------------------------------- |
-| **Chips**    | Manage chips linked to `.ic10` code files                     |
-| **Devices**  | Add devices from the catalog, view and edit device properties |
-| **Networks** | View and manage networks (Data, Power, Pipe, Chute, Landing)  |
+| Tab          | Description                                                                 |
+| ------------ | --------------------------------------------------------------------------- |
+| **Chips**    | Manage chips linked to `.ic10` code files                                   |
+| **Devices**  | Add devices from the catalog, view and edit device properties               |
+| **Networks** | View and manage networks (Data, Power, Pipe, Chute, Landing)                |
+| **Store**    | Browse device plugin catalogs, download plugins, and attach them to devices |
 
 **Network Types:**
 
@@ -113,7 +134,27 @@ Visual node-based editor for `.ic.json` environment files. Drag-and-drop devices
 | `chute`   | White  | Conveyor belts |
 | `landing` | Pink   | Landing pads   |
 
+Select a network in the editor to set initial `Channel0`–`Channel7` values (stored in `networks[].props` and accessible from IC10 via `Channel0`–`Channel7`). Leave a field empty to use the game default.
+
+![Visual environment editor canvas and device list](images/screenshots/environment-overview.png)
+
+![Housing pin mapping (`d0`–`d5`) to connected devices](images/screenshots/environment-pins.png)
+
+![Housing network ports mapping](images/screenshots/environment-ports.png)
+
+![Device catalog with tag filters and device images](images/screenshots/environment-catalog.png)
+
+![Network channels initial values and connected devices](images/screenshots/environment-networks.png)
+
 Switch between visual editor and raw JSON: right-click tab → **Open Visual Editor** or **Open as JSON**.
+
+### Plugin Store and Device Plugins
+
+The **Store** tab in the visual environment editor searches the official [`ic10-device-plugins`](https://github.com/Stationeers-ic/ic10-device-plugins) catalog and custom HTTPS repositories (`ic10.plugins.repositories`). Downloads are verified against the catalog's SHA-256 hash and saved to `ic10.plugins.downloadDirectory` (default `~/.ic10/plugins`). Use **Download** to fetch only, or choose a target device and click **Download & attach** to attach it immediately; plugins recommended for that device's prefab are highlighted. Repositories, plugin descriptions, and settings are localized.
+
+You can also attach project-local `.cjs` scripts in the **Plugins** tab of a device's property editor (order in the list is execution order). During debugging, plugins run in a separate sandboxed worker VM with no filesystem, network, process, or module-loading access, validated device commands, and execution/memory limits. The built-in guide includes a **Plugin Development** tab with the full plugin API and examples.
+
+![Plugin Store with recommended plugins and Download & attach buttons](images/screenshots/plugin-store.png)
 
 ### Status Bar
 
@@ -156,6 +197,10 @@ The extension provides:
 - **Formatting** with `Shift+Alt+F`, preserving raw IC10 lines
 - **Housing resource sidebar** with line, register, and stack usage bars for every generated IC10 program
 
+![IcX hover showing register allocation and generated IC10](images/screenshots/icx-hover-allocation.png)
+
+![IcX context-aware device property completion](images/screenshots/icx-completion.png)
+
 ### Compiling IcX
 
 Saving an `.icx` file compiles it automatically by default. You can also run **IcX: Compile Active File** from the command palette, editor toolbar, or context menu.
@@ -169,6 +214,8 @@ Use `use alias` to preserve device aliases in generated IC10 and `use comment` t
 Open **IcX → Housing Resources** in the Activity Bar. After saving or compiling an `.icx` file, the sidebar shows three thin progress bars for each housing: generated IC10 lines, user registers, and statically allocated stack slots. Bar width shows used capacity; text shows `used / limit` and the remaining amount.
 
 Colors indicate the remaining capacity: green at 50% or more, yellow from 25% to 49%, red above 1% and below 25%, and burgundy at 1% or less. The panel follows the active IcX editor and refreshes after manual compilation, compile-on-save, and compilation before debugging.
+
+![Housing Resources sidebar with IcX editor and environment-aware hover](images/screenshots/icx-editor-hover.png)
 
 ### Device Environment
 
@@ -209,6 +256,8 @@ The `.ic.json` file describes the physical connection of the chip to devices:
 
 For IcX, the extension compiles the current editor buffer before starting the session. Generated IC10 files and the `<source>.m.json` manifest are written beside the source. Breakpoints, stack frames, and the current execution line point to the original `.icx` source. Compilation errors stop the launch and include the source position and diagnostic code.
 
+![IcX debugging stopped in .icx source with Debug Console output](images/screenshots/icx-debug.png)
+
 For a multi-housing IcX program, the first output matched to the environment is selected as the main chip; the other configured chips still run in the same session.
 
 Delete an obsolete IC10 `.vscode/launch.json`: debugging works more reliably without it. The extension recommends removal when it finds an IC10 launch configuration and logs a reminder to **Output → IC10 Warnings** on every debug launch.
@@ -221,21 +270,31 @@ Extension commands, settings, IcX diagnostics, LSP hints, and debugger messages 
 
 ---
 
+## Built-in Guide
+
+Run **IC10: Show Guide** from the command palette (`Ctrl+Shift+P`) to open the built-in reference. It follows the VS Code display language (English and Russian) and includes tabs for the IC10 guide, Plugin Development, IcX Specification, the full IC10 language specification, and the extension changelog.
+
+![Built-in IC10 guide (Russian locale)](images/screenshots/builtin-guide.png)
+
 ## Settings
 
 Open `Ctrl+,` and search for "IC10":
 
-| Setting                        | Default   | Description                                         |
-| ------------------------------ | --------- | --------------------------------------------------- |
-| `ic10.linting.enabled`         | `true`    | Enable linting                                      |
-| `ic10.linting.severity`        | `warning` | Diagnostic severity level                           |
-| `ic10.formatting.indentStyle`  | `tab`     | Indent style (tab/space)                            |
-| `ic10.formatting.indentSize`   | `4`       | Indent size                                         |
-| `ic10.completion.contextAware` | `true`    | Context-aware hints                                 |
-| `ic10.debug.stopOnEntry`       | `true`    | Stop on first line                                  |
-| `ic10.editor.autoOpen`         | `false`   | Auto-open visual editor for `.ic.json` files        |
-| `icx.compileOnSave`            | `true`    | Automatically compile IcX files when they are saved |
-| `icx.formatOnSave`             | `false`   | Format IcX files before they are saved              |
+| Setting                          | Default           | Description                                         |
+| -------------------------------- | ----------------- | --------------------------------------------------- |
+| `ic10.linting.enabled`           | `true`            | Enable linting                                      |
+| `ic10.linting.severity`          | `error`           | Diagnostic severity level                           |
+| `ic10.formatting.indentStyle`    | `tab`             | Indent style (tab/space)                            |
+| `ic10.formatting.indentSize`     | `4`               | Indent size                                         |
+| `ic10.completion.contextAware`   | `true`            | Context-aware hints                                 |
+| `ic10.debug.stopOnEntry`         | `true`            | Stop on first line                                  |
+| `ic10.editor.autoOpen`           | `false`           | Auto-open visual editor for `.ic.json` files        |
+| `icx.compileOnSave`              | `true`            | Automatically compile IcX files when they are saved |
+| `icx.formatOnSave`               | `false`           | Format IcX files before they are saved              |
+| `ic10.plugins.repositories`      | `[]`              | Additional HTTPS plugin catalogs (`name` and `url`) |
+| `ic10.plugins.downloadDirectory` | `~/.ic10/plugins` | Shared download folder for plugin files             |
+
+![Extension settings filtered in VS Code Settings UI](images/screenshots/settings.png)
 
 ---
 

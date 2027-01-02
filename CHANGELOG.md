@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [3.4.0] - 2027-01-02
 
 ### Added
 
@@ -14,7 +14,7 @@
 - Extension no longer activates on `onStartupFinished` and starts the IC10 and IcX language clients lazily only when a matching document is open; vscode-icons configuration command is always listed in non-web command palette and warns at runtime if `vscode-icons` is absent
 - Minified extension and LSP bundles (extension bundle ~2.33 MB, IC10 LSP ~1.64 MB) and moved the webview source map out of inline base64 into an external `.map` excluded from VSIX; `vscode:prepublish` and local builds keep working without inline webview maps
 - Renamed/highlighted labels share `entity.name.tag.ic10`, register and device aliases both use `variable.other.ic10`, and the Guide documents 0-based game vs 1-based VS Code line numbering, `yield`/`sleep` debugging, `ReferenceId`, pinned properties, and pin aliases
-- Requires `@stationeers-ic/ic10` `0.5.3` and `@stationeers-ic/icx` `0.4.4` for the full shared completion, emulator `ReferenceId`/lexer, and LSP robustness behavior (published dependency bump and lockfiles to be refreshed once those npm versions are released)
+- Updated `@stationeers-ic/ic10` to `0.5.3` and `@stationeers-ic/icx` to `0.4.4` for `ReferenceId` defaults, jump and inline-comment lexer fixes, typed slot completions, LSP crash guards, and the shared `./lsp/ic10-shared` subpath import
 
 ### Fixed
 

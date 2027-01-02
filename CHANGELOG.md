@@ -9,6 +9,7 @@
 ### Fixed
 
 - Emulator fixes for batch reads with no matching devices (`Average` → `NaN`, `Maximum` → `-Infinity`, `Sum`/`Minimum`/`Count` → `0`), `ninf` evaluating to `-Infinity` instead of `+Infinity`, and `ra` return address pointing to the next line after `jal` / branch-and-link instructions (ic10 issue #26)
+- Emulator device hash validation now accepts prefabs with dynamic logic such as Logic Mirror (`StructureLogicMirror`, hash `2096189278`) and Logic Transmitter, fixing false `Invalid argument must be valid device Hash` reports when targeting a Logic Mirror (issue #5; requires `@stationeers-ic/ic10` update)
 
 ## [3.3.2] - 2027-01-02
 

@@ -94,7 +94,7 @@ debug.log(deviceId, found, initialized, connected, readable, writable, invalid, 
     try {
       const initialized = await request("initialize", { processId: null, rootUri: null, capabilities: {} });
       expect(initialized.capabilities.semanticTokensProvider).toBeDefined();
-      expect(initialized.serverInfo.version).toBe("0.4.1");
+      expect(initialized.serverInfo.version).toBe("0.4.2");
       child.send({ jsonrpc: "2.0", method: "initialized", params: {} });
       const uri = "file:///node-icx-test.icx";
       child.send({

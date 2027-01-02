@@ -1,15 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [3.3.2] - 2027-01-02
 
 ### Added
 
 - Feature screenshots in `README.md` covering installation, IC10 editing/linting/debugging, the visual environment editor, Plugin Store, IcX editing and debugging, the built-in guide, and settings, with bundled images under `images/screenshots/`
 
+### Changed
+
+- Updated `@stationeers-ic/ic10` to `0.5.1` and `@stationeers-ic/icx` to `0.4.2`
+
 ### Fixed
 
-- Fixed `Count` batch read mode returning 0 in the `ic10` emulator (`lb`, `lbn`, `lbs`, `lbns`); reaches the debugger after publishing a new `@stationeers-ic/ic10` version and updating the extension dependency
-- Documented and verified dynamic IcX batch modes (`LogicBatchMethod.*` constants, variables, registers, numeric expressions, and defines), and enabled register aliases/defines in emulator enum operands
+- Fixed `Count` batch read mode returning 0 in debugging and emulation (`lb`, `lbn`, `lbs`, `lbns`)
+- Allowed register aliases and defines in enum operands, and verified passing dynamic IcX batch modes as `LogicBatchMethod.*` constants, variables, registers, numeric expressions, and defines
 
 ## [3.3.1] - 2026-12-27
 

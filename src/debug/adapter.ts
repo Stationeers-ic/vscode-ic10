@@ -17,7 +17,7 @@ import { extensionLocale, setExtensionLocale, t } from "../i18n";
 import { buildInstructionMarkdown } from "../lsp/documentation";
 import { findEnvForChip } from "../lsp/helpers";
 import type { IcxConsoleOutput } from "./icx-console";
-import { IC10DebugSession } from "./session";
+import { IC10DebugSession, type SourceStepKind } from "./session";
 
 interface LaunchArgs extends DebugProtocol.LaunchRequestArguments {
   program: string;
@@ -92,7 +92,7 @@ export class IC10DebugAdapter extends DebugSession {
 
   protected async initializeRequest(response: DebugProtocol.InitializeResponse): Promise<void> {
     response.body = {
-      supportsSteppingGranularity: false,
+      supportsSteppingGranularity: true,
       supportsConditionalBreakpoints: true,
       supportsConfigurationDoneRequest: true,
       supportsEvaluateForHovers: true,
@@ -144,9 +144,13 @@ export class IC10DebugAdapter extends DebugSession {
       );
 
       if (result.errors.length > 0) {
+        this.launchCompleted = false;
+        this.configurationDone = false;
+        this.executionStarted = false;
+        this.continuing = false;
         this.sendEvent(new OutputEvent(`${t("errors")}:\n${result.errors.join("\n")}`, "stderr"));
-        this.sendEvent(new TerminatedEvent());
         this.sendResponse(response);
+        this.sendEvent(new TerminatedEvent());
         return;
       }
 
@@ -156,11 +160,15 @@ export class IC10DebugAdapter extends DebugSession {
       await this.startExecutionIfReady();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.sendEvent(new OutputEvent(`${t("debugLaunchFailed", { message })}\n`, "stderr"));
-      this.sendEvent(new TerminatedEvent());
+      this.launchCompleted = false;
+      this.configurationDone = false;
+      this.executionStarted = false;
+      this.continuing = false;
       response.success = false;
       response.message = message;
+      this.sendEvent(new OutputEvent(`${t("debugLaunchFailed", { message })}\n`, "stderr"));
       this.sendResponse(response);
+      this.sendEvent(new TerminatedEvent());
     }
   }
 
@@ -209,7 +217,8 @@ export class IC10DebugAdapter extends DebugSession {
       this.sendErrors(result.errors);
       if (result.stopped) {
         if (result.chipId !== undefined) this.activeThreadId = result.chipId;
-        this.sendEvent(new StoppedEvent(result.reason ?? "breakpoint", this.activeThreadId));
+        const reason = result.reason === "yield" ? "yield" : result.reason === "pause" ? "pause" : "breakpoint";
+        this.sendEvent(new StoppedEvent(reason, this.activeThreadId));
       } else {
         this.sendEvent(new TerminatedEvent());
       }
@@ -242,32 +251,32 @@ export class IC10DebugAdapter extends DebugSession {
       const message = error instanceof Error ? error.message : String(error);
       this.sendEvent(new OutputEvent(`${t("debugExecutionFailed", { message })}\n`, "stderr"));
     }
-    this.sendEvent(new TerminatedEvent());
     this.sendResponse(response);
+    this.sendEvent(new TerminatedEvent());
   }
 
   protected async nextRequest(
     response: DebugProtocol.NextResponse,
     _args?: DebugProtocol.NextArguments,
   ): Promise<void> {
-    await this.executeStep(response);
+    await this.executeStep(response, "next");
   }
 
   protected async stepInRequest(
     response: DebugProtocol.StepInResponse,
     _args?: DebugProtocol.StepInArguments,
   ): Promise<void> {
-    await this.executeStep(response);
+    await this.executeStep(response, "in");
   }
 
   protected async stepOutRequest(
     response: DebugProtocol.StepOutResponse,
     _args?: DebugProtocol.StepOutArguments,
   ): Promise<void> {
-    await this.executeStep(response);
+    await this.executeStep(response, "out");
   }
 
-  private async executeStep(response: DebugProtocol.Response): Promise<void> {
+  private async executeStep(response: DebugProtocol.Response, kind: SourceStepKind = "in"): Promise<void> {
     if (this.continuing) {
       response.success = false;
       response.message = t("pauseBeforeStep");
@@ -275,28 +284,35 @@ export class IC10DebugAdapter extends DebugSession {
       return;
     }
 
+    this.pauseRequested = false;
     try {
-      const result = await this.session.step();
+      const result = this.session.stepSourceLine
+        ? await this.session.stepSourceLine(kind, () => this.pauseRequested || this.disposed)
+        : await this.session.step();
 
       if (!result) {
+        this.sendResponse(response);
         this.sendEvent(new TerminatedEvent());
         return;
       }
 
       this.sendErrors(result.errors);
-      if (this.session.isFinished()) {
+      if (result.chipId !== undefined) this.activeThreadId = result.chipId;
+      this.sendResponse(response);
+      const finished = result.finished === true || (result.halted !== true && this.session.isFinished());
+      if (finished) {
         this.sendEvent(new TerminatedEvent());
       } else {
-        this.sendEvent(new StoppedEvent("step", this.activeThreadId));
+        const reason = "stoppedReason" in result && result.stoppedReason ? result.stoppedReason : "step";
+        this.sendEvent(new StoppedEvent(reason, this.activeThreadId));
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       response.success = false;
       response.message = message;
+      this.sendResponse(response);
       this.sendEvent(new OutputEvent(`${t("debugStepFailed", { message })}\n`, "stderr"));
       this.sendEvent(new TerminatedEvent());
-    } finally {
-      this.sendResponse(response);
     }
   }
 

@@ -15,7 +15,7 @@ const commonOptions = {
   format: "cjs" as const,
   external: ["vscode", "node:*"],
   sourcemap: "external" as const,
-  minify: false,
+  minify: { whitespace: true, syntax: true, identifiers: false },
 };
 
 console.log("Bundling extension...");

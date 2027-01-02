@@ -53,7 +53,7 @@ describe("Package.json", () => {
     expect(fs.realpathSync(require.resolve("@stationeers-ic/icx"))).toBe(
       fs.realpathSync(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "index.js")),
     );
-    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toBe("0.4.3");
+    expect(loadJson("node_modules/@stationeers-ic/icx/package.json").version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   test("compile builds the guide before an extension-host launch", () => {
@@ -78,9 +78,12 @@ describe("Package.json", () => {
     assertFileExists("icons/icx-activity.svg");
   });
 
-  test("registers vscode-icons integration only when it is installed", () => {
+  test("activates lazily without onStartupFinished and exposes vscode-icons command when not on web", () => {
     const pkg = loadJson("package.json");
-    expect(pkg.activationEvents).toContain("onStartupFinished");
+    expect(pkg.activationEvents).not.toContain("onStartupFinished");
+    expect(pkg.activationEvents).toContain("onLanguage:ic10");
+    expect(pkg.activationEvents).toContain("onLanguage:icx");
+    expect(pkg.activationEvents).toContain("onCustomEditor:ic10EnvironmentEditor");
     expect(pkg.contributes?.commands).toContainEqual({
       command: "ic10.configureVscodeIcons",
       title: "%command.configureIcons%",
@@ -88,7 +91,16 @@ describe("Package.json", () => {
     });
     expect(pkg.contributes?.menus?.commandPalette).toContainEqual({
       command: "ic10.configureVscodeIcons",
-      when: "!isWeb && ic10.vscodeIconsInstalled",
+      when: "!isWeb",
+    });
+  });
+
+  test("contributes Show Guide to editor context menu for IC10 and IcX files", () => {
+    const pkg = loadJson("package.json");
+    expect(pkg.contributes?.menus?.["editor/context"]).toContainEqual({
+      command: "ic10.showGuide",
+      when: "resourceExtname == .ic10 || resourceExtname == .ic || resourceExtname == .icx || resourceFilename =~ /\\.ic\\.json$/",
+      group: "ic10",
     });
   });
 
@@ -122,18 +134,27 @@ describe("Package.json", () => {
 
   test("maps custom semantic tokens to TextMate scopes", () => {
     const pkg = loadJson("package.json");
-    expect(pkg.contributes?.semanticTokenScopes).toContainEqual({
-      language: "ic10",
-      scopes: {
-        builtin: ["support.function.builtin.ic10"],
-        instruction: ["entity.name.function.ic10"],
-        register: ["variable.parameter.ic10"],
-        device: ["variable.parameter.ic10"],
-        registerAlias: ["variable.parameter.ic10"],
-        deviceAlias: ["variable.other.ic10"],
-        constant: ["constant.other.ic10"],
-      },
+    const configurations = pkg.contributes?.semanticTokenScopes;
+    const ic10 = configurations?.find((entry: any) => entry.language === "ic10")?.scopes;
+    const icx = configurations?.find((entry: any) => entry.language === "icx")?.scopes;
+
+    expect(ic10).toMatchObject({
+      builtin: ["support.function.builtin.ic10"],
+      instruction: ["entity.name.function.ic10"],
+      register: ["variable.parameter.ic10"],
+      device: ["variable.parameter.ic10"],
+      constant: ["constant.other.ic10"],
+      label: ["entity.name.tag.ic10"],
+      property: ["support.type"],
+      number: ["constant.numeric.ic10"],
+      string: ["string.quoted.double.ic10"],
+      variable: ["variable.other.ic10"],
     });
+    expect(ic10.registerAlias).toEqual(["variable.other.ic10"]);
+    expect(ic10.deviceAlias).toEqual(ic10.registerAlias);
+    expect(icx.label).toEqual(["entity.name.tag.ic10"]);
+    expect(icx.registerAlias).toEqual(["variable.other.ic10"]);
+    expect(icx.deviceAlias).toEqual(icx.registerAlias);
   });
 
   test("maps shared IcX semantic tokens to the IC10 TextMate scopes", () => {

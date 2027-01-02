@@ -14,6 +14,7 @@ import {
   removeNetworkLogic,
 } from "./logic/network-logic";
 import { type ConnectionOrderEntry, type ConnectionRecord, decodeMeta, encodeMeta } from "./meta";
+import type { ChipPinAliases } from "./types";
 
 export interface NodePosition {
   x: number;
@@ -63,6 +64,9 @@ interface EditorState {
   // Connection order is retained for migrating legacy editor metadata
   connectionOrder: ConnectionOrderEntry;
   connections: ConnectionRecord[];
+  pinnedProps: Record<string, string[]>;
+  metaExtras: Record<string, unknown>;
+  chipPinAliases: ChipPinAliases;
 
   // Actions - Builder
   setBuilderFromJson: (json: string) => void;
@@ -76,6 +80,8 @@ interface EditorState {
   renameChipFile: (chipId: number, fileName: string) => void;
   setChipSourceFiles: (files: string[]) => void;
   setPluginSourceFiles: (files: string[]) => void;
+  setChipPinAliases: (aliases: ChipPinAliases) => void;
+  togglePinnedProperty: (deviceId: number, propertyName: string) => void;
   setDeviceProperty: (deviceId: number, property: string, value: number) => void;
   setSlotItem: (deviceId: number, slotIndex: number, item: string | null, amount?: number) => void;
   setDevicePlugins: (deviceId: number, plugins: string[]) => void;
@@ -138,6 +144,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   nodePositions: {},
   connectionOrder: {},
   connections: [],
+  pinnedProps: {},
+  metaExtras: {},
+  chipPinAliases: {},
 
   // Initialize builder from JSON string (from extension)
   setBuilderFromJson: (json) =>
@@ -150,6 +159,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const metaData = metaEncoded ? decodeMeta(metaEncoded) : undefined;
       const restoredPositions = metaData?.nodePositions;
       const restoredConnectionOrder = metaData?.connectionOrder;
+      const pinnedProps = metaData?.pinnedProps ?? {};
+      const metaExtras: Record<string, unknown> = {};
+      if (metaData) {
+        for (const [key, value] of Object.entries(metaData)) {
+          if (key !== "nodePositions" && key !== "connectionOrder" && key !== "connections" && key !== "pinnedProps") {
+            metaExtras[key] = value;
+          }
+        }
+      }
 
       // Extract chip file names before Builder parsing
       const fileNames = new Map<number, string>();
@@ -193,6 +211,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         nodePositions: cleanedPositions,
         connectionOrder: cleanedConnectionOrder,
         connections,
+        pinnedProps,
+        metaExtras,
         selectedNodeId: null,
         lastAddedDeviceId: null,
         error: null,
@@ -201,7 +221,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   // Get builder JSON for saving (restores file names for chips, injects meta)
   getBuilderJson: () => {
-    const { builder, fileNames, nodePositions, connectionOrder, connections } = get();
+    const { builder, fileNames, nodePositions, connectionOrder, connections, pinnedProps, metaExtras } = get();
     const data = builder.toData();
     if (!Array.isArray(data.chips) || !Array.isArray(data.devices) || !Array.isArray(data.networks)) {
       throw new Error("Environment serialization returned an incomplete document");
@@ -215,7 +235,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       }
     }
     // Encode and inject meta
-    (data as Record<string, unknown>).meta = encodeMeta(nodePositions, connectionOrder, connections);
+    (data as Record<string, unknown>).meta = encodeMeta({
+      ...metaExtras,
+      nodePositions,
+      connectionOrder,
+      connections,
+      pinnedProps,
+    });
     return JSON.stringify(data);
   },
 
@@ -326,12 +352,35 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setChipSourceFiles: (files) => set({ chipSourceFiles: files }),
   setPluginSourceFiles: (files) => set({ pluginSourceFiles: files }),
 
+  setChipPinAliases: (chipPinAliases) =>
+    set((state) => ({
+      chipPinAliases,
+      version: state.version + 1,
+    })),
+
+  togglePinnedProperty: (deviceId, propertyName) =>
+    set((state) => {
+      const key = String(deviceId);
+      const current = state.pinnedProps[key] ?? [];
+      const nextNames = current.includes(propertyName)
+        ? current.filter((name) => name !== propertyName)
+        : [...current, propertyName];
+      const pinnedProps = { ...state.pinnedProps };
+      if (nextNames.length > 0) pinnedProps[key] = nextNames;
+      else delete pinnedProps[key];
+      return {
+        pinnedProps,
+        version: state.version + 1,
+        dirtyRevision: state.dirtyRevision + 1,
+      };
+    }),
+
   setDeviceProperty: (deviceId, property, value) =>
     set((state) => {
       try {
         const device = state.builder.Devices.get(deviceId);
         if (!device?.props) return { error: `Device ${deviceId} does not support properties` };
-        if ((device.props.forceRead(property) ?? 0) === value) return {};
+        if (device.props.forceRead(property) === value) return {};
         device.props.forceWrite(property, value);
         return {
           version: state.version + 1,
@@ -405,6 +454,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         const nodePositions = Object.fromEntries(
           Object.entries(state.nodePositions).filter(([id]) => !removedDevices.has(Number(id))),
         );
+        const pinnedProps = Object.fromEntries(
+          Object.entries(state.pinnedProps).filter(([id]) => !removedDevices.has(Number(id))),
+        );
         const selectedDeviceId = state.selectedNodeId?.startsWith("device-")
           ? Number(state.selectedNodeId.replace("device-", ""))
           : null;
@@ -413,6 +465,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
           connections: result.connections,
           connectionOrder: result.connectionOrder,
           nodePositions,
+          pinnedProps,
           error: null,
           version: state.version + 1,
           dirtyRevision: state.dirtyRevision + 1,

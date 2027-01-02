@@ -18,7 +18,7 @@
     "Snippets"
   ],
   "activationEvents": [
-    "onStartupFinished",
+    "onCustomEditor:ic10EnvironmentEditor",
     "onLanguage:ic10",
     "onLanguage:icx",
     "onCommand:icx.compile",
@@ -213,14 +213,32 @@
           "device": [
             "variable.parameter.ic10"
           ],
+          "variable": [
+            "variable.other.ic10"
+          ],
           "registerAlias": [
-            "variable.parameter.ic10"
+            "variable.other.ic10"
           ],
           "deviceAlias": [
             "variable.other.ic10"
           ],
           "constant": [
             "constant.other.ic10"
+          ],
+          "label": [
+            "entity.name.tag.ic10"
+          ],
+          "property": [
+            "support.type"
+          ],
+          "number": [
+            "constant.numeric.ic10"
+          ],
+          "string": [
+            "string.quoted.double.ic10"
+          ],
+          "comment": [
+            "comment.line.number-sign.ic10"
           ]
         }
       },
@@ -239,14 +257,32 @@
           "device": [
             "variable.parameter.ic10"
           ],
+          "variable": [
+            "variable.other.ic10"
+          ],
           "registerAlias": [
-            "variable.parameter.ic10"
+            "variable.other.ic10"
           ],
           "deviceAlias": [
             "variable.other.ic10"
           ],
           "constant": [
             "constant.other.ic10"
+          ],
+          "label": [
+            "entity.name.tag.ic10"
+          ],
+          "property": [
+            "support.type"
+          ],
+          "number": [
+            "constant.numeric.ic10"
+          ],
+          "string": [
+            "string.quoted.double.ic10"
+          ],
+          "comment": [
+            "comment.line.number-sign.ic10"
           ]
         }
       }
@@ -374,10 +410,15 @@
       "commandPalette": [
         {
           "command": "ic10.configureVscodeIcons",
-          "when": "!isWeb && ic10.vscodeIconsInstalled"
+          "when": "!isWeb"
         }
       ],
       "editor/context": [
+        {
+          "command": "ic10.showGuide",
+          "when": "resourceExtname == .ic10 || resourceExtname == .ic || resourceExtname == .icx || resourceFilename =~ /\\.ic\\.json$/",
+          "group": "ic10"
+        },
         {
           "command": "icx.compile",
           "when": "resourceExtname == .icx",

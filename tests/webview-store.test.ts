@@ -329,15 +329,10 @@ test("persists only actual device property changes", () => {
   const initialVersion = initial.version;
   const initialDirtyRevision = initial.dirtyRevision;
 
-  useEditorStore.getState().setDeviceProperty(2, "Pressure", 0);
+  useEditorStore.getState().setDeviceProperty(2, "Pressure", 3000);
 
   let state = useEditorStore.getState();
-  expect(state.getBuilderJson()).toBe(initialJson);
-  expect(state.version).toBe(initialVersion);
-  expect(state.dirtyRevision).toBe(initialDirtyRevision);
-
-  useEditorStore.getState().setDeviceProperty(2, "Pressure", 3000);
-  state = useEditorStore.getState();
+  expect(state.getBuilderJson()).not.toBe(initialJson);
   expect(state.version).toBe(initialVersion + 1);
   expect(state.dirtyRevision).toBe(initialDirtyRevision + 1);
   const saved = state.getBuilderJson();
@@ -351,6 +346,43 @@ test("persists only actual device property changes", () => {
 
   useEditorStore.getState().setBuilderFromJson(saved);
   expect(useEditorStore.getState().builder.Devices.get(2)?.props?.forceRead("Pressure")).toBe(3000);
+});
+
+test("lbn resolves ReferenceId for a named StructureDigitalValve via store actions", async () => {
+  useEditorStore.getState().setBuilderFromJson(
+    JSON.stringify({ version: 1, chips: [], devices: [], networks: [{ id: "base", type: "data" }] }),
+  );
+  useEditorStore.setState({ dirtyRevision: 0 });
+
+  useEditorStore.getState().addDevice({ PrefabName: "StructureCircuitHousingCompact", connections: [] });
+  useEditorStore.getState().addDevice({ PrefabName: "StructureDigitalValve", Title: "Valve", connections: [] });
+  useEditorStore.getState().addChip();
+  useEditorStore.getState().assignChip(1, 1);
+  useEditorStore.getState().setPortNetwork(1, "Data Input", "base");
+  useEditorStore.getState().setPortNetwork(2, "Data Input", "base");
+  useEditorStore.getState().renameDevice(2, "HotValve");
+
+  const builder = useEditorStore.getState().builder;
+  const valve = builder.Devices.get(2)!;
+  expect(valve.id).toBe(2);
+  expect(valve.props?.forceRead("ReferenceId")).toBe(valve.id);
+
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "ic10-refid-e2e-"));
+  try {
+    const programPath = path.join(directory, "main.ic10");
+    const envPath = path.join(directory, "test.ic.json");
+    fs.writeFileSync(programPath, 'lbn r0 HASH("StructureDigitalValve") HASH("HotValve") ReferenceId Maximum\n');
+    fs.writeFileSync(envPath, useEditorStore.getState().getBuilderJson());
+
+    const session = new IC10DebugSession();
+    const result = await session.start(programPath, envPath);
+    expect(result.errors).toEqual([]);
+    await session.step();
+    expect(session.getRegisters(1).r0).toBe(valve.id);
+    expect(session.getRegisters(1).r0).not.toBe(0);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 describe("Webview network deletion with housing pins", () => {

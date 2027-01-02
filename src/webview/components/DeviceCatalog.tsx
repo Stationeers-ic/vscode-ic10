@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import type { DeviceType } from "../hooks/useDeviceData";
 import "./DeviceCatalog.css";
 
@@ -18,6 +20,12 @@ export function DeviceCatalog({
   onSearchQueryChange,
   onAddDevice,
 }: DeviceCatalogProps) {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    searchInputRef.current?.focus();
+  }, []);
+
   const allTags = (() => {
     const tags = new Set<string>();
     for (const d of allDevices) {
@@ -45,7 +53,9 @@ export function DeviceCatalog({
   return (
     <div className="device-catalog">
       <input
+        ref={searchInputRef}
         type="text"
+        autoFocus
         aria-label="Search devices"
         value={searchQuery}
         onChange={(e) => onSearchQueryChange(e.target.value)}

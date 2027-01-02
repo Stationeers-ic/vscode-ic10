@@ -23,6 +23,9 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
   const builder = useEditorStore((st) => st.builder);
   const fileNames = useEditorStore((st) => st.fileNames);
   const renameDevice = useEditorStore((st) => st.renameDevice);
+  const pinnedProps = useEditorStore((st) => st.pinnedProps[deviceId]);
+  const togglePinnedProperty = useEditorStore((st) => st.togglePinnedProperty);
+  const chipPinAliases = useEditorStore((st) => st.chipPinAliases);
 
   const { getDevice } = useDeviceData();
 
@@ -160,10 +163,24 @@ export function PropertyEditor({ deviceId }: PropertyEditorProps) {
         {activeTab === "ports" && (
           <PortsTab device={device} fixedPorts={fixedPorts} portNetworkMap={portNetworkMap} builder={builder} />
         )}
-        {activeTab === "props" && <PropsTab device={device} rawData={rawData} currentProps={currentProps} />}
+        {activeTab === "props" && (
+          <PropsTab
+            device={device}
+            rawData={rawData}
+            currentProps={currentProps}
+            pinnedProps={pinnedProps ?? []}
+            onTogglePin={(propertyName) => togglePinnedProperty(deviceId, propertyName)}
+          />
+        )}
         {activeTab === "slots" && <SlotsTab device={device} rawData={rawData} currentSlots={currentSlots} />}
         {activeTab === "plugins" && <PluginsTab device={device} />}
-        {activeTab === "pins" && housing && <PinsTab housing={housing} builder={builder} />}
+        {activeTab === "pins" && housing && (
+          <PinsTab
+            housing={housing}
+            builder={builder}
+            pinAliases={chipId !== undefined ? chipPinAliases[chipId] : undefined}
+          />
+        )}
       </div>
 
       {rawData && (

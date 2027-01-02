@@ -2,14 +2,16 @@ import type { Builer, Housing } from "@stationeers-ic/ic10";
 import { useCallback, useMemo } from "react";
 
 import { useEditorStore } from "../store";
+import type { PinAliasesByPin } from "../types";
 import "./PropertyEditor.css";
 
 interface PinsTabProps {
   housing: Housing;
   builder: Builer;
+  pinAliases?: PinAliasesByPin;
 }
 
-export function PinsTab({ housing, builder }: PinsTabProps) {
+export function PinsTab({ housing, builder, pinAliases }: PinsTabProps) {
   const connectPin = useEditorStore((s) => s.connectPin);
 
   // Find devices on the same data network as the housing
@@ -71,13 +73,21 @@ export function PinsTab({ housing, builder }: PinsTabProps) {
 
       {Array.from({ length: pinCount }, (_, i) => i).map((pinNumber) => {
         const pinKey = `d${pinNumber}`;
+        const aliases = pinAliases?.[pinKey];
         const currentDeviceId = pinDeviceMap.get(pinNumber);
         const currentDevice = currentDeviceId !== undefined ? builder.Devices.get(currentDeviceId) : undefined;
 
         return (
           <div key={pinKey} className="prop-card">
             <div className="prop-card__header">
-              <span className="prop-card__name">{pinKey}</span>
+              <span className="prop-card__name">
+                {pinKey}
+                {aliases && aliases.length > 0 && (
+                  <span className="prop-card__pin-aliases" title={`Pin alias: ${aliases.join(", ")}`}>
+                    {aliases.join(", ")}
+                  </span>
+                )}
+              </span>
               {currentDevice && <span className="prop-card__badge">{currentDevice.name.toString()}</span>}
             </div>
 

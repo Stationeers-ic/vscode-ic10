@@ -48,6 +48,7 @@ function createIc10Grammar() {
     patterns: [
       { include: "#comments" },
       { include: "#declarations" },
+      { include: "#branchTarget" },
       { include: "#entity" },
       { include: "#variable" },
       { include: "#constant" },
@@ -81,6 +82,17 @@ function createIc10Grammar() {
           { name: "entity.name.tag.ic10", match: "^\\s*\\w+\\s*:" },
         ],
       },
+      branchTarget: {
+        patterns: [
+          {
+            match: "\\b(j|jal)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+            captures: {
+              1: { name: "entity.name.function.ic10" },
+              2: { name: "entity.name.tag.ic10" },
+            },
+          },
+        ],
+      },
       variable: {
         patterns: [
           { name: "variable.parameter.ic10", match: "\\b(r\\d+|sp|ra)\\b" },
@@ -112,6 +124,8 @@ function createIcxGrammar() {
       { include: "#keywords" },
       { include: "#deviceAccess" },
       { include: "#extendedConstants" },
+      { include: "#branchTarget" },
+      { include: "#labels" },
       { include: "source.ic10" },
       { include: "#functions" },
       { include: "#strings" },
@@ -203,6 +217,20 @@ function createIcxGrammar() {
             match: "\\b(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?\\b",
           },
         ],
+      },
+      branchTarget: {
+        patterns: [
+          {
+            match: "\\b(j|jal)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+            captures: {
+              1: { name: "entity.name.function.ic10" },
+              2: { name: "entity.name.tag.ic10" },
+            },
+          },
+        ],
+      },
+      labels: {
+        patterns: [{ name: "entity.name.tag.ic10", match: "^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:" }],
       },
       functions: {
         patterns: [

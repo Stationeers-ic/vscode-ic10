@@ -94,7 +94,10 @@ debug.log(deviceId, found, initialized, connected, readable, writable, invalid, 
     try {
       const initialized = await request("initialize", { processId: null, rootUri: null, capabilities: {} });
       expect(initialized.capabilities.semanticTokensProvider).toBeDefined();
-      expect(initialized.serverInfo.version).toBe("0.4.3");
+      expect(initialized.serverInfo.version).toBe(
+        JSON.parse(readFileSync(path.join(ROOT, "node_modules", "@stationeers-ic", "icx", "package.json"), "utf8"))
+          .version,
+      );
       child.send({ jsonrpc: "2.0", method: "initialized", params: {} });
       const uri = "file:///node-icx-test.icx";
       child.send({

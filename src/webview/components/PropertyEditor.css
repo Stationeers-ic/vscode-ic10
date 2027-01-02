@@ -114,6 +114,56 @@
   font-size: 12px;
 }
 
+.prop-card__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.prop-card__pin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--vscode-icon-foreground);
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.prop-card__pin-btn:hover {
+  background-color: var(--vscode-toolbar-hoverBackground);
+  opacity: 1;
+}
+
+.prop-card__pin-btn--active {
+  color: var(--vscode-textLink-foreground);
+  opacity: 1;
+}
+
+.prop-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prop-section__header {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--vscode-descriptionForeground);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.prop-card__pin-aliases {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--vscode-descriptionForeground);
+}
+
 .prop-card__meta {
   font-size: 9px;
   color: var(--vscode-descriptionForeground);

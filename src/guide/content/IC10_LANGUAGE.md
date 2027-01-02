@@ -148,6 +148,8 @@ Notation rules:
 - `[A-Za-z_][A-Za-z0-9_]*` is recommended for custom identifiers;
 - arithmetic expressions are not available in arguments: calculating `x + 1` requires a separate `add` instruction.
 
+**Physical line numbering in the game and VS Code.** In-game IC10 editor line numbers and runtime errors reported as `at line N` use 0-based physical line indices. Blank lines, comment lines, `alias` lines, and label lines all count as physical lines, and `TrimEnd()` trailing-whitespace trimming plus the game editor limits apply (at most 128 lines, 4096 characters total, and 90 characters per line). VS Code gutter line numbers and breakpoints are always 1-based (DAP), even though LSP ranges are 0-based internally. To convert a game line reference to VS Code, use **VS Code line = game line N + 1** (game line 34 is VS Code line 35). Extension error messages show both locations, for example `main.ic10:35:1 (IC10 line 34) ...`, and LSP diagnostics underline the matching VS Code line while appending an `[IC10 line N]` suffix.
+
 ### 3.2. `alias`
 
 ```text
@@ -432,6 +434,8 @@ Examples of `jr` for an instruction located on line 10:
 |   `jr 3` |                                      13 |
 
 The target of `j` and `jal` can be a register. This is used for `j ra` returns and computed jumps.
+
+A numeric literal target such as `j 18` is a 0-based physical line index in both the game and the emulator, just like label addresses. `j 18` therefore jumps to game line index 18, which is line 19 in the VS Code gutter (and to the generated instruction at that index in IcX output). A numeric jump `j <N>` to a line index past the end of the program halts execution at program end rather than wrapping or looping.
 
 ### 6.2. Condition naming system
 
@@ -903,6 +907,8 @@ Operation correspondence:
 
 `l` and `s` also accept a register containing a `ReferenceId`; `ld` and `sd` make the intent explicit.
 
+In the VS Code extension's emulator environments (`.ic.json`), a device exposes `ReferenceId` equal to its numeric device `id` by default, which matches ID-based device addressing. This default value is not written into the saved `.ic.json` `props` array; only an explicitly configured property is stored there, and an explicit `props` entry overrides the default.
+
 ### 9.3. Slots
 
 A slot contains an item or nested device and has its own set of `LogicSlotType` values:
@@ -1009,6 +1015,12 @@ lbn r0 SENSOR_TYPE SENSOR_NAME Temperature Average
 ```
 
 The name is assigned with a Labeller. The filter requires both type and name to match.
+
+In the VS Code extension, batch lookups such as `lbn` only find devices connected to the chip's **data network**. The device's `name` field in `.ic.json` is the label hashed by `HASH("Device Name")`, whereas `device.id` is its numeric `ReferenceId`. To make a named lookup succeed, the `name` label in `.ic.json` must hash to the exact `HASH("Device Name")` used in code — in the Visual Editor, rename the device to match the code string including case and spaces. A common pattern is to read `ReferenceId` itself with `lbn` to discover a matching device's numeric ID:
+
+```ic10
+lbn r0 HASH("StructureGasSensor") HASH("Hangar Sensor") ReferenceId Maximum
+```
 
 ### 9.7. Batch slot operations
 

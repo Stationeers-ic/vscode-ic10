@@ -29,14 +29,14 @@ test("reports a validation error with a 1-based source location", async () => {
 
     expect(result.env).toBeNull();
     expect(result.errors).toEqual([
-      "main.ic10:1:1 ARGUMENT_ERROR: Invalid count of arguments: 5 (expected: 3)",
+      "main.ic10:1:1 (IC10 line 0) ARGUMENT_ERROR: Invalid count of arguments: 5 (expected: 3)",
     ]);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
 
-test("reports a runtime error with a 1-based source location", async () => {
+test("reports a runtime error with a 1-based source location and 0-based IC10 line", async () => {
   const { directory, program, environment } = makeEnvironment("l r0 d0 On\nyield\n");
   try {
     const session = new IC10DebugSession();
@@ -45,7 +45,7 @@ test("reports a runtime error with a 1-based source location", async () => {
     const result = await session.step();
 
     expect(result?.errors).toHaveLength(1);
-    expect(result?.errors[0]).toContain("main.ic10:1:1");
+    expect(result?.errors[0]).toContain("main.ic10:1:1 (IC10 line 0)");
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

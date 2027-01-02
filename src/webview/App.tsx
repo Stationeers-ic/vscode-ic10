@@ -11,6 +11,7 @@ import "./App.css";
 
 export function App() {
   const setBuilderFromJson = useEditorStore((s) => s.setBuilderFromJson);
+  const setChipPinAliases = useEditorStore((s) => s.setChipPinAliases);
   const setChipSourceFiles = useEditorStore((s) => s.setChipSourceFiles);
   const setPluginSourceFiles = useEditorStore((s) => s.setPluginSourceFiles);
   const getBuilderJson = useEditorStore((s) => s.getBuilderJson);
@@ -29,6 +30,9 @@ export function App() {
       const message = event.data;
       if (message.type === "loadEnvironment") {
         setBuilderFromJson(JSON.stringify(message.environment));
+        setChipPinAliases(message.chipPinAliases ?? {});
+      } else if (message.type === "chipPinAliases") {
+        setChipPinAliases(message.aliases ?? {});
       } else if (message.type === "chipFiles") {
         setChipSourceFiles(message.files);
       } else if (message.type === "pluginFiles") {
@@ -50,7 +54,7 @@ export function App() {
     };
     window.addEventListener("message", handler);
     return () => window.removeEventListener("message", handler);
-  }, [setBuilderFromJson, getBuilderJson, setError, setChipSourceFiles, setPluginSourceFiles]);
+  }, [setBuilderFromJson, setChipPinAliases, getBuilderJson, setError, setChipSourceFiles, setPluginSourceFiles]);
 
   useEffect(() => {
     const vscode = getVsCodeApi();

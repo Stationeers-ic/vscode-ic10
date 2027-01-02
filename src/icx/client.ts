@@ -10,10 +10,14 @@ import {
 } from "vscode-languageclient/node";
 
 import { t } from "../i18n";
+import { shouldStartLanguageClient } from "../lazy-client";
+import { sanitizeDocumentSymbols } from "../lsp/sanitize-symbols";
 import { compileIcxDocument } from "./compiler";
 import { ICX_RESOURCE_VIEW_ID, IcxResourceUsageView } from "./resource-view";
 
 let client: LanguageClient | undefined;
+let clientStarted = false;
+let clientStartPromise: Promise<void> | null = null;
 let outputChannel: vscode.OutputChannel | undefined;
 
 export function activateIcx(context: vscode.ExtensionContext): void {
@@ -22,14 +26,23 @@ export function activateIcx(context: vscode.ExtensionContext): void {
     run: { module: serverModule, transport: TransportKind.ipc },
     debug: { module: serverModule, transport: TransportKind.ipc },
   };
+
+  const icxWatcher = vscode.workspace.createFileSystemWatcher("**/*.icx");
+  const envWatcher = vscode.workspace.createFileSystemWatcher("**/*.ic.json");
+  context.subscriptions.push(icxWatcher, envWatcher);
+
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "icx" }],
     initializationOptions: { locale: vscode.env.language },
     synchronize: {
-      fileEvents: [
-        vscode.workspace.createFileSystemWatcher("**/*.icx"),
-        vscode.workspace.createFileSystemWatcher("**/*.ic.json"),
-      ],
+      fileEvents: [icxWatcher, envWatcher],
+    },
+    middleware: {
+      provideDocumentSymbols: async (document, token, next) => {
+        const result = await next(document, token);
+        if (!result) return result;
+        return sanitizeDocumentSymbols(result);
+      },
     },
   };
 
@@ -39,10 +52,42 @@ export function activateIcx(context: vscode.ExtensionContext): void {
     vscode.window.registerWebviewViewProvider(ICX_RESOURCE_VIEW_ID, resourceUsageView, {
       webviewOptions: { retainContextWhenHidden: true },
     }),
+    outputChannel,
   );
+
   client = new LanguageClient("icxLanguageServer", "IcX Language Server", serverOptions, clientOptions);
-  context.subscriptions.push(outputChannel);
-  void client.start().catch(reportIcxError);
+  context.subscriptions.push(client);
+  const icxClient = client;
+
+  const ensureStarted = (): Promise<void> => {
+    if (!clientStartPromise) {
+      clientStarted = true;
+      clientStartPromise = Promise.resolve(icxClient.start()).catch((error) => {
+        clientStarted = false;
+        clientStartPromise = null;
+        reportIcxError(error);
+      });
+    }
+    return clientStartPromise;
+  };
+
+  if (
+    shouldStartLanguageClient(
+      "icx",
+      vscode.workspace.textDocuments.map((doc) => doc.languageId),
+    )
+  ) {
+    void ensureStarted();
+  } else {
+    const openListener = vscode.workspace.onDidOpenTextDocument((doc) => {
+      if (shouldStartLanguageClient("icx", [doc.languageId], clientStarted)) {
+        openListener.dispose();
+        void ensureStarted();
+      }
+    });
+    context.subscriptions.push(openListener);
+  }
+
   context.subscriptions.push(
     vscode.commands.registerCommand("icx.compile", async () => {
       try {
@@ -78,8 +123,18 @@ export function activateIcx(context: vscode.ExtensionContext): void {
 }
 
 export async function deactivateIcx(): Promise<void> {
-  await client?.stop();
+  const activeClient = client;
   client = undefined;
+  clientStartPromise = null;
+  const wasStarted = clientStarted;
+  clientStarted = false;
+  if (activeClient && wasStarted) {
+    try {
+      await activeClient.stop();
+    } catch {
+      // Client may already have stopped.
+    }
+  }
 }
 
 async function compileActiveDocument(): Promise<void> {

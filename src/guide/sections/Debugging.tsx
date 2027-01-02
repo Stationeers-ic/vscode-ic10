@@ -69,7 +69,9 @@ export const Debugging: FC<Props> = ({ t }) => (
         </tr>
         <tr>
           <td>{t("debugBreakpoints")}</td>
-          <td>{t("debugBreakpointsDesc")}</td>
+          <td>
+            <Html html={t("debugBreakpointsDesc")} />
+          </td>
         </tr>
         <tr>
           <td>{t("debugScopes")}</td>
@@ -83,9 +85,53 @@ export const Debugging: FC<Props> = ({ t }) => (
         </tr>
         <tr>
           <td>{t("debugStep")}</td>
-          <td>{t("debugStepDesc")}</td>
+          <td>
+            <Html html={t("debugStepDesc")} />
+          </td>
         </tr>
       </tbody>
     </table>
+    <div className="card">
+      <h3>{t("debugLineNumbersTitle")}</h3>
+      <ul>
+        <li>
+          <Html html={t("debugLineNumbersPhysical")} />
+        </li>
+        <li>
+          <Html html={t("debugLineNumbersFormula")} />
+        </li>
+        <li>
+          <Html html={t("debugLineNumbersJump")} />
+        </li>
+        <li>
+          <Html html={t("debugLineNumbersErrors")} />
+        </li>
+      </ul>
+    </div>
+    <div className="card">
+      <h3>{t("debugExecutionTitle")}</h3>
+      <ul>
+        <li>
+          <Html html={t("debugContinueYield")} />
+        </li>
+        <li>
+          <Html html={t("debugSleepPause")} />
+        </li>
+        <li>
+          <Html html={t("debugContinueErrors")} />
+        </li>
+      </ul>
+    </div>
+    <div className="card">
+      <h3>{t("debugIcxTitle")}</h3>
+      <ul>
+        <li>
+          <Html html={t("debugIcxStep")} />
+        </li>
+        <li>
+          <Html html={t("debugIcxAddresses")} />
+        </li>
+      </ul>
+    </div>
   </>
 );

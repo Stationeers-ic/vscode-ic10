@@ -80,11 +80,15 @@ export const VisualEditor: FC<Props> = ({ t }) => (
         </tr>
         <tr>
           <td>{t("visualEditorFeatureCatalog")}</td>
-          <td>{t("visualEditorFeatureCatalogDesc")}</td>
+          <td>
+            <Html html={t("visualEditorFeatureCatalogDesc")} />
+          </td>
         </tr>
         <tr>
           <td>{t("visualEditorFeatureProps")}</td>
-          <td>{t("visualEditorFeaturePropsDesc")}</td>
+          <td>
+            <Html html={t("visualEditorFeaturePropsDesc")} />
+          </td>
         </tr>
         <tr>
           <td>{t("visualEditorFeatureSourceNavigation")}</td>
@@ -102,6 +106,21 @@ export const VisualEditor: FC<Props> = ({ t }) => (
         </tr>
       </tbody>
     </table>
+
+    <div className="card">
+      <h3>{t("visualEditorPropsPinsCardTitle")}</h3>
+      <ul>
+        <li>
+          <Html html={t("visualEditorPinnedProps")} />
+        </li>
+        <li>
+          <Html html={t("visualEditorPinAliases")} />
+        </li>
+        <li>
+          <Html html={t("visualEditorContextMenuTip")} />
+        </li>
+      </ul>
+    </div>
 
     <h3>{t("visualEditorNetworkTypes")}</h3>
     <table>

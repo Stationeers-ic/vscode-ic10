@@ -2,7 +2,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { DEVICES, i18n, INSTRUCTIONS, instructions, Languages } from "@stationeers-ic/ic10";
+import { DEVICES, i18n, INSTRUCTIONS, Languages } from "@stationeers-ic/ic10";
+import { type ArgCalc, INSTRUCTION_ARG_CALCS } from "@stationeers-ic/icx/lsp/ic10-shared";
+
+export { type ArgCalc, INSTRUCTION_ARG_CALCS };
 
 // ==================== Constants ====================
 
@@ -33,65 +36,6 @@ export const INSTRUCTION_SET = new Set(Object.keys(INSTRUCTIONS));
 
 // INSTRUCTIONS map typed for convenience
 export const INSTRUCTIONS_MAP = INSTRUCTIONS as Record<string, { name: string; description: string; example: string }>;
-
-// ==================== Argument Calculator Types ====================
-
-// Argument calculator types from @stationeers-ic/ic10
-export type ArgCalc =
-  | "registerLink"
-  | "devicePin"
-  | "deviceId"
-  | "devicePinOrId"
-  | "deviceHash"
-  | "logic"
-  | "logicSlot"
-  | "logicBatchMethod"
-  | "logicReagentMode"
-  | "reagentHash"
-  | "anyNumber"
-  | "jumpTarget"
-  | "custom";
-
-// Extract argument calculator types from instruction class source
-export function extractArgTypes(cls: { prototype: { argumentList: { toString(): string } } }): ArgCalc[] {
-  const src = cls.prototype.argumentList.toString();
-  const args: ArgCalc[] = [];
-
-  const kMatches = [...src.matchAll(/K\.(\w+)\(/g)];
-  if (kMatches.length > 0) {
-    for (const m of kMatches) {
-      args.push(m[1] as ArgCalc);
-    }
-  } else if (src.includes("canBeAlias") || src.includes("canBeLabel")) {
-    args.push("custom");
-  }
-
-  return args;
-}
-
-// Pre-computed argument types for all instructions
-export const INSTRUCTION_ARG_CALCS = new Map<string, ArgCalc[]>();
-
-// Build argument calculator map at module load time
-function buildArgCalcMap(): void {
-  try {
-    const instrEntries = Object.entries(instructions) as Array<
-      [string, { prototype?: { argumentList?: { toString(): string } } } | undefined]
-    >;
-    for (const [name, cls] of instrEntries) {
-      if (cls?.prototype?.argumentList) {
-        INSTRUCTION_ARG_CALCS.set(
-          name,
-          extractArgTypes(cls as { prototype: { argumentList: { toString(): string } } }),
-        );
-      }
-    }
-  } catch {
-    // Fallback: will use example-based parsing
-  }
-}
-
-buildArgCalcMap();
 
 // ==================== Line Parsing ====================
 
@@ -179,13 +123,13 @@ export function getWordAtTextPosition(text: string, line: number, character: num
 // Check if a token is a register (r0-r17, sp, ra)
 export function isRegister(token: string): boolean {
   const lower = token.toLowerCase();
-  return /^r\d+$/.test(lower) || lower === "sp" || lower === "ra";
+  return /^r([0-9]|1[0-7])$/.test(lower) || lower === "sp" || lower === "ra";
 }
 
 // Check if a token is a device pin (d0-d5, db, drN, drrN)
 export function isDevicePin(token: string): boolean {
   const lower = token.toLowerCase();
-  return /^d\d+$/.test(lower) || lower === "db" || /^dr\d+$/.test(lower) || /^drr\d+$/.test(lower);
+  return /^d[0-5]$/.test(lower) || lower === "db" || /^dr\d+$/.test(lower) || /^drr\d+$/.test(lower);
 }
 
 // Check if a token is a number (decimal, hex $FF, binary %1010)

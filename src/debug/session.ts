@@ -26,6 +26,7 @@ interface ChipSourceMap {
   housing: string;
   variables: IcxDebugVariable[];
   consoleEvents: IcxConsoleEvent[];
+  functionRanges: Array<{ start: number; end: number }>;
 }
 
 interface BreakpointRequest {
@@ -41,18 +42,73 @@ export interface SourceLocation {
 
 export type IC10DebugSessionOptions = DevicePluginHostOptions;
 
+export type SourceStepKind = "next" | "in" | "out";
+
+export interface StepResult {
+  line: number;
+  env: EnvSchema;
+  errors: string[];
+  chipId?: number;
+  yielded?: boolean;
+  finished?: boolean;
+  halted?: boolean;
+}
+
+export interface ContinueResult {
+  line: number;
+  stopped: boolean;
+  reason: "breakpoint" | "pause" | "yield" | null;
+  env: EnvSchema;
+  errors: string[];
+  chipId?: number;
+}
+
+export interface SourceStepResult {
+  line: number;
+  env: EnvSchema;
+  errors: string[];
+  chipId?: number;
+  stoppedReason?: "breakpoint" | "pause" | "yield" | "step";
+  finished?: boolean;
+  halted?: boolean;
+}
+
+type SleepContext = { sleepHandler?: (seconds: number) => Promise<void> };
+type RunnerStopState = { executionStopped?: boolean };
+
+function findFunctionRanges(source: string): Array<{ start: number; end: number }> {
+  const ranges: Array<{ start: number; end: number }> = [];
+  const pattern = /\bfunc\s+[A-Za-z_]\w*\s*\([^)]*\)\s*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(source))) {
+    const braceStart = match.index + match[0].lastIndexOf("{");
+    let depth = 0;
+    for (let index = braceStart; index < source.length; index++) {
+      const char = source[index];
+      if (char === "{") depth++;
+      else if (char === "}") {
+        depth--;
+        if (depth === 0) {
+          ranges.push({ start: match.index, end: index + 1 });
+          pattern.lastIndex = index + 1;
+          break;
+        }
+      }
+    }
+  }
+  return ranges;
+}
+
 function formatSourceError(filePath: string, error: Ic10Error): string {
   const line = error.line === undefined ? "?" : error.line + 1;
-  const column = error.start === undefined ? "?" : error.start + 1;
-  return `${path.basename(filePath)}:${line}:${column} ${error.code}: ${error.message}`;
+  const column = error.start === undefined ? 1 : error.start + 1;
+  const ic10Line = error.line === undefined ? "" : ` (IC10 line ${error.line})`;
+  return `${path.basename(filePath)}:${line}:${column}${ic10Line} ${error.code}: ${error.message}`;
 }
 
 export class IC10DebugSession {
   private builder: Builer | null = null;
   private runners: Ic10Runner[] = [];
-  private sourceLines: string[] = [];
-  private execToSource: number[] = [];
-  private sourceToExec: number[] = [];
   private breakpoints = new Map<number, Map<number, string | undefined>>();
   private breakpointRequests = new Map<string, BreakpointRequest[]>();
   private chipSourceMaps = new Map<number, ChipSourceMap>();
@@ -64,6 +120,8 @@ export class IC10DebugSession {
   private readonly pluginHost: DevicePluginHost;
 
   // Chip metadata tracking
+  private lastBreakpointExec = new Map<number, number>();
+
   private chipFiles = new Map<number, string>(); // chipId → source file path
   private mainChipId: number = 0;
   private chipPrefabs = new Map<number, string>(); // chipId → PrefabName
@@ -81,8 +139,10 @@ export class IC10DebugSession {
     icxSource?: IcxDebugSource,
     locale = "en",
   ): Promise<{ errors: string[]; env: EnvSchema | null }> {
+    this.clearSleepHandlers();
     await this.pluginHost.dispose();
     this.finished = false;
+    this.lastBreakpointExec.clear();
     this.seenErrorIds.clear();
     this.consoleEndEmitted.clear();
     this.chipSourceMaps.clear();
@@ -146,8 +206,6 @@ export class IC10DebugSession {
 
           // Validate main chip code
           if (chipConfig.id === this.mainChipId) {
-            this.sourceLines = code.split("\n");
-
             const validationErrors = await ValidateIc10Runner.validate(code);
             const criticalErrors = validationErrors.filter(
               (e) => e.severity === ErrorSeverity.Critical || e.severity === ErrorSeverity.Strong,
@@ -191,9 +249,12 @@ export class IC10DebugSession {
     // Collect all runners (already initialized by builder.init())
     this.runners = Array.from(this.builder.Runners.values());
 
-    // Ensure runners are in real context for debugging
+    // Ensure runners are in real context for debugging with simulated, non-blocking sleep
     for (const runner of this.runners) {
       runner.switchContext("real");
+      (runner.realContext as SleepContext).sleepHandler = async () => {
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      };
     }
 
     if (this.chipConfigs.length === 0) {
@@ -206,15 +267,6 @@ export class IC10DebugSession {
         errors: [t("chipNotAssigned", { id: this.mainChipId }), t("assignChip", { file: path.basename(envPath) })],
         env: null,
       };
-    }
-
-    // Build line mappings for main chip
-    if (mainRunner) {
-      this.execToSource = mainRunner.lines.map((line) => line.position);
-      this.sourceToExec = new Array(this.sourceLines.length).fill(-1);
-      for (let i = 0; i < this.execToSource.length; i++) {
-        this.sourceToExec[this.execToSource[i]] = i;
-      }
     }
 
     this.applyBreakpoints();
@@ -250,13 +302,15 @@ export class IC10DebugSession {
           path.normalize(path.resolve(path.dirname(chipFilePath), candidate.file)) === path.normalize(chipFilePath),
       ) ?? manifest.outputs.find((candidate) => candidate.name === debugSource.housing && chipId === this.mainChipId);
     if (!output) return;
+    const source = fs.readFileSync(debugSource.sourcePath, "utf-8");
     this.chipSourceMaps.set(chipId, {
       sourcePath: debugSource.sourcePath,
       entries: output.sourceMap,
-      source: fs.readFileSync(debugSource.sourcePath, "utf-8"),
+      source,
       housing: output.name,
       variables: output.variables ?? [],
       consoleEvents: output.consoleEvents ?? [],
+      functionRanges: findFunctionRanges(source),
     });
   }
 
@@ -318,41 +372,66 @@ export class IC10DebugSession {
   }
 
   // Execute one step across ALL chips
-  async step(): Promise<{ line: number; env: EnvSchema; errors: string[] } | null> {
+  async step(serializeEnv = true): Promise<StepResult | null> {
     if (this.finished || this.runners.length === 0) return null;
 
     try {
-      // Step ALL runners
       let anyHasMore = false;
+      let yielded = false;
+      let haltedOnError = false;
       for (const runner of this.runners) {
         this.emitConsoleEvents(runner.realContext.housing?.chip?.id ?? 0);
+        const execIdxBefore = runner.context.getNextLineIndex();
+        const lineBefore = runner.lines[execIdxBefore] as { instructionName?: string } | undefined;
+        const wasStopped = (runner as unknown as RunnerStopState).executionStopped === true;
         const hasMore = await runner.step();
+        const executedInstruction = !wasStopped && execIdxBefore < runner.lines.length;
+        if (executedInstruction && lineBefore?.instructionName?.toLowerCase() === "yield") {
+          yielded = true;
+        }
+        if (runner.context.criticalError !== false || ((wasStopped || !hasMore) && runner.context.errors.length > 0)) {
+          haltedOnError = true;
+        }
         if (hasMore) anyHasMore = true;
       }
 
       await this.pluginHost.tick();
 
-      // Collect errors from all runners
       const errors = this.collectAllErrors();
-
-      // Update environment
-      this.lastEnv = this.builder?.toData(true) ?? null;
+      const env =
+        serializeEnv || !anyHasMore || haltedOnError ? this.snapshotEnv() : (this.lastEnv ?? ({} as EnvSchema));
+      const line = this.getCurrentLine();
 
       if (!anyHasMore) {
-        await this.dispose();
+        if (haltedOnError || errors.length > 0) {
+          return { line, env, errors, yielded, finished: false, halted: true };
+        }
+        // Finish plugin lifecycle and mark EOF without disposing runner/builder state used by Variables and stack views.
+        this.finished = true;
+        await this.pluginHost.dispose().catch(() => {});
         return null;
       }
 
-      // Get current line (main chip)
-      const line = this.getCurrentLine();
-
-      return { line, env: this.lastEnv ?? ({} as EnvSchema), errors };
+      return { line, env, errors, yielded };
     } catch (e: any) {
       this.finished = true;
+      this.clearSleepHandlers();
       await this.pluginHost.dispose().catch(() => {});
       console.error("[SESSION] step error:", e.message);
       throw e;
     }
+  }
+
+  private snapshotEnv(): EnvSchema {
+    if (this.builder) {
+      this.lastEnv = this.builder.toData(true);
+    }
+    return this.lastEnv ?? ({} as EnvSchema);
+  }
+
+  private getSpValue(chipId: number): number {
+    const chip = this.getRunnerForChip(chipId)?.realContext.housing?.chip;
+    return chip ? (chip.registers.get(chip.SP) ?? 0) : 0;
   }
 
   private emitConsoleEvents(chipId: number): void {
@@ -380,57 +459,260 @@ export class IC10DebugSession {
     }
   }
 
-  async continue(shouldPause: () => boolean = () => false): Promise<{
-    line: number;
-    stopped: boolean;
-    reason: "breakpoint" | "pause" | null;
-    env: EnvSchema;
-    errors: string[];
-    chipId?: number;
-  } | null> {
+  async continue(shouldPause: () => boolean = () => false): Promise<ContinueResult | null> {
     if (this.finished || this.runners.length === 0) return null;
 
     let steps = 0;
+    let lastYield = Date.now();
+    let firstIteration = true;
     while (!this.finished) {
       if (shouldPause()) {
+        this.lastBreakpointExec.clear();
         return {
           line: this.getCurrentLine(),
           stopped: true,
           reason: "pause",
-          env: this.lastEnv ?? ({} as EnvSchema),
+          env: this.snapshotEnv(),
           errors: [],
         };
       }
 
-      const result = await this.step();
+      for (const runner of this.runners) {
+        const chipId = runner.realContext.housing?.chip?.id ?? 0;
+        const execIdx = runner.context.getNextLineIndex();
+        const skipCurrentBreakpoint = firstIteration && this.lastBreakpointExec.get(chipId) === execIdx;
+        if (skipCurrentBreakpoint) this.lastBreakpointExec.delete(chipId);
+        if (!skipCurrentBreakpoint && this.matchBreakpoint(chipId, execIdx)) {
+          this.lastBreakpointExec.set(chipId, execIdx);
+          return {
+            line: this.getCurrentLine(chipId),
+            stopped: true,
+            reason: "breakpoint",
+            env: this.snapshotEnv(),
+            errors: [],
+            chipId,
+          };
+        }
+      }
+
+      const result = await this.step(false);
+      firstIteration = false;
       if (!result) break;
       steps++;
 
       for (const runner of this.runners) {
         const chipId = runner.realContext.housing?.chip?.id ?? 0;
         const execIdx = runner.context.getNextLineIndex();
-        const chipBreakpoints = this.breakpoints.get(chipId);
-        if (!chipBreakpoints?.has(execIdx)) continue;
-        const condition = chipBreakpoints.get(execIdx);
-        if (!condition || this.evaluateCondition(condition)) {
+        if (this.matchBreakpoint(chipId, execIdx)) {
+          this.lastBreakpointExec.set(chipId, execIdx);
           return {
             line: this.getCurrentLine(chipId),
             stopped: true,
             reason: "breakpoint",
-            env: result.env,
+            env: this.snapshotEnv(),
             errors: result.errors,
             chipId,
           };
         }
       }
 
-      if (steps % 50 === 0) {
+      if (result.halted || result.errors.length > 0) {
+        this.lastBreakpointExec.clear();
+        return {
+          line: this.getCurrentLine(),
+          stopped: true,
+          reason: "pause",
+          env: this.snapshotEnv(),
+          errors: result.errors,
+        };
+      }
+
+      if (result.finished || this.finished) break;
+
+      // Stop at the simulated game tick boundary so yield loops behave like one game tick per Continue.
+      if (result.yielded) {
+        this.lastBreakpointExec.clear();
         await new Promise<void>((resolve) => setImmediate(resolve));
+        return {
+          line: this.getCurrentLine(),
+          stopped: true,
+          reason: shouldPause() ? "pause" : "yield",
+          env: this.snapshotEnv(),
+          errors: result.errors,
+        };
+      }
+
+      if (steps % 200 === 0 || Date.now() - lastYield >= 15) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        lastYield = Date.now();
       }
     }
 
-    const env = this.lastEnv ?? ({} as EnvSchema);
-    return { line: this.getCurrentLine(), stopped: false, reason: null, env, errors: [] };
+    return { line: this.getCurrentLine(), stopped: false, reason: null, env: this.snapshotEnv(), errors: [] };
+  }
+
+  async stepSourceLine(
+    kind: SourceStepKind,
+    shouldPause: () => boolean = () => false,
+  ): Promise<SourceStepResult | null> {
+    if (this.finished || this.runners.length === 0) return null;
+
+    const chipId = this.mainChipId;
+    const sourceMap = this.chipSourceMaps.get(chipId);
+    this.lastBreakpointExec.clear();
+
+    if (kind === "in" || !sourceMap) {
+      if (kind !== "out") {
+        const result = await this.step(true);
+        if (!result) return null;
+        return {
+          line: result.line,
+          env: result.env,
+          errors: result.errors,
+          finished: result.finished,
+          halted: result.halted,
+          stoppedReason: result.halted ? "pause" : "step",
+        };
+      }
+
+      const startSp = this.getSpValue(chipId);
+      const errors: string[] = [];
+      for (let i = 0; i < 200; i++) {
+        if (shouldPause()) {
+          return { line: this.getCurrentLine(), env: this.snapshotEnv(), errors, stoppedReason: "pause", chipId };
+        }
+        const result = await this.step(false);
+        if (!result) return null;
+        errors.push(...result.errors);
+        if (result.halted) {
+          return {
+            line: result.line,
+            env: this.snapshotEnv(),
+            errors,
+            stoppedReason: "pause",
+            halted: true,
+            chipId,
+          };
+        }
+        if (result.finished || this.finished) {
+          return { line: result.line, env: this.snapshotEnv(), errors, finished: true, stoppedReason: "step", chipId };
+        }
+        if (this.getSpValue(chipId) < startSp || result.yielded) {
+          return { line: result.line, env: this.snapshotEnv(), errors, stoppedReason: "step", chipId };
+        }
+      }
+      return { line: this.getCurrentLine(), env: this.snapshotEnv(), errors, stoppedReason: "step", chipId };
+    }
+
+    const startLine = this.getCurrentLocation(chipId).line;
+    const startOffset = this.getCurrentIcxOffset(chipId);
+    const findRange = (offset: number) =>
+      sourceMap.functionRanges.find((range) => offset >= range.start && offset < range.end);
+    const startRange = findRange(startOffset);
+    const budget = kind === "next" ? 200 : 300;
+    const errors: string[] = [];
+
+    for (let i = 0; i < budget; i++) {
+      if (shouldPause()) {
+        return { line: this.getCurrentLine(chipId), env: this.snapshotEnv(), errors, chipId, stoppedReason: "pause" };
+      }
+
+      if (i > 0) {
+        const hit = this.findBreakpointAtCurrentPc();
+        if (hit) {
+          this.lastBreakpointExec.set(hit.chipId, hit.execIdx);
+          return {
+            line: this.getCurrentLine(hit.chipId),
+            env: this.snapshotEnv(),
+            errors,
+            chipId: hit.chipId,
+            stoppedReason: "breakpoint",
+          };
+        }
+      }
+
+      const result = await this.step(false);
+      if (!result) return null;
+      errors.push(...result.errors);
+
+      const postHit = this.findBreakpointAtCurrentPc();
+      if (postHit) {
+        this.lastBreakpointExec.set(postHit.chipId, postHit.execIdx);
+        return {
+          line: this.getCurrentLine(postHit.chipId),
+          env: this.snapshotEnv(),
+          errors,
+          chipId: postHit.chipId,
+          stoppedReason: "breakpoint",
+        };
+      }
+
+      if (result.halted) {
+        return {
+          line: result.line,
+          env: this.snapshotEnv(),
+          errors,
+          chipId,
+          stoppedReason: "pause",
+          halted: true,
+        };
+      }
+      if (result.finished || this.finished) {
+        return {
+          line: result.line,
+          env: this.snapshotEnv(),
+          errors,
+          chipId,
+          finished: true,
+          stoppedReason: "step",
+        };
+      }
+      if (result.yielded) {
+        return {
+          line: this.getCurrentLine(chipId),
+          env: this.snapshotEnv(),
+          errors,
+          chipId,
+          stoppedReason: "yield",
+        };
+      }
+
+      const location = this.getCurrentLocation(chipId);
+      const currentRange = findRange(this.getCurrentIcxOffset(chipId));
+      if (kind === "next" && location.line !== startLine) {
+        const stayedInSameFunction = startRange !== undefined && currentRange === startRange;
+        const stayedAtTopLevel = startRange === undefined && currentRange === undefined;
+        if (stayedInSameFunction || stayedAtTopLevel || currentRange === undefined) {
+          return { line: location.line, env: this.snapshotEnv(), errors, chipId, stoppedReason: "step" };
+        }
+      }
+      if (kind === "out") {
+        const leftFunction = startRange !== undefined && currentRange !== startRange;
+        const movedLineAtTopLevel = startRange === undefined && location.line !== startLine;
+        if (leftFunction || movedLineAtTopLevel) {
+          return { line: location.line, env: this.snapshotEnv(), errors, chipId, stoppedReason: "step" };
+        }
+      }
+    }
+
+    return { line: this.getCurrentLine(chipId), env: this.snapshotEnv(), errors, chipId, stoppedReason: "step" };
+  }
+
+  private matchBreakpoint(chipId: number, execIdx: number): boolean {
+    const chipBreakpoints = this.breakpoints.get(chipId);
+    if (!chipBreakpoints?.has(execIdx)) return false;
+    const condition = chipBreakpoints.get(execIdx);
+    return !condition || this.evaluateCondition(condition);
+  }
+
+  private findBreakpointAtCurrentPc(): { chipId: number; execIdx: number } | null {
+    for (const chipId of this.getChipIds()) {
+      const runner = this.getRunnerForChip(chipId);
+      if (!runner) continue;
+      const execIdx = runner.context.getNextLineIndex();
+      if (this.matchBreakpoint(chipId, execIdx)) return { chipId, execIdx };
+    }
+    return null;
   }
 
   // Collect errors from all runners with deduplication
@@ -438,19 +720,31 @@ export class IC10DebugSession {
     const errors: string[] = [];
 
     for (const runner of this.runners) {
-      // Collect errors from network
       runner.context.collectErrors();
 
-      // Get errors from context
       const chipId = runner.realContext.housing?.chip?.id ?? 0;
       const chipFile = this.chipFiles.get(chipId) ?? `chip ${chipId}`;
+      const sourceMap = this.chipSourceMaps.get(chipId);
       for (const error of runner.context.errors) {
-        if (!this.seenErrorIds.has(error.id)) {
-          this.seenErrorIds.add(error.id);
-          const msg = `[${error.severity}] ${formatSourceError(chipFile, error)}`;
-          errors.push(msg);
-          console.error("[SESSION]", msg);
+        if (this.seenErrorIds.has(error.id)) continue;
+        this.seenErrorIds.add(error.id);
+        let msg: string;
+        const entry =
+          sourceMap && error.line !== undefined
+            ? sourceMap.entries.find((candidate) => candidate?.outputLine === error.line)
+            : undefined;
+        if (sourceMap && entry && error.line !== undefined) {
+          const offset = Math.max(0, Math.min(entry.sourceStart, sourceMap.source.length));
+          const before = sourceMap.source.slice(0, offset);
+          const icxLine = before.split(/\r\n|\n|\r/).length;
+          const lastBreak = Math.max(before.lastIndexOf("\n"), before.lastIndexOf("\r"));
+          const icxColumn = offset - lastBreak;
+          msg = `[${error.severity}] ${sourceMap.sourcePath}:${icxLine}:${icxColumn} (IC10 line ${error.line}) ${error.code}: ${error.message}`;
+        } else {
+          msg = `[${error.severity}] ${formatSourceError(chipFile, error)}`;
         }
+        errors.push(msg);
+        console.error("[SESSION]", msg);
       }
     }
 
@@ -466,15 +760,30 @@ export class IC10DebugSession {
     const fallbackPath = this.chipSourceMaps.get(chipId)?.sourcePath ?? this.chipFiles.get(chipId) ?? "";
     if (!runner) return { path: fallbackPath, line: 1, column: 1 };
     const execIdx = runner.context.getNextLineIndex();
-    const outputLine = runner.lines[execIdx]?.position ?? this.execToSource[execIdx] ?? 0;
+    const outputLine =
+      runner.lines[execIdx]?.position ??
+      runner.context.executeLine?.position ??
+      runner.lines[runner.lines.length - 1]?.position ??
+      Math.max(0, execIdx - 1);
     const sourceMap = this.chipSourceMaps.get(chipId);
     if (!sourceMap) return { path: fallbackPath, line: outputLine + 1, column: 1 };
-    const entry = sourceMap.entries[outputLine] ?? sourceMap.entries[0];
-    const offset = Math.max(0, Math.min(entry?.sourceStart ?? 0, sourceMap.source.length));
+    const entry = this.findSourceMapEntry(sourceMap, outputLine);
+    const offset = Math.max(0, Math.min(entry?.sourceStart ?? sourceMap.source.length, sourceMap.source.length));
     const before = sourceMap.source.slice(0, offset);
     const line = before.split(/\r\n|\n|\r/).length;
     const lastBreak = Math.max(before.lastIndexOf("\n"), before.lastIndexOf("\r"));
     return { path: sourceMap.sourcePath, line, column: offset - lastBreak };
+  }
+
+  private findSourceMapEntry(sourceMap: ChipSourceMap, outputLine: number): SourceMapEntry | undefined {
+    const entries = sourceMap.entries;
+    const direct = entries[outputLine];
+    if (direct?.outputLine === outputLine) return direct;
+    for (let index = Math.min(outputLine, entries.length - 1); index >= 0; index--) {
+      const entry = entries[index];
+      if (entry && entry.outputLine <= outputLine) return entry;
+    }
+    return entries.find((entry) => Boolean(entry));
   }
 
   getIcxVariableValue(
@@ -556,8 +865,12 @@ export class IC10DebugSession {
     const runner = this.getRunnerForChip(chipId);
     if (!sourceMap || !runner) return 0;
     const execIdx = runner.context.getNextLineIndex();
-    const outputLine = runner.lines[execIdx]?.position ?? this.execToSource[execIdx] ?? 0;
-    return (sourceMap.entries[outputLine] ?? sourceMap.entries[0])?.sourceStart ?? 0;
+    const outputLine =
+      runner.lines[execIdx]?.position ??
+      runner.context.executeLine?.position ??
+      runner.lines[runner.lines.length - 1]?.position ??
+      Math.max(0, execIdx - 1);
+    return this.findSourceMapEntry(sourceMap, outputLine)?.sourceStart ?? 0;
   }
 
   private readIcxMemory(chipId: number, address: number, deviceName?: string): number | undefined {
@@ -801,10 +1114,24 @@ export class IC10DebugSession {
       return execIdx >= 0 ? execIdx : undefined;
     }
     if (path.normalize(sourceMap.sourcePath) !== path.normalize(sourcePath)) return undefined;
-    for (const entry of sourceMap.entries) {
-      const startLine = this.offsetToLine(sourceMap.source, entry.sourceStart);
-      const endLine = this.offsetToLine(sourceMap.source, entry.sourceEnd);
-      if (line < startLine + 1 || line > endLine + 1) continue;
+    const targetLine = line - 1;
+    const matches = sourceMap.entries
+      .map((entry) => ({
+        entry,
+        startLine: this.offsetToLine(sourceMap.source, entry.sourceStart),
+        endLine: this.offsetToLine(sourceMap.source, entry.sourceEnd),
+      }))
+      .filter(({ startLine, endLine }) => targetLine >= startLine && targetLine <= endLine)
+      .sort((left, right) => {
+        const leftExact = left.startLine === targetLine && left.endLine === targetLine ? 0 : 1;
+        const rightExact = right.startLine === targetLine && right.endLine === targetLine ? 0 : 1;
+        if (leftExact !== rightExact) return leftExact - rightExact;
+        const leftStarts = left.startLine === targetLine ? 0 : 1;
+        const rightStarts = right.startLine === targetLine ? 0 : 1;
+        if (leftStarts !== rightStarts) return leftStarts - rightStarts;
+        return left.entry.sourceEnd - left.entry.sourceStart - (right.entry.sourceEnd - right.entry.sourceStart);
+      });
+    for (const { entry } of matches) {
       const execIdx = runner.lines.findIndex((candidate) => candidate.position === entry.outputLine);
       if (execIdx >= 0) return execIdx;
     }
@@ -886,8 +1213,15 @@ export class IC10DebugSession {
     return 0;
   }
 
+  private clearSleepHandlers(): void {
+    for (const runner of this.runners) {
+      (runner.realContext as SleepContext).sleepHandler = undefined;
+    }
+  }
+
   async dispose(): Promise<void> {
     this.finished = true;
+    this.clearSleepHandlers();
     await this.pluginHost.dispose();
   }
 

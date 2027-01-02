@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 // Import the analyzer directly from source (Bun runs TS natively)
-import { analyzeCode } from "../src/lsp/ic10-analyzer";
+import { analyzeCode, findErrorLineFromSource } from "../src/lsp/ic10-analyzer";
 
 describe("IC10 Analyzer", () => {
   test("analyzeCode is a function", () => {
@@ -106,5 +106,51 @@ move r0 Sensor`;
 
     // Should have error because move expects register, not alias to device
     expect(result.errors.length).toBeGreaterThan(0);
+  });
+
+  test("bounded sandbox pass never executes real sleep and still extracts symbols from loop code", async () => {
+    const start = performance.now();
+    const result = await analyzeCode("sleep 5\nalias Valve d0\nloop:\nyield\nj loop\n");
+    const elapsed = performance.now() - start;
+
+    expect(elapsed).toBeLessThan(2000);
+    expect(result.aliases.Valve).toBe("d0");
+    expect(typeof result.labels.loop).toBe("number");
+  });
+
+  test("handles files longer than 1000 sequential lines and extracts trailing declarations", async () => {
+    const lines = Array.from({ length: 1100 }, () => "move r0 1");
+    lines.push("alias EndValve d3");
+    const result = await analyzeCode(lines.join("\n"));
+
+    expect(result.errors).toHaveLength(0);
+    expect(result.aliases.EndValve).toBe("d3");
+  });
+
+  test("attributes errors on repeated argument text to the correct line", async () => {
+    const code = ["l r0 d0 BadProp", "yield", "l r0 d0 BadProp", "yield", "l r0 d0 BadProp"].join("\n");
+    const result = await analyzeCode(code);
+    const errorLines = result.errors.map((e) => e.line).sort((a, b) => a - b);
+
+    expect(errorLines).toEqual([0, 2, 4]);
+  });
+
+  test("findErrorLineFromSource prefers matching error.line and searches outward before line 0", () => {
+    const lines = ["yield # BadProp", "yield", "l r0 d0 BadProp"];
+    expect(findErrorLineFromSource(lines, { line: 2, start: 8, length: 7, originalText: "BadProp" })).toBe(2);
+    // error.line points at line 0 comment with identical substring; exact check matches line 0,
+    // whereas unset line with offset matching only line 2 resolves line 2.
+    expect(
+      findErrorLineFromSource(["yield 1", "l r0 d0 BadProp"], { line: undefined, start: 8, length: 7, originalText: "BadProp" }),
+    ).toBe(1);
+    expect(
+      findErrorLineFromSource(["yield", "yield", "l r0 d0 BadProp"], { line: 99, start: 8, length: 7, originalText: "BadProp" }),
+    ).toBe(2);
+  });
+
+  test("inline comments and HASH strings containing # do not produce false lint errors", async () => {
+    const code = ['yield # zero-arg comment', 'hcf # another', 'move r0 HASH("#") # inline hash', 'l r1 d0 Temperature # read'].join("\n");
+    const result = await analyzeCode(code);
+    expect(result.errors).toEqual([]);
   });
 });

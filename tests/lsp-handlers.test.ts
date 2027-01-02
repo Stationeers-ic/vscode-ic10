@@ -1,329 +1,258 @@
 import { describe, expect, test } from "bun:test";
-import * as path from "node:path";
+import { TextDocument } from "vscode-languageserver-textdocument";
+import { TextDocuments } from "vscode-languageserver/node";
 
-// Import compiled modules
-const serverPath = path.join(__dirname, "..", "out", "lsp", "server.js");
-const symbolsPath = path.join(__dirname, "..", "out", "lsp", "symbols.js");
-const formattingPath = path.join(__dirname, "..", "out", "lsp", "formatting.js");
-const codeActionsPath = path.join(__dirname, "..", "out", "lsp", "code-actions.js");
-const hoverPath = path.join(__dirname, "..", "out", "lsp", "hover.js");
-const completionPath = path.join(__dirname, "..", "out", "lsp", "completion.js");
+import { getCodeActions } from "../src/lsp/code-actions";
+import { createCompletionHandler } from "../src/lsp/completion";
+import { toDiagnostics } from "../src/lsp/diagnostics";
+import { buildDocumentSymbols } from "../src/lsp/document-symbols";
+import { formatDocument } from "../src/lsp/formatting";
+import { createHoverHandler } from "../src/lsp/hover";
+import type { AnalyzeResult } from "../src/lsp/ic10-analyzer";
+import { buildSemanticTokens } from "../src/lsp/semantic-tokens";
+import { sanitizeDocumentSymbols } from "../src/lsp/sanitize-symbols";
+import {
+  findAllReferencesWithDefinition,
+  findCloseMatches,
+  findSymbolSpanAtPosition,
+  getWordAtPosition,
+  levenshtein,
+  resolveSymbolAtPosition,
+} from "../src/lsp/symbols";
 
-// Load modules (server.ts may fail since it starts LSP connection, so we test supporting modules)
-let symbols: any;
-let formatting: any;
-let codeActions: any;
-let completion: any;
+const emptyAnalysis = (overrides: Partial<AnalyzeResult> = {}): AnalyzeResult => ({
+  aliases: {},
+  labels: {},
+  defines: {},
+  errors: [],
+  ...overrides,
+});
 
-try {
-  symbols = require(symbolsPath);
-} catch {
-  // Module may not export individually
+function assertContains(range: { start: { line: number; character: number }; end: { line: number; character: number } }, inner: typeof range) {
+  expect(range.start.line < inner.start.line || (range.start.line === inner.start.line && range.start.character <= inner.start.character)).toBe(true);
+  expect(range.end.line > inner.end.line || (range.end.line === inner.end.line && range.end.character >= inner.end.character)).toBe(true);
 }
 
-try {
-  formatting = require(formattingPath);
-} catch {}
-
-try {
-  codeActions = require(codeActionsPath);
-} catch {}
-
-try {
-  completion = require(completionPath);
-} catch {}
-
-describe("Symbol Resolution", () => {
-  test("getWordAtPosition finds word at cursor", () => {
-    if (!symbols?.getWordAtPosition) return;
+describe("Symbol resolution and role-aware rename", () => {
+  test("getWordAtPosition finds word and returns null on whitespace", () => {
     const text = "alias Sensor d0\nl r0 Sensor Activate";
-    const word = symbols.getWordAtPosition(text, 1, 7);
-    expect(word).toBe("Sensor");
+    expect(getWordAtPosition(text, 1, 7)).toBe("Sensor");
+    expect(getWordAtPosition("   \n", 0, 1)).toBeNull();
   });
 
-  test("getWordAtPosition returns null for empty position", () => {
-    if (!symbols?.getWordAtPosition) return;
-    const text = "   \n";
-    const word = symbols.getWordAtPosition(text, 0, 1);
-    expect(word).toBeNull();
-  });
+  test("resolves alias references on l arg1 and arg3 but skips LogicType.Temperature, comments, strings and wrong case", () => {
+    const text = [
+      "alias Temperature r13",
+      "l Temperature Pipe Temperature",
+      "l r0 LogicType.Temperature",
+      "l r0 LogicType . Temperature",
+      'sbn HASH("Temperature") r0 On r1',
+      "move r0 Temperature # Temperature",
+      "move r0 temperature",
+    ].join("\n");
+    const analysis = emptyAnalysis({ aliases: { Temperature: "r13" } });
 
-  test("levenshtein computes correct distance", () => {
-    if (!symbols?.levenshtein) return;
-    expect(symbols.levenshtein("abc", "abc")).toBe(0);
-    expect(symbols.levenshtein("abc", "ab")).toBe(1);
-    expect(symbols.levenshtein("abc", "adc")).toBe(1);
-    expect(symbols.levenshtein("abc", "xyz")).toBe(3);
-  });
+    expect(resolveSymbolAtPosition(text, 1, 5, analysis)).toMatchObject({ name: "Temperature", kind: "alias", definitionLine: 0 });
+    expect(resolveSymbolAtPosition(text, 1, 22, analysis)).toMatchObject({ name: "Temperature", kind: "alias" });
+    expect(resolveSymbolAtPosition(text, 2, 18, analysis)).toBeNull(); // suffix after dot
+    expect(resolveSymbolAtPosition(text, 0, 2, analysis)).toBeNull(); // opcode token
 
-  test("findCloseMatches finds similar names", () => {
-    if (!symbols?.findCloseMatches) return;
-    const candidates = ["add", "sub", "mul", "div", "move"];
-    const matches = symbols.findCloseMatches("addd", candidates, 2, 3);
-    expect(matches).toContain("add");
-  });
+    const symbol = resolveSymbolAtPosition(text, 1, 5, analysis)!;
+    const refs = findAllReferencesWithDefinition(text, analysis, symbol);
+    expect(refs).toEqual([
+      { line: 0, startChar: 6, endChar: 17 },
+      { line: 1, startChar: 2, endChar: 13 },
+      { line: 1, startChar: 19, endChar: 30 },
+      { line: 5, startChar: 8, endChar: 19 },
+    ]);
 
-  test("findCloseMatches returns empty for no matches", () => {
-    if (!symbols?.findCloseMatches) return;
-    const candidates = ["add", "sub", "mul"];
-    const matches = symbols.findCloseMatches("xyz", candidates, 1, 3);
-    expect(matches).toHaveLength(0);
-  });
-
-  test("findAllReferences finds alias usages", () => {
-    if (!symbols?.findAllReferences) return;
-    const text = "alias Sensor d0\nl r0 Sensor Activate\ns Sensor On r1";
-    const refs = symbols.findAllReferences(text, "Sensor", "alias");
-    // Should find usages on lines 1 and 2, but not the definition on line 0
-    expect(refs.length).toBeGreaterThanOrEqual(2);
-  });
-
-  test("findAllReferencesWithDefinition includes definition", () => {
-    if (!symbols?.findAllReferencesWithDefinition) return;
-    const text = "alias Sensor d0\nl r0 Sensor Activate";
-    const refs = symbols.findAllReferencesWithDefinition(text, "Sensor", "alias");
-    expect(refs.length).toBeGreaterThanOrEqual(2); // definition + usage
-  });
-
-  test("resolveSymbolAtPosition resolves alias", () => {
-    if (!symbols?.resolveSymbolAtPosition) return;
-    const text = "alias Sensor d0\nl r0 Sensor Activate";
-    const analysis = {
-      aliases: { Sensor: "d0" },
-      labels: {},
-      defines: {},
-      errors: [],
-    };
-    const result = symbols.resolveSymbolAtPosition(text, 1, 7, analysis);
-    expect(result).not.toBeNull();
-    expect(result?.name).toBe("Sensor");
-    expect(result?.kind).toBe("alias");
-  });
-
-  test("resolveSymbolAtPosition resolves label", () => {
-    if (!symbols?.resolveSymbolAtPosition) return;
-    const text = "main:\n  yield\n  j main";
-    const analysis = {
-      aliases: {},
-      labels: { main: 0 },
-      defines: {},
-      errors: [],
-    };
-    const result = symbols.resolveSymbolAtPosition(text, 2, 5, analysis);
-    expect(result).not.toBeNull();
-    expect(result?.name).toBe("main");
-    expect(result?.kind).toBe("label");
-  });
-});
-
-describe("Formatting", () => {
-  const opts = { insertSpaces: false, tabSize: 4 };
-
-  test("no default indentation", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield\nl r0 d0 Activate";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("yield");
-    expect(lines[1]).toBe("l r0 d0 Activate");
-  });
-
-  test("normalizes multiple spaces between arguments to single space", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "l   r0   d0   Activate";
-    const result = formatting.formatDocument(text, opts);
-    expect(result).toBe("l r0 d0 Activate");
-  });
-
-  test("removes trailing whitespace", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield   \nl r0 d0 Activate  ";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("yield");
-    expect(lines[1]).toBe("l r0 d0 Activate");
-  });
-
-  test("preserves label lines without indentation", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "main:\nyield\nj main";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("main:");
-    expect(lines[1]).toBe("\tyield");
-    expect(lines[2]).toBe("j main");
-  });
-
-  test("loop indentation with label", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "start:\nyield\nl r0 d0 Activate\nj start";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("start:");
-    expect(lines[1]).toBe("\tyield");
-    expect(lines[2]).toBe("\tl r0 d0 Activate");
-    expect(lines[3]).toBe("j start");
-  });
-
-  test("loop indentation with line number", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield\nl r0 d0 Activate\nj 0";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    // Body is between target (line 0) and jump (line 2), exclusive of both
-    expect(lines[0]).toBe("yield");
-    expect(lines[1]).toBe("\tl r0 d0 Activate");
-    expect(lines[2]).toBe("j 0");
-  });
-
-  test("forward jump is not a loop", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "j end\nyield\nend:";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("j end");
-    expect(lines[1]).toBe("yield");
-    expect(lines[2]).toBe("end:");
-  });
-
-  test("comment alignment within block", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield # comment1\nl r0 d0 Activate # comment2\nadd r1 1 2 # comment3";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    // Longest instruction: "l r0 d0 Activate" (16 chars) + tabSize 4 = 20
-    // All # should align at column 20
-    expect(lines[0]).toBe("yield" + " ".repeat(15) + "# comment1");
-    expect(lines[1]).toBe("l r0 d0 Activate" + " ".repeat(4) + "# comment2");
-    expect(lines[2]).toBe("add r1 1 2" + " ".repeat(10) + "# comment3");
-  });
-
-  test("comment alignment per block (separate blocks)", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield # c1\nl r0 d0 Activate # c2\nlabel:\nadd r1 1 2 # c3\nsub r2 3 4 # c4";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    // Block 0: yield + l r0 d0 Activate. Longest = 16, align at 20
-    expect(lines[0]).toBe("yield" + " ".repeat(15) + "# c1");
-    expect(lines[1]).toBe("l r0 d0 Activate" + " ".repeat(4) + "# c2");
-    // Block 1: add + sub. Longest = 10 (add r1 1 2), align at 14
-    expect(lines[3]).toBe("add r1 1 2" + " ".repeat(4) + "# c3");
-    expect(lines[4]).toBe("sub r2 3 4" + " ".repeat(4) + "# c4");
-  });
-
-  test("1 space after # in comment", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield #comment";
-    const result = formatting.formatDocument(text, opts);
-    // alignColumn = 5 (yield) + 4 (tabSize) = 9, padding = 4 spaces
-    expect(result).toBe("yield    # comment");
-  });
-
-  test("normalizes double space after #", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "yield #  comment";
-    const result = formatting.formatDocument(text, opts);
-    // Single line block, alignColumn = 5 + 4 = 9
-    expect(result).toBe("yield" + " ".repeat(4) + "# comment");
-  });
-
-  test("handles empty input", () => {
-    if (!formatting?.formatDocument) return;
-    const result = formatting.formatDocument("", opts);
-    expect(result).toBe("");
-  });
-
-  test("preserves standalone comments", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "# Comment\nyield";
-    const result = formatting.formatDocument(text, opts);
-    expect(result).toContain("# Comment");
-    expect(result).toContain("yield");
-  });
-
-  test("label with instruction on same line", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "start: yield\nj start";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("start: yield");
-    expect(lines[1]).toBe("j start");
-  });
-
-  test("nested loops", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "outer:\ninner:\nyield\nj inner\nj outer";
-    const result = formatting.formatDocument(text, opts);
-    const lines = result.split("\n");
-    expect(lines[0]).toBe("outer:");
-    expect(lines[1]).toBe("\tinner:");
-    expect(lines[2]).toBe("\t\tyield");
-    expect(lines[3]).toBe("\tj inner");
-    expect(lines[4]).toBe("j outer");
-  });
-});
-
-describe("Completion", () => {
-  test("getCompletions returns instruction items", () => {
-    if (!completion?.getCompletions) return;
-    const items = completion.getCompletions();
-    expect(items.length).toBeGreaterThan(0);
-  });
-
-  test("getCompletions includes instructions", () => {
-    if (!completion?.getCompletions) return;
-    const items = completion.getCompletions();
-    const labels = items.map((i: any) => i.label);
-    expect(labels).toContain("add");
-    expect(labels).toContain("yield");
-    expect(labels).toContain("j");
-  });
-
-  test("getCompletions items have kind Keyword", () => {
-    if (!completion?.getCompletions) return;
-    const items = completion.getCompletions();
-    // All items from getCompletions are instructions
-    for (const item of items) {
-      expect(item.kind).toBe(14); // CompletionItemKind.Keyword
+    const editText = text.split("\n");
+    for (const ref of [...refs].reverse()) {
+      const line = editText[ref.line];
+      editText[ref.line] = line.slice(0, ref.startChar) + "PipeTemp" + line.slice(ref.endChar);
     }
+    const edited = editText.join("\n");
+    expect(edited).toContain("LogicType.Temperature");
+    expect(edited).toContain("LogicType . Temperature");
+    expect(edited).toContain('HASH("Temperature")');
+    expect(edited).toContain("# Temperature");
+    expect(edited).toContain("move r0 temperature");
+    expect(findSymbolSpanAtPosition(text, 2, 18)).toBeNull();
+    expect(findSymbolSpanAtPosition(text, 1, 5)).toEqual({ start: 2, end: 13 });
+  });
+
+  test("keeps label references separate from variable/alias references of the same name", () => {
+    const text = ["loop:", "yield", "j loop", "alias loop r2", "move r0 loop"].join("\n");
+    const analysis = emptyAnalysis({ labels: { loop: 0 }, aliases: { loop: "r2" } });
+
+    const labelSymbol = resolveSymbolAtPosition(text, 2, 4, analysis);
+    expect(labelSymbol).toMatchObject({ name: "loop", kind: "label" });
+    expect(findAllReferencesWithDefinition(text, analysis, labelSymbol!)).toEqual([
+      { line: 0, startChar: 0, endChar: 4 },
+      { line: 2, startChar: 2, endChar: 6 },
+    ]);
+
+    const aliasSymbol = resolveSymbolAtPosition(text, 4, 10, analysis);
+    expect(aliasSymbol).toMatchObject({ name: "loop", kind: "alias" });
+    expect(findAllReferencesWithDefinition(text, analysis, aliasSymbol!)).toEqual([
+      { line: 3, startChar: 6, endChar: 10 },
+      { line: 4, startChar: 8, endChar: 12 },
+    ]);
+  });
+
+  test("resolves label jumpTarget references and define references by kind", () => {
+    const text = ["define Limit 5", "loop:", "move r0 Limit", "beq r0 Limit loop", "j loop"].join("\n");
+    const analysis = emptyAnalysis({ defines: { Limit: "5" }, labels: { loop: 1 } });
+
+    const defineSym = resolveSymbolAtPosition(text, 2, 10, analysis);
+    expect(defineSym).toMatchObject({ kind: "define", name: "Limit", definitionLine: 0 });
+    const defineRefs = findAllReferencesWithDefinition(text, analysis, defineSym!);
+    expect(defineRefs.map((r) => r.line)).toEqual([0, 2, 3]);
+
+    const labelSym = resolveSymbolAtPosition(text, 3, 16, analysis);
+    expect(labelSym).toMatchObject({ kind: "label", name: "loop" });
+    expect(findAllReferencesWithDefinition(text, analysis, labelSym!).map((r) => r.line)).toEqual([1, 3, 4]);
+  });
+
+  test("levenshtein and findCloseMatches behave exactly", () => {
+    expect(levenshtein("abc", "abc")).toBe(0);
+    expect(levenshtein("abc", "ab")).toBe(1);
+    expect(levenshtein("abc", "xyz")).toBe(3);
+    expect(findCloseMatches("addd", ["add", "sub", "mul"], 2, 3)).toContain("add");
+    expect(findCloseMatches("xyz", ["add", "sub"], 1, 3)).toEqual([]);
   });
 });
 
-describe("Code Actions", () => {
+describe("Document symbols containment", () => {
+  test("ignores stale label positions and never falls back to line 0 for missing names", () => {
+    const text = "alias Real d0\nx:\nyield\n";
+    const stale = emptyAnalysis({
+      labels: { myVeryLongLabelName: 1, "weird[.*": 0 },
+      aliases: { Real: "d0", "ghost(alias)": "r1", "no[match": "r2" },
+      defines: { "def[": "10" },
+    });
+
+    const symbols = buildDocumentSymbols(text, stale);
+    expect(symbols).toHaveLength(2);
+    expect(symbols.some((s) => s.name.includes("myVeryLongLabelName"))).toBe(false);
+    expect(symbols.some((s) => s.name.includes("ghost"))).toBe(false);
+    for (const symbol of symbols) {
+      assertContains(symbol.range, symbol.selectionRange);
+    }
+
+    const labelSymbol = symbols.find((s) => s.name === "x:")!;
+    expect(labelSymbol.range.start.line).toBe(1);
+    expect(labelSymbol.selectionRange).toEqual({
+      start: { line: 1, character: 0 },
+      end: { line: 1, character: 1 },
+    });
+    expect(labelSymbol.range.end.line).toBe(3);
+    expect(labelSymbol.range.end.character).toBe(0);
+  });
+
+  test("uses body line length for multi-line label range.end and works without analysis", () => {
+    const text = "a:\n  move r12 d5 Temperature\nend:";
+    const symbols = buildDocumentSymbols(text);
+    const label = symbols.find((s) => s.name === "a:")!;
+    expect(label.range.end).toEqual({ line: 1, character: "  move r12 d5 Temperature".length });
+    assertContains(label.range, label.selectionRange);
+
+    const aliasText = "alias Valve d0\nalias Re[.*x r1";
+    const aliasSymbols = buildDocumentSymbols(aliasText);
+    expect(aliasSymbols).toHaveLength(2);
+    expect(aliasSymbols[1].selectionRange).toEqual({ start: { line: 1, character: 6 }, end: { line: 1, character: 12 } });
+  });
+});
+
+describe("Document symbol sanitizer", () => {
+  test("expands range to cover non-contained selectionRange, orders ranges, and sanitizes children recursively", () => {
+    const input = [
+      {
+        name: "parent",
+        range: { start: { line: 5, character: 2 }, end: { line: 5, character: 10 } },
+        selectionRange: { start: { line: 4, character: 8 }, end: { line: 4, character: 2 } },
+        children: [
+          {
+            name: "child",
+            range: { start: { line: 6, character: 0 }, end: { line: 6, character: 4 } },
+            selectionRange: { start: { line: 9, character: 0 }, end: { line: 9, character: 3 } },
+          },
+        ],
+      },
+      { name: "no-range", range: undefined },
+    ];
+
+    const out = sanitizeDocumentSymbols(input);
+    expect(out).toHaveLength(1);
+    const parent = out[0];
+    assertContains(parent.range, parent.selectionRange);
+    expect(parent.range.start).toEqual({ line: 4, character: 2 });
+    expect(parent.children).toHaveLength(1);
+    assertContains(parent.children[0].range, parent.children[0].selectionRange);
+    expect(parent.children[0].range.end).toEqual({ line: 9, character: 3 });
+
+    const infoOut = sanitizeDocumentSymbols([
+      { name: "s", location: { uri: "file:///a", range: { start: { line: 3, character: 5 }, end: { line: 3, character: 1 } } } },
+    ]);
+    expect(infoOut).toHaveLength(1);
+    expect(infoOut[0].location.range.end.character).toBe(5);
+  });
+});
+
+describe("Completion and hover handlers pass through shared raw providers", () => {
+  function mockDocuments(text: string) {
+    const doc = TextDocument.create("file:///test.ic10", "ic10", 1, text);
+    return { get: (uri: string) => (uri === doc.uri ? doc : undefined) } as unknown as TextDocuments<TextDocument>;
+  }
+
+  test("l argument gives registers and ls slot position gives LogicSlotType items", () => {
+    const completion = createCompletionHandler(mockDocuments("l "), () => undefined, () => "en");
+    const items = completion({ textDocument: { uri: "file:///test.ic10" }, position: { line: 0, character: 2 } } as any);
+    const labels = items.map((i) => i.label);
+    expect(labels).toContain("r0");
+    expect(labels).toContain("r17");
+
+    const slotCompletion = createCompletionHandler(mockDocuments("ls r0 d0 0 "), () => undefined, () => "en");
+    const slotItems = slotCompletion({
+      textDocument: { uri: "file:///test.ic10" },
+      position: { line: 0, character: 11 },
+    } as any);
+    expect(slotItems.map((i) => i.label)).toContain("Charge");
+  });
+
+  test("hover handler returns instruction documentation", () => {
+    const hover = createHoverHandler(mockDocuments("move r0 r1"), () => undefined, () => "en");
+    const result = hover({ textDocument: { uri: "file:///test.ic10" }, position: { line: 0, character: 1 } } as any);
+    expect(result).not.toBeNull();
+    expect(JSON.stringify(result?.contents)).toContain("move");
+  });
+});
+
+describe("Semantic tokens, formatting and code actions modules", () => {
+  test("buildSemanticTokens returns ordered 5-tuple data", () => {
+    const result = buildSemanticTokens("move r0 r1", emptyAnalysis());
+    expect(result.data.length % 5).toBe(0);
+    expect(result.data.length).toBeGreaterThan(0);
+  });
+
+  test("toDiagnostics produces publishable diagnostic list", () => {
+    const list = toDiagnostics(
+      [{ line: 0, start: 0, length: 4, message: "Bad", severity: "error", code: "E" }],
+      "bad!",
+    );
+    expect(list).toHaveLength(1);
+  });
+
+  test("formatDocument formatting rules", () => {
+    const opts = { insertSpaces: false, tabSize: 4 };
+    expect(formatDocument("yield\nl r0 d0 Activate", opts)).toBe("yield\nl r0 d0 Activate");
+    expect(formatDocument("l   r0   d0   Activate", opts)).toBe("l r0 d0 Activate");
+    expect(formatDocument("main:\nyield\nj main", opts)).toBe("main:\n\tyield\nj main");
+    expect(formatDocument("", opts)).toBe("");
+  });
+
   test("getCodeActions returns empty for no diagnostics", () => {
-    if (!codeActions?.getCodeActions) return;
     const mockDoc = { getText: () => "yield" } as any;
-    const analysis = { aliases: {}, labels: {}, defines: {}, errors: [] };
-    const actions = codeActions.getCodeActions(mockDoc, [], analysis);
-    expect(actions).toHaveLength(0);
-  });
-});
-
-describe("Edge Cases", () => {
-  test("handles empty file", () => {
-    if (!formatting?.formatDocument) return;
-    const result = formatting.formatDocument("", { insertSpaces: true, tabSize: 4 });
-    expect(result).toBe("");
-  });
-
-  test("handles comments-only file", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "# Comment 1\n# Comment 2";
-    const result = formatting.formatDocument(text, { insertSpaces: true, tabSize: 4 });
-    expect(result).toContain("# Comment 1");
-    expect(result).toContain("# Comment 2");
-  });
-
-  test("handles unicode in comments", () => {
-    if (!formatting?.formatDocument) return;
-    const text = "# Комментарий\nyield";
-    const result = formatting.formatDocument(text, { insertSpaces: true, tabSize: 4 });
-    expect(result).toContain("# Комментарий");
-  });
-
-  test("findCloseMatches handles empty candidates", () => {
-    if (!symbols?.findCloseMatches) return;
-    const matches = symbols.findCloseMatches("test", [], 2, 3);
-    expect(matches).toHaveLength(0);
+    expect(getCodeActions(mockDoc, [], emptyAnalysis())).toEqual([]);
   });
 });

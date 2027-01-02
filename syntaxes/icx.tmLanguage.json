@@ -16,6 +16,12 @@
       "include": "#extendedConstants"
     },
     {
+      "include": "#branchTarget"
+    },
+    {
+      "include": "#labels"
+    },
+    {
       "include": "source.ic10"
     },
     {
@@ -159,6 +165,29 @@
         {
           "name": "constant.numeric.ic10",
           "match": "\\b(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?\\b"
+        }
+      ]
+    },
+    "branchTarget": {
+      "patterns": [
+        {
+          "match": "\\b(j|jal)\\s+([A-Za-z_][A-Za-z0-9_]*)\\b",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.ic10"
+            },
+            "2": {
+              "name": "entity.name.tag.ic10"
+            }
+          }
+        }
+      ]
+    },
+    "labels": {
+      "patterns": [
+        {
+          "name": "entity.name.tag.ic10",
+          "match": "^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*:"
         }
       ]
     },

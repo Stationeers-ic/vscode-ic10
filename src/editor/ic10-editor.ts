@@ -7,6 +7,7 @@ import * as vscode from "vscode";
 import { getWorkspaceChipFiles, getWorkspacePluginFiles, relativeWorkspaceFilePath } from "../debug/workspace-files";
 import { autoOpenGuard } from "./auto-open";
 import { haveSameChipFiles, restoreChipFilePaths } from "./environment";
+import { extractPinAliases, type PinAliases } from "./pin-aliases";
 import {
   createCustomRepository,
   DEFAULT_PLUGIN_DOWNLOAD_DIRECTORY,
@@ -119,6 +120,30 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       }
     });
 
+    const matchesChipSource = (uri: vscode.Uri): boolean => {
+      if (uri.scheme !== "file") return false;
+      const envDir = path.dirname(document.uri.fsPath);
+      return this.getChipFileEntries(document).some(
+        (chip) => path.resolve(envDir, chip.file) === path.resolve(uri.fsPath),
+      );
+    };
+
+    const sendUpdatedPinAliases = () => {
+      this.sendChipPinAliases(document, webviewPanel);
+    };
+
+    const pinAliasSubscriptions: vscode.Disposable[] = [
+      vscode.workspace.onDidChangeTextDocument((e) => {
+        if (matchesChipSource(e.document.uri)) sendUpdatedPinAliases();
+      }),
+      vscode.workspace.onDidOpenTextDocument((doc) => {
+        if (matchesChipSource(doc.uri)) sendUpdatedPinAliases();
+      }),
+      vscode.workspace.onDidSaveTextDocument((doc) => {
+        if (matchesChipSource(doc.uri)) sendUpdatedPinAliases();
+      }),
+    ];
+
     // Handle messages from webview
     webviewPanel.webview.onDidReceiveMessage(
       async (message) => {
@@ -169,6 +194,7 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
       IC10CustomEditorProvider.currentPanel = undefined;
       IC10CustomEditorProvider.currentUri = undefined;
       documentChangeListener.dispose();
+      for (const subscription of pinAliasSubscriptions) subscription.dispose();
       vscode.commands.executeCommand("setContext", "ic10EnvironmentEditorVisible", false);
     });
   }
@@ -213,13 +239,57 @@ export class IC10CustomEditorProvider implements vscode.CustomTextEditorProvider
         (environment as Record<string, unknown>).meta = meta;
       }
 
-      webviewPanel.webview.postMessage({ type: "loadEnvironment", environment });
+      const chipPinAliases = this.computeChipPinAliases(document);
+      webviewPanel.webview.postMessage({ type: "loadEnvironment", environment, chipPinAliases });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error("Failed to load environment:", error);
       vscode.window.showErrorMessage(`Failed to load IC10 environment: ${message}`);
       webviewPanel.webview.postMessage({ type: "loadError", error: message });
     }
+  }
+
+  private getChipFileEntries(document: vscode.TextDocument): Array<{ id: number; file: string }> {
+    try {
+      const raw = JSON.parse(document.getText());
+      if (!Array.isArray(raw?.chips)) return [];
+      return raw.chips.filter(
+        (chip: unknown): chip is { id: number; file: string } =>
+          Boolean(chip) &&
+          typeof (chip as { id?: unknown }).id === "number" &&
+          typeof (chip as { file?: unknown }).file === "string" &&
+          Boolean((chip as { file: string }).file),
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  private computeChipPinAliases(document: vscode.TextDocument): Record<number, PinAliases> {
+    const result: Record<number, PinAliases> = {};
+    const envDir = path.dirname(document.uri.fsPath);
+    for (const chip of this.getChipFileEntries(document)) {
+      try {
+        const resolvedPath = path.resolve(envDir, chip.file);
+        const openDoc = vscode.workspace.textDocuments.find((doc) => path.resolve(doc.uri.fsPath) === resolvedPath);
+        const code = openDoc
+          ? openDoc.getText()
+          : fs.existsSync(resolvedPath)
+            ? fs.readFileSync(resolvedPath, "utf-8")
+            : "";
+        result[chip.id] = extractPinAliases(code);
+      } catch {
+        result[chip.id] = {};
+      }
+    }
+    return result;
+  }
+
+  private sendChipPinAliases(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): void {
+    webviewPanel.webview.postMessage({
+      type: "chipPinAliases",
+      aliases: this.computeChipPinAliases(document),
+    });
   }
 
   private async sendChipFiles(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): Promise<void> {

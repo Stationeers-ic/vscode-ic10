@@ -18,23 +18,52 @@ export interface MetaData {
   nodePositions: Record<number, NodePosition>;
   connectionOrder: ConnectionOrderEntry;
   connections?: ConnectionRecord[];
+  pinnedProps?: Record<string, string[]>;
+  [key: string]: unknown;
 }
 
-export function encodeMeta(
-  nodePositions: Record<number, NodePosition>,
-  connectionOrder: ConnectionOrderEntry,
-  connections: ConnectionRecord[] = [],
-): string {
-  return btoa(JSON.stringify({ editor: { nodePositions, connectionOrder, connections } }));
+const KNOWN_EDITOR_KEYS = new Set(["nodePositions", "connectionOrder", "connections", "pinnedProps"]);
+
+export function encodeMeta(meta: MetaData): string {
+  const { nodePositions, connectionOrder, connections, pinnedProps, ...extras } = meta;
+  const editor: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(extras)) {
+    if (value !== undefined) editor[key] = value;
+  }
+  editor.nodePositions = nodePositions;
+  editor.connectionOrder = connectionOrder;
+  if (connections !== undefined) editor.connections = connections;
+  if (pinnedProps !== undefined && Object.keys(pinnedProps).length > 0) editor.pinnedProps = pinnedProps;
+  return btoa(JSON.stringify({ editor }));
 }
 
 export function decodeMeta(encoded: string): MetaData | undefined {
   try {
     const parsed = JSON.parse(atob(encoded));
+    const editor = parsed?.editor;
+    const extras: Record<string, unknown> = {};
+    if (editor && typeof editor === "object" && !Array.isArray(editor)) {
+      for (const [key, value] of Object.entries(editor)) {
+        if (!KNOWN_EDITOR_KEYS.has(key)) extras[key] = value;
+      }
+    }
+
+    const pinnedProps: Record<string, string[]> = {};
+    const rawPinned = editor?.pinnedProps;
+    if (rawPinned && typeof rawPinned === "object" && !Array.isArray(rawPinned)) {
+      for (const [deviceId, names] of Object.entries(rawPinned)) {
+        if (!Array.isArray(names)) continue;
+        const validNames = names.filter((name): name is string => typeof name === "string");
+        if (validNames.length > 0) pinnedProps[deviceId] = [...validNames];
+      }
+    }
+
     return {
-      nodePositions: parsed?.editor?.nodePositions ?? {},
-      connectionOrder: parsed?.editor?.connectionOrder ?? {},
-      connections: Array.isArray(parsed?.editor?.connections) ? parsed.editor.connections : undefined,
+      ...extras,
+      nodePositions: editor?.nodePositions ?? {},
+      connectionOrder: editor?.connectionOrder ?? {},
+      connections: Array.isArray(editor?.connections) ? editor.connections : undefined,
+      pinnedProps: Object.keys(pinnedProps).length > 0 ? pinnedProps : undefined,
     };
   } catch {
     return undefined;

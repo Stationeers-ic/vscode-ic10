@@ -49,6 +49,9 @@ export function DevicesTab() {
         <button
           type="button"
           onClick={() => setShowCatalog(!showCatalog)}
+          onMouseDown={(event) => {
+            if (!showCatalog) event.preventDefault();
+          }}
           className={`btn-add${showCatalog ? " btn-add--secondary" : ""}`}
         >
           {showCatalog ? "Cancel" : "+ Add"}

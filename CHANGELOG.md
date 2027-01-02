@@ -1,5 +1,37 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Added `IC10: Show Guide` to the editor right-click context menu for `.ic10`, `.ic`, `.icx`, and `.ic.json` files
+- Added per-property pinning in Device Properties → Props into a **Pinned** section and populated-above-unset sorting, persisted in `meta.editor.pinnedProps` (unknown `meta.editor` keys now also survive editor round-trips); explicitly setting an unset property to `0` now saves it
+- Added pin alias names (`d0`–`d5`) from the chip's `.ic10` source in Device Properties → Pins, updating live from open chip editors without dirtying the environment file
+- Debugger now shows the 0-based game/IC10 line index alongside the 1-based VS Code position (`(IC10 line N)`), LSP diagnostics include `[IC10 line N]`, and IcX runtime errors are mapped to the `.icx` source location
+
+### Changed
+
+- Extension no longer activates on `onStartupFinished` and starts the IC10 and IcX language clients lazily only when a matching document is open; vscode-icons configuration command is always listed in non-web command palette and warns at runtime if `vscode-icons` is absent
+- Minified extension and LSP bundles (extension bundle ~2.33 MB, IC10 LSP ~1.64 MB) and moved the webview source map out of inline base64 into an external `.map` excluded from VSIX; `vscode:prepublish` and local builds keep working without inline webview maps
+- Renamed/highlighted labels share `entity.name.tag.ic10`, register and device aliases both use `variable.other.ic10`, and the Guide documents 0-based game vs 1-based VS Code line numbering, `yield`/`sleep` debugging, `ReferenceId`, pinned properties, and pin aliases
+- Requires `@stationeers-ic/ic10` `0.5.3` and `@stationeers-ic/icx` `0.4.4` for the full shared completion, emulator `ReferenceId`/lexer, and LSP robustness behavior (published dependency bump and lockfiles to be refreshed once those npm versions are released)
+
+### Fixed
+
+- IC10 analyzer no longer executes user code in real context (`sleep` loops no longer block linting for real seconds/minutes), debounces and version-guards validation and `publishDiagnostics`, keeps last-good symbols available while typing, bounds per-URI caches and clears caches/diagnostics on close
+- `ic10.linting.enabled` and `ic10.linting.severity` settings now actually control validation and diagnostic filtering; toggling linting off immediately clears all IC10 markers and warnings output; zero-length errors render as valid full-line diagnostics in Problems instead of append-only Output lines
+- Emulator lexer quote-aware inline comment splitting (`yield # ...`, `hcf # ...`, `HASH("#")`) no longer produces false argument-count or value lint errors
+- Document symbols are computed from current text with `selectionRange` guaranteed inside `range`, with a client middleware sanitizer in both IC10 and IcX clients, fixing `selectionRange must be contained in fullRange`
+- F2 rename and references are case-sensitive and operand-role aware: they honor symbol kinds and never rename inside `LogicType.X`, comments, or string literals; added `prepareRename` so F2 only starts on renameable symbol tokens
+- Fixed operand argument-calculator extraction in shared IcX IC10 completions (`l`, `beq`, `ls` no longer fall back to a generic ~1000-item list), separated `logicSlot` completions to `LogicSlotType` slot keys, and expanded batch/reagent mode lists
+- Fixed semantic tokens dropping all code tokens on lines with inline `#` comments, lowercasing case-sensitive alias/define names, omitting label tokens, and misclassifying properties outside logic positions
+- Hardened IcX parser/analyzer and IcX LSP against crashes on incomplete `const`/`remote` syntax, cached rejected promises, unhandled rejections, per-keystroke undebounced compiles, and full recompiles of all open documents on unrelated watched-file events
+- `lbn`/`l` `ReferenceId` reads now default to `device.id` without polluting serialized `props` (explicit overrides still apply)
+- Fixed self-target jump fall-through (`j 0`, `beq r0 r0 0`), negative `jr` off-by-one, persistent mutation of instruction argument text during alias substitution, clobbered explicit error line numbers, and false `jump limit exceeded` on long linearly validated files in the emulator
+- Debugger `Continue` now stops at `yield` tick boundaries instead of running through them to program end, runs `sleep` as simulated non-blocking time so Pause responds immediately, yields to DAP I/O by elapsed time and serializes environment only on return, and pauses with visible Debug Console errors on runtime/jump-limit errors instead of silently terminating and disposing state
+- IcX debugging F10/F11/Shift+F11 step by source semantics (F10 over a function call goes to the next IcX line), and end-of-program/unmapped lines no longer snap source highlight back to line 1
+- DAP launch/step/continue responses are sent before `TerminatedEvent`, and IcX synthesized end jumps carry a narrow end-of-program source span instead of the housing start
+
 ## [3.3.3] - 2027-01-02
 
 ### Added

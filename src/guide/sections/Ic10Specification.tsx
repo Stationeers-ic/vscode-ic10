@@ -12,6 +12,11 @@ type Props = {
 export const Ic10Specification: FC<Props> = ({ t, markdown }) => (
   <Markdown
     markdown={markdown}
-    badge={<GuideBadge kind="new" until={badgeExpirations.ic10Specification.new} t={t} />}
+    badge={
+      <>
+        <GuideBadge kind="new" until={badgeExpirations.ic10Specification.new} t={t} />
+        <GuideBadge kind="updated" until={badgeExpirations.ic10Specification.updated} t={t} />
+      </>
+    }
   />
 );

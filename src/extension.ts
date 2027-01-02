@@ -18,9 +18,13 @@ import { maybeShowGuide, showGuide } from "./guide";
 import { setExtensionLocale } from "./i18n";
 import { activateVscodeIconsIntegration } from "./icons/vscode-icons";
 import { activateIcx, deactivateIcx } from "./icx/client";
+import { shouldStartLanguageClient } from "./lazy-client";
+import { sanitizeDocumentSymbols } from "./lsp/sanitize-symbols";
 
 // Language client instance
-let client: LanguageClient;
+let client: LanguageClient | undefined;
+let ic10ClientStarted = false;
+let ic10ClientStartPromise: Promise<void> | null = null;
 
 // Status bar item
 let statusBarItem: vscode.StatusBarItem;
@@ -77,30 +81,86 @@ export function activate(context: vscode.ExtensionContext) {
     },
   };
 
+  // Create output channel for approximate errors (no exact position)
+  warningsChannel = vscode.window.createOutputChannel("IC10 Warnings");
+  context.subscriptions.push(warningsChannel);
+
+  const ic10Config = vscode.workspace.getConfiguration("ic10");
   // Configure client options - only activate for IC10 files
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: "ic10" }],
+    initializationOptions: {
+      locale: vscode.env.language,
+      linting: {
+        enabled: ic10Config.get<boolean>("linting.enabled", true),
+        severity: ic10Config.get<string>("linting.severity", "error"),
+      },
+    },
+    synchronize: {
+      configurationSection: "ic10",
+    },
+    middleware: {
+      handleDiagnostics: (uri, diagnostics, next) => {
+        const enabled = vscode.workspace.getConfiguration("ic10").get<boolean>("linting.enabled", true);
+        next(uri, enabled ? diagnostics : []);
+      },
+      provideDocumentSymbols: async (document, token, next) => {
+        const result = await next(document, token);
+        if (!result) return result;
+        return sanitizeDocumentSymbols(result);
+      },
+    },
   };
 
-  // Create and start language client
-  client = new LanguageClient("ic10LanguageServer", "IC10 Language Server", serverOptions, clientOptions);
-  client.start();
-  activateIcx(context);
-  activateVscodeIconsIntegration(context);
+  const ic10Client = new LanguageClient("ic10LanguageServer", "IC10 Language Server", serverOptions, clientOptions);
+  client = ic10Client;
+  context.subscriptions.push(ic10Client);
 
-  // Create output channel for approximate errors (no exact position)
-  warningsChannel = vscode.window.createOutputChannel("IC10 Warnings");
-  client.onNotification(
+  ic10Client.onNotification(
     "ic10/approximateErrors",
     (params: { uri: string; errors: Array<{ line: number; message: string; severity: string; code: string }> }) => {
-      const fileName = params.uri.split("/").pop() || params.uri;
+      if (!params?.errors?.length) {
+        warningsChannel.clear();
+        return;
+      }
       for (const error of params.errors) {
         const prefix = error.severity === "error" ? "Error" : error.severity === "warning" ? "Warning" : "Info";
-        warningsChannel.appendLine(`[${prefix}] ${fileName}:${error.line + 1} — ${error.message}`);
+        warningsChannel.appendLine(`[${prefix}] ${params.uri}:${error.line + 1} — ${error.message}`);
       }
-      warningsChannel.appendLine("");
     },
   );
+
+  const startIc10Client = (): Promise<void> => {
+    if (!ic10ClientStartPromise) {
+      ic10ClientStarted = true;
+      ic10ClientStartPromise = Promise.resolve(ic10Client.start()).catch((error) => {
+        ic10ClientStarted = false;
+        ic10ClientStartPromise = null;
+        console.error("Failed to start IC10 language server:", error);
+      });
+    }
+    return ic10ClientStartPromise;
+  };
+
+  if (
+    shouldStartLanguageClient(
+      "ic10",
+      vscode.workspace.textDocuments.map((doc) => doc.languageId),
+    )
+  ) {
+    void startIc10Client();
+  } else {
+    const openListener = vscode.workspace.onDidOpenTextDocument((doc) => {
+      if (shouldStartLanguageClient("ic10", [doc.languageId], ic10ClientStarted)) {
+        openListener.dispose();
+        void startIc10Client();
+      }
+    });
+    context.subscriptions.push(openListener);
+  }
+
+  activateIcx(context);
+  activateVscodeIconsIntegration(context);
 
   // Activate debug provider
   activateDebug(context, warningsChannel);
@@ -248,6 +308,14 @@ export function activate(context: vscode.ExtensionContext) {
       const config = vscode.workspace.getConfiguration("ic10");
       const current = config.get<boolean>("linting.enabled", true);
       await config.update("linting.enabled", !current, vscode.ConfigurationTarget.Global);
+      warningsChannel.clear();
+      if (client && ic10ClientStarted && client.isRunning()) {
+        try {
+          await client.sendNotification("ic10/lintingChanged", { enabled: !current });
+        } catch {
+          // Configuration synchronization will still deliver the setting.
+        }
+      }
       vscode.window.showInformationMessage(`IC10 linting ${!current ? "enabled" : "disabled"}`);
     }),
   );
@@ -308,5 +376,8 @@ export function activate(context: vscode.ExtensionContext) {
 
 // Extension deactivation
 export async function deactivate(): Promise<void> {
-  await Promise.all([client?.stop(), deactivateIcx()]);
+  const stopIc10 = ic10ClientStarted && client ? Promise.resolve(client.stop()).catch(() => {}) : Promise.resolve();
+  ic10ClientStarted = false;
+  ic10ClientStartPromise = null;
+  await Promise.all([stopIc10, deactivateIcx()]);
 }

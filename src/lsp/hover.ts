@@ -1,4 +1,4 @@
-import { normalizeIc10Locale, rawIc10Hover } from "@stationeers-ic/icx";
+import { normalizeIc10Locale, rawIc10Hover } from "@stationeers-ic/icx/lsp/ic10-shared";
 import type { Hover, TextDocumentPositionParams } from "vscode-languageserver";
 import type { TextDocument } from "vscode-languageserver-textdocument";
 import type { TextDocuments } from "vscode-languageserver/node";

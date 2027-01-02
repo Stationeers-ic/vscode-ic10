@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Bundled IcX compiler optimizes `isConnected(device)` in branch conditions to a single `bdns`/`bdse` instruction instead of `sdse` plus `beqz`/`bnez` (IcX issue #2)
+
 ## [3.3.2] - 2027-01-02
 
 ### Added

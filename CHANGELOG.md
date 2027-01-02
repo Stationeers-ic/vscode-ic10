@@ -6,6 +6,10 @@
 
 - Bundled IcX compiler optimizes `isConnected(device)` in branch conditions to a single `bdns`/`bdse` instruction instead of `sdse` plus `beqz`/`bnez` (IcX issue #2)
 
+### Fixed
+
+- Emulator fixes for batch reads with no matching devices (`Average` → `NaN`, `Maximum` → `-Infinity`, `Sum`/`Minimum`/`Count` → `0`), `ninf` evaluating to `-Infinity` instead of `+Infinity`, and `ra` return address pointing to the next line after `jal` / branch-and-link instructions (ic10 issue #26)
+
 ## [3.3.2] - 2027-01-02
 
 ### Added

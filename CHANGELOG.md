@@ -6,6 +6,10 @@
 
 - Feature screenshots in `README.md` covering installation, IC10 editing/linting/debugging, the visual environment editor, Plugin Store, IcX editing and debugging, the built-in guide, and settings, with bundled images under `images/screenshots/`
 
+### Fixed
+
+- Fixed `Count` batch read mode returning 0 in the `ic10` emulator (`lb`, `lbn`, `lbs`, `lbns`); reaches the debugger after publishing a new `@stationeers-ic/ic10` version and updating the extension dependency
+
 ## [3.3.1] - 2026-12-27
 
 ### Added

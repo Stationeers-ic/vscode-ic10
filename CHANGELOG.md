@@ -9,6 +9,7 @@
 ### Fixed
 
 - Fixed `Count` batch read mode returning 0 in the `ic10` emulator (`lb`, `lbn`, `lbs`, `lbns`); reaches the debugger after publishing a new `@stationeers-ic/ic10` version and updating the extension dependency
+- Documented and verified dynamic IcX batch modes (`LogicBatchMethod.*` constants, variables, registers, numeric expressions, and defines), and enabled register aliases/defines in emulator enum operands
 
 ## [3.3.1] - 2026-12-27
 

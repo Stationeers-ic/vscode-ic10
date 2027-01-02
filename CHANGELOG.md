@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- IcX `batch` targets now accept named `(prefab, name)` pair constants such as `const DEV = ("StructureFurnace", "Furnace")` as well as single prefab hash constants for group access (IcX issue #1; bundled after the next `@stationeers-ic/icx` release)
+
 ### Changed
 
 - Bundled IcX compiler optimizes `isConnected(device)` in branch conditions to a single `bdns`/`bdse` instruction instead of `sdse` plus `beqz`/`bnez` (IcX issue #2)

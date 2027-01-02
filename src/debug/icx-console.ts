@@ -67,6 +67,7 @@ class IcxConsoleEvaluator {
       case "BooleanLiteral":
         return { value: expression.value };
       case "ArrayLiteral":
+      case "TupleExpression":
         return { value: expression.elements.map((element) => this.evaluate(element).value) };
       case "Identifier":
         return this.evaluateIdentifier(expression.name);
@@ -92,6 +93,8 @@ class IcxConsoleEvaluator {
         return this.evaluateCall(expression);
       case "AssignmentExpression":
       case "UpdateExpression":
+        return { value: undefined };
+      default:
         return { value: undefined };
     }
   }

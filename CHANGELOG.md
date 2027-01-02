@@ -1,19 +1,20 @@
 # Changelog
 
-## [Unreleased]
+## [3.3.3] - 2027-01-02
 
 ### Added
 
-- IcX `batch` targets now accept named `(prefab, name)` pair constants such as `const DEV = ("StructureFurnace", "Furnace")` as well as single prefab hash constants for group access (IcX issue #1; bundled after the next `@stationeers-ic/icx` release)
+- IcX `batch` targets now accept named `(prefab, name)` pair constants such as `const DEV = ("StructureFurnace", "Furnace")` as well as single prefab hash constants for group access (IcX issue #1)
 
 ### Changed
 
 - Bundled IcX compiler optimizes `isConnected(device)` in branch conditions to a single `bdns`/`bdse` instruction instead of `sdse` plus `beqz`/`bnez` (IcX issue #2)
+- Updated `@stationeers-ic/ic10` to `0.5.2` and `@stationeers-ic/icx` to `0.4.3`
 
 ### Fixed
 
 - Emulator fixes for batch reads with no matching devices (`Average` → `NaN`, `Maximum` → `-Infinity`, `Sum`/`Minimum`/`Count` → `0`), `ninf` evaluating to `-Infinity` instead of `+Infinity`, and `ra` return address pointing to the next line after `jal` / branch-and-link instructions (ic10 issue #26)
-- Emulator device hash validation now accepts prefabs with dynamic logic such as Logic Mirror (`StructureLogicMirror`, hash `2096189278`) and Logic Transmitter, fixing false `Invalid argument must be valid device Hash` reports when targeting a Logic Mirror (issue #5; requires `@stationeers-ic/ic10` update)
+- Emulator device hash validation now accepts prefabs with dynamic logic such as Logic Mirror (`StructureLogicMirror`, hash `2096189278`) and Logic Transmitter, fixing false `Invalid argument must be valid device Hash` reports when targeting a Logic Mirror (issue #5)
 
 ## [3.3.2] - 2027-01-02
 
